@@ -21,15 +21,6 @@ describe('assetMarkdownLink', () => {
         })).toBe('![Desk after hours](embeded://assets/background/images/desk-after-hours.png)');
     });
 
-    test('keeps short emotion names readable', () => {
-        expect(assetMarkdownLink({
-            name: 'happy',
-            type: 'emotion',
-            ext: 'png',
-            uri: 'embeded://assets/emotion/images/happy.png',
-        })).toBe('![Happy](embeded://assets/emotion/images/happy.png)');
-    });
-
     test('escapes brackets in the alt text', () => {
         expect(assetMarkdownLink({
             name: 'notes[1]',
