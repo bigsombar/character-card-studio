@@ -41,6 +41,8 @@ const DeferredTextInput = ({
     readOnly = false,
     showLength = false,
     slotProps,
+    sx: fieldSx,
+    fill = false,
     onBlur,
     ...rest
 }) => {
@@ -57,9 +59,12 @@ const DeferredTextInput = ({
         const overlay = overlayRef.current;
         if (!textarea || !overlay) return;
 
-        const textareaWidth = textarea.getBoundingClientRect().width;
+        // Both layers use border-box with the same horizontal padding. Matching the textarea's
+        // client width (padding included, scrollbar excluded) keeps the content box identical;
+        // adding padding here made the mirror 28px wider and shifted every highlighted span.
+        const textareaWidth = textarea.clientWidth;
         if (textareaWidth > 0) {
-            overlay.style.width = `${textareaWidth + 28}px`;
+            overlay.style.width = `${textareaWidth}px`;
         }
         overlay.scrollTop = textarea.scrollTop;
         overlay.scrollLeft = textarea.scrollLeft;
@@ -187,7 +192,12 @@ const DeferredTextInput = ({
     };
 
     return (
-        <Box sx={{ width: '100%' }}>
+        <Box
+            sx={{
+                width: '100%',
+                ...(fill ? { display: 'flex', flex: 1, flexDirection: 'column', height: '100%', minHeight: 0 } : {}),
+            }}
+        >
             {label && <FieldLabel helpKey={helpKey} text={label} sx={{ mb: 0.5 }} />}
             <TextField
                 autoComplete="off"
@@ -200,21 +210,25 @@ const DeferredTextInput = ({
                 multiline={multiline}
                 onChange={handleChange}
                 slotProps={fieldSlotProps}
-                sx={{
-                    mt: 0.5,
-                    ...(highlightMacros && multiline ? {
-                        '& textarea': {
-                            caretColor: '#F2F0E9',
-                            ...(showNativeText ? {
-                                color: 'inherit',
-                                WebkitTextFillColor: 'currentColor',
-                            } : {
-                                color: 'transparent',
-                                WebkitTextFillColor: 'transparent',
-                            }),
-                        },
-                    } : {}),
-                }}
+                sx={[
+                    {
+                        mt: 0.5,
+                        ...(fill ? { display: 'flex', flex: 1, flexDirection: 'column', height: '100%', minHeight: 0 } : {}),
+                        ...(highlightMacros && multiline ? {
+                            '& textarea': {
+                                caretColor: '#F2F0E9',
+                                ...(showNativeText ? {
+                                    color: 'inherit',
+                                    WebkitTextFillColor: 'currentColor',
+                                } : {
+                                    color: 'transparent',
+                                    WebkitTextFillColor: 'transparent',
+                                }),
+                            },
+                        } : {}),
+                    },
+                    fieldSx,
+                ]}
                 value={draft}
                 {...rest}
             />

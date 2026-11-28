@@ -6,8 +6,6 @@ import {
     FormControlLabel,
     LinearProgress,
     Stack,
-    Switch,
-    Tooltip,
     Typography,
 } from '@mui/material';
 
@@ -80,8 +78,6 @@ const CardWorkspace = ({ activeSection = 0 }) => {
     const [file, setFile] = useState(null);
     const [importProgress, setImportProgress] = useState(null);
     const [linkedMediaPromptOpen, setLinkedMediaPromptOpen] = useState(false);
-    // Per-entry extensions can be very large, so the lorebook keeps them collapsed until asked for.
-    const [showEntryAdvancedJson, setShowEntryAdvancedJson] = useState(false);
     const [resizeDialogOpen, setResizeDialogOpen] = useState(false);
     const [embeddedChoice, setEmbeddedChoice] = useState(null);
 
@@ -431,25 +427,6 @@ const CardWorkspace = ({ activeSection = 0 }) => {
                     sx={{ mr: 0, whiteSpace: 'nowrap' }}
                 />
             )}
-            {activeSection === 4 && (
-                <Tooltip
-                    describeChild
-                    title="Show the Advanced JSON (extensions) fields on every lorebook entry"
-                >
-                    <FormControlLabel
-                        control={(
-                            <Switch
-                                checked={showEntryAdvancedJson}
-                                onChange={(event) => setShowEntryAdvancedJson(event.target.checked)}
-                                size="small"
-                            />
-                        )}
-                        label="Advanced JSON"
-                        labelPlacement="start"
-                        sx={{ mr: 0, whiteSpace: 'nowrap' }}
-                    />
-                </Tooltip>
-            )}
         </Stack>
     );
 
@@ -575,7 +552,17 @@ const CardWorkspace = ({ activeSection = 0 }) => {
                                 title={activeSectionMeta.label}
                             />
                         )}
-                        <Box sx={{ flex: 1, mr: { xs: 0, md: -1 }, overflow: 'auto', pr: { xs: 0, md: 1 } }}>
+                        <Box
+                            sx={{
+                                flex: 1,
+                                mr: { xs: 0, md: -1 },
+                                minHeight: 0,
+                                pr: { xs: 0, md: 1 },
+                                ...(activeSection === 4
+                                    ? { display: 'flex', flexDirection: 'column', overflow: 'hidden' }
+                                    : { overflow: 'auto' }),
+                            }}
+                        >
                             {isMobile && activeSection === 0 && portraitVisible && (
                                 <Box sx={{ mb: 2 }}>
                                     <PortraitPanel
@@ -593,19 +580,10 @@ const CardWorkspace = ({ activeSection = 0 }) => {
                                     />
                                 </Box>
                             )}
-                            {activeSection === 4 && (
-                                <SectionHeader
-                                    actions={panelActions}
-                                    description={activeSectionMeta.hint}
-                                    sx={{ flexWrap: 'wrap', mb: 1, rowGap: 1 }}
-                                    title={activeSectionMeta.label}
-                                />
-                            )}
                             <Suspense fallback={<LinearProgress aria-label="Loading section" sx={{ mt: 2 }} />}>
                                 <SectionComponent
                                     {...(activeSection === 4 ? {
                                         onImportFile: (event) => handleCardFile(event, true),
-                                        showAdvancedJson: showEntryAdvancedJson,
                                     } : {})}
                                     {...(activeSection === 8 ? { onApplyCard: requestOverwrite } : {})}
                                 />

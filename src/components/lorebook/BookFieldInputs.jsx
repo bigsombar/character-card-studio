@@ -21,7 +21,7 @@ function useLorebook() {
 }
 
 /** Book-level text setting. The parent receives the key and the stable value. */
-export function BookSettingTextField({ label = "", fieldKey, onValueChange }) {
+export function BookSettingTextField({ label = "", fieldKey, minRows = 3, onValueChange }) {
     const book = useLorebook();
 
     return (
@@ -29,7 +29,7 @@ export function BookSettingTextField({ label = "", fieldKey, onValueChange }) {
             helpKey={`character_book.${fieldKey}`}
             id={`book-setting-${fieldKey}`}
             label={metaLabel(label, fieldKey)}
-            minRows={3}
+            minRows={minRows}
             multiline
             onCommit={(value) => onValueChange(fieldKey, value)}
             value={book[fieldKey] ?? ''}
