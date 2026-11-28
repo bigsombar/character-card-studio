@@ -13,7 +13,9 @@ import {
     Tooltip,
     Typography,
 } from '@mui/material';
+import Check from '@mui/icons-material/Check';
 import DeleteOutlineOutlined from '@mui/icons-material/DeleteOutlineOutlined';
+import LinkOutlined from '@mui/icons-material/LinkOutlined';
 import Star from '@mui/icons-material/Star';
 import StarBorder from '@mui/icons-material/StarBorder';
 import UploadFileOutlined from '@mui/icons-material/UploadFileOutlined';
@@ -24,6 +26,7 @@ import {
     MEDIA_LABELS,
     typeOptionsForMedia,
 } from '../../assets/media';
+import { assetMarkdownLink } from '../../assets/markdownLink';
 import useAssetRecord from '../../hooks/useAssetRecord';
 import { formatByteSizeShort } from '../../utils/blob';
 import MediaPreview from './MediaPreview';
@@ -31,8 +34,10 @@ import MediaPreview from './MediaPreview';
 export default function AssetDetailsDialog({
     asset,
     assets = [],
+    copied = false,
     open,
     onClose,
+    onCopyLink,
     onDelete,
     onChangeType,
     onSetMain,
@@ -44,6 +49,7 @@ export default function AssetDetailsDialog({
     const canBeMain = asset?.type === 'icon' || asset?.type === 'background';
     const isMain = canBeMain && asset?.name === 'main';
     const isLocalAsset = Boolean(asset?.uri?.startsWith('embeded://'));
+    const canCopyLink = assetMarkdownLink(asset) !== null;
     const availableTypes = asset
         ? [...new Set([asset.type, ...typeOptionsForMedia(kind)])]
         : [];
@@ -132,11 +138,25 @@ export default function AssetDetailsDialog({
                 <Button onClick={() => replaceRef.current?.click()} startIcon={<UploadFileOutlined />} variant="outlined">
                     Replace file
                 </Button>
+                <Tooltip title={copied
+                    ? 'Copied to the clipboard'
+                    : canCopyLink ? 'Copy a markdown image link' : 'Data URLs cannot be copied as a short link'}>
+                    <span>
+                        <Button
+                            color={copied ? 'success' : undefined}
+                            disabled={!canCopyLink}
+                            onClick={() => onCopyLink?.(asset)}
+                            startIcon={copied ? <Check /> : <LinkOutlined />}
+                            variant="outlined"
+                        >
+                            {copied ? 'Copied' : 'Copy Link'}
+                        </Button>
+                    </span>
+                </Tooltip>
                 <Button color="error" onClick={() => onDelete(asset)} startIcon={<DeleteOutlineOutlined />} variant="outlined">
                     Delete
                 </Button>
-                <Box sx={{flex: 1}} />
-                <Button onClick={onClose} variant="contained">Close</Button>
+                <Button onClick={onClose} sx={{ml: 'auto'}} variant="contained">Close</Button>
             </DialogActions>
         </Dialog>
     );

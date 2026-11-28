@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
     Alert,
     Box,
@@ -16,11 +16,13 @@ import ImageOutlined from '@mui/icons-material/ImageOutlined';
 import Search from '@mui/icons-material/Search';
 
 import { mediaKindForAsset, MEDIA_KIND } from '../../assets/media';
+import { assetMarkdownLink } from '../../assets/markdownLink';
 import { useAssets } from '../../context/AssetContext';
 import { useCardStore } from '../../context/cardStoreContext';
 import { useNotifications } from '../../context/NotificationContext';
 import { getStorageEstimate } from '../../storage/assetStore';
 import { formatByteSizeShort } from '../../utils/blob';
+import { copyText } from '../../utils/clipboard';
 import ConfirmActionDialog from '../dialogs/ConfirmActionDialog';
 import AddAssetsDialog from './AddAssetsDialog';
 import AssetCard from './AssetCard';
@@ -56,6 +58,12 @@ export default function AssetsPanel() {
     const [pendingClean, setPendingClean] = useState(false);
     const [storage, setStorage] = useState(null);
     const [notice, setNotice] = useState(null);
+    const [copiedUri, setCopiedUri] = useState(null);
+    const copyTimer = useRef(null);
+
+    useEffect(() => () => {
+        if (copyTimer.current) window.clearTimeout(copyTimer.current);
+    }, []);
 
     useEffect(() => {
         let cancelled = false;
@@ -102,6 +110,27 @@ export default function AssetsPanel() {
             setNotice({severity: 'success', message: 'Asset replaced.'});
         } catch (error) {
             setNotice({severity: 'error', message: `Could not replace asset: ${error.message}`});
+        }
+    };
+
+    const handleCopyLink = async (asset) => {
+        const link = assetMarkdownLink(asset);
+        if (!link) {
+            notify({
+                title: 'Link unavailable',
+                severity: 'warning',
+                message: 'This asset cannot be referenced with a short markdown link.',
+            });
+            return;
+        }
+
+        try {
+            await copyText(link);
+            setCopiedUri(asset.uri);
+            if (copyTimer.current) window.clearTimeout(copyTimer.current);
+            copyTimer.current = window.setTimeout(() => setCopiedUri(null), 1800);
+        } catch (error) {
+            notify({ title: 'Copy failed', severity: 'error', message: error.message });
         }
     };
 
@@ -262,7 +291,9 @@ export default function AssetsPanel() {
                     {visibleAssets.map((asset) => (
                         <AssetCard
                             asset={asset}
+                            copied={copiedUri === asset.uri}
                             key={asset.uri}
+                            onCopyLink={handleCopyLink}
                             onDelete={(item) => {
                                 setSelectedUri(null);
                                 setPendingDelete(item);
@@ -285,7 +316,9 @@ export default function AssetsPanel() {
             <AssetDetailsDialog
                 asset={selectedAsset}
                 assets={assets}
+                copied={copiedUri === selectedAsset?.uri}
                 onClose={() => setSelectedUri(null)}
+                onCopyLink={handleCopyLink}
                 onChangeType={handleChangeType}
                 onDelete={(item) => {
                     setSelectedUri(null);

@@ -1,18 +1,22 @@
 import { Box, Chip, IconButton, Tooltip, Typography } from '@mui/material';
+import Check from '@mui/icons-material/Check';
 import DeleteOutlineOutlined from '@mui/icons-material/DeleteOutlineOutlined';
+import LinkOutlined from '@mui/icons-material/LinkOutlined';
 import Star from '@mui/icons-material/Star';
 import StarBorder from '@mui/icons-material/StarBorder';
 
 import useAssetRecord from '../../hooks/useAssetRecord';
+import { assetMarkdownLink } from '../../assets/markdownLink';
 import { mediaKindForAsset, MEDIA_LABELS } from '../../assets/media';
 import { formatByteSizeShort } from '../../utils/blob';
 import MediaPreview from './MediaPreview';
 
-export default function AssetCard({asset, onOpen, onDelete, onSetMain}) {
+export default function AssetCard({asset, copied = false, onOpen, onDelete, onCopyLink, onSetMain}) {
     const {record} = useAssetRecord(asset.uri);
     const kind = mediaKindForAsset(asset);
     const canBeMain = asset.type === 'icon' || asset.type === 'background';
     const isMain = canBeMain && asset.name === 'main';
+    const canCopyLink = assetMarkdownLink(asset) !== null;
 
     const open = () => onOpen(asset.uri);
 
@@ -91,6 +95,21 @@ export default function AssetCard({asset, onOpen, onDelete, onSetMain}) {
                             >
                                 {isMain ? <Star fontSize="small" /> : <StarBorder fontSize="small" />}
                             </IconButton>
+                        </Tooltip>
+                    )}
+                    {onCopyLink && (
+                        <Tooltip title={copied ? 'Copied!' : canCopyLink ? 'Copy asset link' : 'Data URLs cannot be copied as a short link'}>
+                            <span>
+                                <IconButton
+                                    aria-label={copied ? 'Asset link copied' : 'Copy asset link'}
+                                    color={copied ? 'success' : 'default'}
+                                    disabled={!canCopyLink}
+                                    onClick={() => onCopyLink(asset)}
+                                    size="small"
+                                >
+                                    {copied ? <Check fontSize="small" /> : <LinkOutlined fontSize="small" />}
+                                </IconButton>
+                            </span>
                         </Tooltip>
                     )}
                     <Tooltip title="Delete asset">
