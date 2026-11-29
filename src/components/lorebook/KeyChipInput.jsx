@@ -26,7 +26,6 @@ export default function KeyChipInput({
     onChange,
     label,
     helpKey,
-    help,
     placeholder = 'Add key…',
     tone = 'primary',
     regex = false,
@@ -156,11 +155,6 @@ export default function KeyChipInput({
             {invalid.length > 0 && (
                 <Typography color="error.main" sx={{ fontSize: '0.72rem', mt: 0.5 }} variant="caption">
                     {invalid.length === 1 ? '1 key is not a valid regular expression.' : `${invalid.length} keys are not valid regular expressions.`}
-                </Typography>
-            )}
-            {help && (
-                <Typography color="text.secondary" sx={{ fontSize: '0.72rem', lineHeight: 1.5, mt: 0.5 }} variant="caption">
-                    {help}
                 </Typography>
             )}
         </Box>

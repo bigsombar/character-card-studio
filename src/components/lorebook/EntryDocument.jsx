@@ -174,7 +174,7 @@ export default function EntryDocument({
     onTitleChange,
 }) {
     return (
-        <Surface sx={{ display: 'flex', flexDirection: 'column', height: '100%', minHeight: 0, overflow: 'hidden', p: 0 }}>
+        <Surface sx={{ display: 'flex', flex: 1, flexDirection: 'column', height: '100%', minHeight: 0, minWidth: 0, overflow: 'hidden', p: 0 }}>
             <Box sx={{ flexShrink: 0, px: { xs: 2, md: 2.5 }, pt: { xs: 2, md: 2.5 } }}>
                 <Stack direction="row" spacing={1} sx={{ alignItems: 'flex-start' }}>
                     <Box sx={{ flex: 1, minWidth: 0 }}>

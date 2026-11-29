@@ -1,5 +1,4 @@
 import {
-    Alert,
     Box,
     Button,
     Chip,
@@ -23,12 +22,11 @@ import KeyChipInput from './KeyChipInput';
 import TriStateSwitch from './TriStateSwitch';
 import {
     countKeyCollisions,
-    describeMode,
     detectEntryMode,
     estimateEntryTokens,
 } from './entryModel';
 
-function SwitchRow({ label, description, helpKey, checked, onChange, last = false }) {
+function SwitchRow({ label, helpKey, checked, onChange, last = false }) {
     return (
         <Box
             sx={{
@@ -43,11 +41,6 @@ function SwitchRow({ label, description, helpKey, checked, onChange, last = fals
         >
             <Box sx={{ minWidth: 0 }}>
                 <FieldLabel helpKey={helpKey} text={label} />
-                {description && (
-                    <Typography color="text.secondary" sx={{ fontSize: '0.72rem', lineHeight: 1.45 }} variant="caption">
-                        {description}
-                    </Typography>
-                )}
             </Box>
             <Switch
                 checked={checked}
@@ -245,14 +238,9 @@ export default function ActivationPanel({
     return (
         <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5, ...sx }}>
             <Stack direction="row" spacing={1} sx={{ alignItems: 'center', justifyContent: 'space-between' }}>
-                <Box>
-                    <Typography component="h3" sx={{ fontFamily: '"Space Grotesk Variable", "Space Grotesk", sans-serif', fontSize: '1rem', fontWeight: 600 }}>
-                        Activation
-                    </Typography>
-                    <Typography color="text.secondary" sx={{ fontSize: '0.72rem' }} variant="caption">
-                        {describeMode(entry)}
-                    </Typography>
-                </Box>
+                <Typography component="h3" sx={{ fontFamily: '"Space Grotesk Variable", "Space Grotesk", sans-serif', fontSize: '1rem', fontWeight: 600 }}>
+                    Activation
+                </Typography>
                 {mode === 'custom' && <Chip color="warning" label="Custom" size="small" variant="outlined" />}
             </Stack>
 
@@ -268,12 +256,12 @@ export default function ActivationPanel({
                     backgroundColor: 'background.default',
                     border: 1,
                     borderColor: 'divider',
-                    borderRadius: 1.5,
+                    borderRadius: 1,
                     gap: 0.25,
                     p: 0.25,
                     '& .MuiToggleButton-root': {
                         border: 0,
-                        borderRadius: 1,
+                        borderRadius: 0.75,
                         color: 'text.secondary',
                         fontSize: '0.72rem',
                         fontWeight: 600,
@@ -282,7 +270,7 @@ export default function ActivationPanel({
                         px: 0.75,
                         textTransform: 'none',
                         '&.Mui-selected': {
-                            backgroundColor: 'action.selected',
+                            backgroundColor: '#444',
                             color: 'text.primary',
                         },
                     },
@@ -292,12 +280,6 @@ export default function ActivationPanel({
                 <ToggleButton value="always"><BoltOutlined sx={{ fontSize: 14 }} /> Always</ToggleButton>
                 <ToggleButton value="regex"><CodeOutlined sx={{ fontSize: 14 }} /> Regex</ToggleButton>
             </ToggleButtonGroup>
-
-            {mode === 'custom' && (
-                <Alert severity="warning" variant="outlined" sx={{ py: 0.25, '& .MuiAlert-message': { fontSize: '0.75rem' } }}>
-                    This entry combines always-on and regex. Choose a preset or keep the raw flags.
-                </Alert>
-            )}
 
             <Box
                 sx={{
@@ -318,14 +300,12 @@ export default function ActivationPanel({
                 <Box sx={{ border: 1, borderColor: 'divider', borderRadius: 2, px: 1.25, py: 0.5 }}>
                     <SwitchRow
                         checked={Boolean(entry.constant)}
-                        description="Inject every turn, even without a key."
                         helpKey="character_book.entry.constant"
                         label="Always active"
                         onChange={(value) => onFieldChange('constant', value)}
                     />
                     <SwitchRow
                         checked={regex}
-                        description="Interpret every key as a regular expression."
                         helpKey="character_book.entry.use_regex"
                         label="Regex keys"
                         last
@@ -336,42 +316,24 @@ export default function ActivationPanel({
 
             <Box>
                 <KeyChipInput
-                    help={regex ? 'One pattern per line. Commas are preserved inside a pattern.' : 'Paste a comma or newline separated list. Duplicates are removed.'}
+                    helpKey="character_book.entry.keys"
                     label={regex ? 'Patterns' : 'Primary keys'}
                     onChange={(next) => onKeysChange('keys', next)}
                     placeholder={regex ? 'Add pattern…' : 'Add key…'}
                     regex={regex}
                     value={keys}
                 />
-                {mode === 'always' && (
-                    <Typography color="text.secondary" sx={{ fontSize: '0.7rem', lineHeight: 1.45, mt: 0.5 }} variant="caption">
-                        Keys are kept but ignored while Always is on.
-                    </Typography>
-                )}
             </Box>
 
-            {mode !== 'always' && mode !== 'custom' && (
-                <Box>
-                    <TriStateSwitch
-                        description="Also require at least one secondary key before the entry fires."
-                        helpKey="character_book.entry.selective"
-                        label="Require a secondary key"
-                        onChange={(value) => onFieldChange('selective', value)}
-                        value={entry.selective}
-                    />
-                    {selective && (
-                        <Box sx={{ mt: 1.25 }}>
-                            <KeyChipInput
-                                help={secondary.length === 0 ? 'Selective is on, but no secondary keys are set yet.' : 'At least one of these must also match.'}
-                                label="Secondary keys"
-                                onChange={(next) => onKeysChange('secondary_keys', next)}
-                                placeholder="Add secondary key…"
-                                tone="secondary"
-                                value={secondary}
-                            />
-                        </Box>
-                    )}
-                </Box>
+            {mode !== 'always' && mode !== 'custom' && selective && (
+                <KeyChipInput
+                    helpKey="character_book.entry.secondary_keys"
+                    label="Also requires one of"
+                    onChange={(next) => onKeysChange('secondary_keys', next)}
+                    placeholder="Add secondary key…"
+                    tone="secondary"
+                    value={secondary}
+                />
             )}
 
             <Divider />
@@ -383,8 +345,15 @@ export default function ActivationPanel({
                 >
                     Behaviour
                 </Typography>
+                {mode !== 'always' && mode !== 'custom' && (
+                    <TriStateSwitch
+                        helpKey="character_book.entry.selective"
+                        label="Require a secondary key"
+                        onChange={(value) => onFieldChange('selective', value)}
+                        value={entry.selective}
+                    />
+                )}
                 <TriStateSwitch
-                    description="Keys must match letter case."
                     helpKey="character_book.entry.case_sensitive"
                     label="Case sensitive"
                     onChange={(value) => onFieldChange('case_sensitive', value)}
@@ -392,7 +361,6 @@ export default function ActivationPanel({
                 />
                 <SwitchRow
                     checked={entry.enabled !== false}
-                    description="Turn off without deleting the entry."
                     helpKey="character_book.entry.enabled"
                     label="Enabled"
                     last
@@ -429,9 +397,6 @@ export default function ActivationPanel({
                         value={entry.priority ?? ''}
                     />
                 </Box>
-                <Typography color="text.secondary" sx={{ fontSize: '0.7rem', lineHeight: 1.45, mt: 0.5 }} variant="caption">
-                    Lower insertion order goes earlier. Higher priority is kept longer when the budget is tight.
-                </Typography>
             </Box>
 
             <Box
@@ -460,9 +425,6 @@ export default function ActivationPanel({
                         variant="determinate"
                     />
                 )}
-                <Typography color="text.secondary" sx={{ fontSize: '0.7rem', lineHeight: 1.45, mt: 0.5 }} variant="caption">
-                    Rough estimate from character count; the frontend tokenizer is authoritative.
-                </Typography>
                 {collisions > 0 && (
                     <Typography color="warning.main" sx={{ fontSize: '0.72rem', lineHeight: 1.45, mt: 0.5 }} variant="caption">
                         {collisions === 1

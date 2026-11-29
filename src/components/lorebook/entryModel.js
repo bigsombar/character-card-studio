@@ -43,14 +43,6 @@ export function modePatch(mode) {
     return null;
 }
 
-export function describeMode(entry) {
-    const mode = detectEntryMode(entry);
-    if (mode === 'always') return 'Always active';
-    if (mode === 'regex') return 'Regex trigger';
-    if (mode === 'custom') return 'Custom flags';
-    return entry?.selective ? 'Keyword + secondary' : 'Keyword trigger';
-}
-
 export function estimateTokens(text) {
     const value = String(text ?? '');
     if (!value.trim()) return 0;

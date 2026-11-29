@@ -450,7 +450,7 @@ export default function LorebookSection({ onImportFile }) {
                         flex: 1,
                         gap: 2,
                         gridTemplateAreas: '"outline doc rail"',
-                        gridTemplateColumns: '250px minmax(0, 1fr) 340px',
+                        gridTemplateColumns: '250px minmax(0, 1fr) 380px',
                         gridTemplateRows: 'minmax(0, 1fr)',
                         height: '100%',
                         minHeight: 0,

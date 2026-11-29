@@ -115,11 +115,11 @@ export const fieldHelp = {
     },
     'character_book.entry.keys': {
         title: 'Keys',
-        text: 'One key per line. A key activates the entry when it appears in the chat. With use_regex enabled, the whole line is treated as a regex, so commas are preserved.',
+        text: 'One key per line. A key activates the entry when it appears in the chat. Paste a comma- or newline-separated list to add several at once. With use_regex enabled, the whole line is treated as a regex, so commas are preserved.',
     },
     'character_book.entry.secondary_keys': {
         title: 'Secondary keys',
-        text: 'One key per line. Extra keys required together with the primary keys when “selective” is enabled.',
+        text: 'Extra keys required together with the primary keys when “selective” is enabled. At least one of these must also match.',
     },
     'character_book.entry.selective': {
         title: 'Selective matching',
