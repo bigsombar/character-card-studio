@@ -7,9 +7,10 @@ import { tokens } from '../../theme/tokens';
 const MACRO_PATTERN = /(\{\{\s*(?:user|char)\s*\}\})/gi;
 
 // *italic* and "quoted" spans. The italic branch requires a non-space next to the opening star so
-// arithmetic like "5 * 3 * 2" is left alone. Typographic quotes are supported for imported cards
-// that use them instead of straight ones.
-const EMPHASIS_PATTERN = /("[^"\n]*"|«[^»\n]*»|“[^”\n]*”|\*\S(?:[^*\n]*\S)?\*)/g;
+// arithmetic like "5 * 3 * 2" is left alone, and ignores doubled asterisks: **bold** is not an
+// italic span and is intentionally left unstyled. Typographic quotes are supported for imported
+// cards that use them instead of straight ones.
+const EMPHASIS_PATTERN = /("[^"\n]*"|«[^»\n]*»|“[^”\n]*”|(?<!\*)\*(?!\*)\S(?:[^*\n]*\S)?(?<!\*)\*(?!\*))/g;
 
 const SEGMENT_STYLES = {
     italic: { color: tokens.color.textMuted, fontStyle: 'italic' },

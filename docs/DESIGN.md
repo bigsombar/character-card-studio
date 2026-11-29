@@ -69,9 +69,12 @@ Desktop editable fields use:
 4. Optional helper text for counts/errors.
 
 On mobile, a field is a short read-only preview row. Tapping it opens a full-screen editor with the
-label, character count, autosave status and a macro insert bar. Per-field help tooltips are not
-shown on phones: the mobile layout prioritises the writing surface and keeps help in the desktop
-editor.
+label, character count, autosave status and a macro insert bar. `{{char}}` and `{{user}}` are the
+two insert actions; `*italics*` and `“quote”` are non-interactive formatting hints. The editor
+paints `{{char}}`/`{{user}}`, `*italic*` and quoted spans in a mirror layer while the transparent
+textarea keeps the native caret, selection, scrolling and IME composition. Per-field help tooltips
+are not shown on phones: the mobile layout prioritises the writing surface and keeps help in the
+desktop editor.
 
 `CardTextInput` binds a field to card state; `DeferredTextInput` provides the local draft, debounce,
 auto-growing textarea and macro highlighting. Multiline fields grow with their content so long
