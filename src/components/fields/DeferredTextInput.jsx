@@ -5,6 +5,7 @@ import { Box, TextField } from "@mui/material";
 import useDebouncedFieldDraft from "../../hooks/useDebouncedFieldDraft";
 import FieldLabel from "./FieldLabel";
 import MacroHighlight from "./MacroHighlight";
+import { measureHighlightOverlay } from "./highlightOverlay";
 
 /**
  * Buffered text input for card fields.
@@ -52,19 +53,26 @@ const DeferredTextInput = ({
     const inputRef = useRef(null);
     const overlayRef = useRef(null);
 
-    // The overlay shares the textarea's box. Matching its fractional content width prevents one
-    // layer from wrapping a word differently from the other; scroll positions stay mirrored too.
+    // The overlay is anchored to the input root's padding box while the textarea lives in its
+    // content box. Recompose both paddings and the fractional text width so the mirror wraps at
+    // exactly the same column; a mismatch shifts every glyph away from the native caret.
     const syncOverlay = useCallback(() => {
         const textarea = inputRef.current;
         const overlay = overlayRef.current;
         if (!textarea || !overlay) return;
 
-        // Both layers use border-box with the same horizontal padding. Matching the textarea's
-        // client width (padding included, scrollbar excluded) keeps the content box identical;
-        // adding padding here made the mirror 28px wider and shifted every highlighted span.
-        const textareaWidth = textarea.clientWidth;
-        if (textareaWidth > 0) {
-            overlay.style.width = `${textareaWidth}px`;
+        const root = overlay.parentElement;
+        const metrics = measureHighlightOverlay({
+            rootStyle: root ? getComputedStyle(root) : null,
+            textareaStyle: getComputedStyle(textarea),
+            textareaWidth: textarea.getBoundingClientRect().width,
+            textareaOffsetWidth: textarea.offsetWidth,
+            textareaClientWidth: textarea.clientWidth,
+        });
+
+        overlay.style.padding = `${metrics.paddingTop}px ${metrics.paddingRight}px ${metrics.paddingBottom}px ${metrics.paddingLeft}px`;
+        if (metrics.width > 0) {
+            overlay.style.width = `${metrics.width}px`;
         }
         overlay.scrollTop = textarea.scrollTop;
         overlay.scrollLeft = textarea.scrollLeft;

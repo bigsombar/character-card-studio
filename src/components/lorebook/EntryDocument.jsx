@@ -111,6 +111,7 @@ export function EntryContentField({ entry, index, fill = false, minHeight = 460,
                         '&.Mui-focused .MuiOutlinedInput-notchedOutline': { border: 0 },
                     },
                     '&& .MuiInputBase-input': {
+                        ...(fill ? { boxSizing: 'border-box' } : {}),
                         flex: 1,
                         fontSize: 'inherit',
                         height: fill ? '100%' : undefined,
