@@ -186,7 +186,16 @@ export default function EntryDocument({
                             aria-label="Remove entry"
                             onClick={onDelete}
                             size="small"
-                            sx={{ color: 'text.disabled', mt: -0.25, '&:hover': { backgroundColor: 'rgba(255, 101, 47, 0.1)', color: 'error.main' } }}
+                            sx={{
+                                backgroundColor: 'rgba(255, 101, 47, 0.08)',
+                                border: '1px solid rgba(255, 101, 47, 0.45)',
+                                color: 'error.main',
+                                mt: -0.25,
+                                '&:hover': {
+                                    backgroundColor: 'rgba(255, 101, 47, 0.18)',
+                                    borderColor: 'error.main',
+                                },
+                            }}
                         >
                             <DeleteOutline fontSize="small" />
                         </IconButton>
