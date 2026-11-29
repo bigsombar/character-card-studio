@@ -37,7 +37,7 @@ function Placeholder({kind, message}) {
  * Renders an asset in the grid (variant="card") or in the details dialog (variant="detail").
  * Remote/data/embedded URIs all go through useAssetUrl so object URLs are revoked on cleanup.
  */
-export default function MediaPreview({asset, variant = 'card', onOpen}) {
+export default function MediaPreview({asset, variant = 'card', onOpen, maxHeight}) {
     const kind = mediaKindForAsset(asset);
     const isCard = variant === 'card';
     const {url, loading, error} = useAssetUrl(asset?.uri, {
@@ -100,7 +100,7 @@ export default function MediaPreview({asset, variant = 'card', onOpen}) {
                 playsInline
                 preload="metadata"
                 src={url}
-                sx={{bgcolor: 'black', borderRadius: 1, display: 'block', maxHeight: '60vh', width: '100%'}}
+                sx={{bgcolor: 'black', borderRadius: 1, display: 'block', maxHeight: maxHeight ?? '60vh', width: '100%'}}
             />
         );
     }
@@ -116,7 +116,7 @@ export default function MediaPreview({asset, variant = 'card', onOpen}) {
                 cursor: onOpen ? 'zoom-in' : 'default',
                 display: 'block',
                 height: isCard ? '100%' : 'auto',
-                maxHeight: isCard ? undefined : '60vh',
+                maxHeight: isCard ? undefined : (maxHeight ?? '60vh'),
                 objectFit: isCard ? 'cover' : 'contain',
                 width: '100%',
             }}

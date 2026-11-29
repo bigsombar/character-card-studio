@@ -1,7 +1,6 @@
 import { Box, Link, Typography } from '@mui/material';
 
 import useIsMobile from '../../hooks/useIsMobile';
-import MobileNav from './MobileNav';
 import SideRail from './SideRail';
 import TopBar from './TopBar';
 
@@ -13,6 +12,26 @@ export default function AppShell({ activeSection, onSectionChange, children }) {
     const isMobile = useIsMobile();
     const isPagesBuild =
         typeof window !== 'undefined' && window.location.hostname === 'bigsombar.github.io';
+
+    if (isMobile) {
+        // The mobile shell (app bar, dock, sheets) lives in CardWorkspace/MobileStudio so the
+        // import pipeline and dialogs stay in one place. AppShell is only a full-height viewport.
+        return (
+            <Box
+                sx={{
+                    bgcolor: 'background.default',
+                    color: 'text.primary',
+                    display: 'flex',
+                    flexDirection: 'column',
+                    height: '100vh',
+                    '@supports (height: 100dvh)': { height: '100dvh' },
+                    overflow: 'hidden',
+                }}
+            >
+                {children}
+            </Box>
+        );
+    }
 
     return (
         <Box
@@ -70,7 +89,6 @@ export default function AppShell({ activeSection, onSectionChange, children }) {
                         </Typography>
                     </Box>
                 )}
-                {isMobile && <MobileNav activeSection={activeSection} onSectionChange={onSectionChange} />}
             </Box>
         </Box>
     );

@@ -5,20 +5,26 @@ import {
     Button,
     ButtonBase,
     Checkbox,
+    Collapse,
     Dialog,
     DialogActions,
     DialogContent,
     DialogTitle,
     FormControlLabel,
+    IconButton,
     LinearProgress,
     Stack,
+    Switch,
     Typography,
 } from '@mui/material';
 import ArchiveOutlined from '@mui/icons-material/ArchiveOutlined';
 import DataObjectOutlined from '@mui/icons-material/DataObjectOutlined';
 import ImageOutlined from '@mui/icons-material/ImageOutlined';
 import CheckCircleOutlineOutlined from '@mui/icons-material/CheckCircleOutlineOutlined';
+import CloseOutlined from '@mui/icons-material/CloseOutlined';
 
+import useIsMobile from '../../hooks/useIsMobile';
+import useBackClose from '../../mobile/useBackClose';
 import { createExportSnapshot } from '../../png/cardPng';
 import validateCardV3 from '../../spec/validateCardV3';
 import ValidationPanel from '../feedback/ValidationPanel';
@@ -54,17 +60,21 @@ function formatDescription(format) {
  * download so structural errors are visible without triggering an export first.
  */
 export default function ExportDialog({ cardData, exporting, onClose, onExport, open, progress }) {
+    const isMobile = useIsMobile();
     const [format, setFormat] = useState('charx');
     const [embedRemote, setEmbedRemote] = useState(true);
     const [inlineAssets, setInlineAssets] = useState(true);
     const [risuCompat, setRisuCompat] = useState(false);
     const [sillyTavernCompat, setSillyTavernCompat] = useState(false);
+    const [showCompat, setShowCompat] = useState(false);
 
     const validation = useMemo(() => validateCardV3(createExportSnapshot(cardData)), [cardData]);
 
     const handleClose = () => {
         if (!exporting) onClose();
     };
+
+    useBackClose(open && isMobile, handleClose);
 
     const handleExport = async () => {
         const result = await onExport(format, { embedRemote, inlineAssets, risuCompat, sillyTavernCompat });
@@ -83,6 +93,163 @@ export default function ExportDialog({ cardData, exporting, onClose, onExport, o
     };
 
     const determinate = typeof progress?.current === 'number' && typeof progress?.total === 'number' && progress.total > 0;
+
+    if (isMobile) {
+        const short = {
+            charx: 'Everything · card.json + assets',
+            json: 'One file · media inlined',
+            png: 'Main icon only · lossy',
+        };
+        return (
+            <Dialog fullScreen onClose={handleClose} open={open} aria-labelledby="export-dialog-title">
+                <Box sx={{ bgcolor: 'background.default', color: 'text.primary', display: 'flex', flexDirection: 'column', height: '100%' }}>
+                    <Box component="header" sx={{ alignItems: 'center', display: 'flex', gap: 0.5, minHeight: 58, pt: 'env(safe-area-inset-top)', px: 1.5 }}>
+                        <IconButton aria-label="Close export" disabled={exporting} onClick={handleClose}>
+                            <CloseOutlined />
+                        </IconButton>
+                        <Box sx={{ flex: 1, minWidth: 0 }}>
+                            <Typography component="h2" id="export-dialog-title" sx={{ fontFamily: '"Space Grotesk Variable", "Space Grotesk", sans-serif', fontSize: '1.2rem', fontWeight: 600 }}>
+                                Export card
+                            </Typography>
+                            <Typography color="text.secondary" sx={{ fontSize: '0.7rem' }}>
+                                {formatDescription(format)} · generated on this device
+                            </Typography>
+                        </Box>
+                    </Box>
+
+                    <Box sx={{ flex: 1, minHeight: 0, overflowY: 'auto', px: 2, pb: 2 }}>
+                        <Typography color="text.secondary" sx={{ fontSize: '0.72rem', fontWeight: 650, letterSpacing: '0.06em', mt: 1, mb: 1, textTransform: 'uppercase' }}>
+                            Format
+                        </Typography>
+                        <Stack spacing={1}>
+                            {FORMATS.map((item) => {
+                                const Icon = item.icon;
+                                const selected = format === item.value;
+                                return (
+                                    <ButtonBase
+                                        aria-checked={selected}
+                                        key={item.value}
+                                        onClick={() => setFormat(item.value)}
+                                        role="radio"
+                                        sx={{
+                                            alignItems: 'center',
+                                            bgcolor: selected ? 'rgba(20, 167, 108, 0.08)' : 'background.paper',
+                                            border: 1,
+                                            borderColor: selected ? 'secondary.main' : 'divider',
+                                            borderRadius: 2,
+                                            display: 'flex',
+                                            gap: 1.5,
+                                            minHeight: 66,
+                                            p: 1.75,
+                                            textAlign: 'left',
+                                            width: '100%',
+                                            '&:focus-visible': { outline: '2px solid #FFE400', outlineOffset: 2 },
+                                        }}
+                                    >
+                                        <Box sx={{ alignItems: 'center', border: '1.5px solid', borderColor: selected ? 'secondary.main' : 'text.disabled', borderRadius: '50%', display: 'grid', flexShrink: 0, height: 22, justifyContent: 'center', width: 22 }}>
+                                            {selected && <Box sx={{ bgcolor: 'secondary.main', borderRadius: '50%', height: 12, width: 12 }} />}
+                                        </Box>
+                                        <Box sx={{ flex: 1, minWidth: 0 }}>
+                                            <Typography sx={{ fontSize: '0.92rem', fontWeight: 650 }}>{item.title}</Typography>
+                                            <Typography color="text.secondary" sx={{ fontSize: '0.72rem', lineHeight: 1.35, mt: 0.25 }}>
+                                                {short[item.value]}{item.badge ? ' · recommended' : ''}
+                                            </Typography>
+                                        </Box>
+                                        <Icon sx={{ color: selected ? 'secondary.main' : 'text.secondary', fontSize: 20 }} />
+                                    </ButtonBase>
+                                );
+                            })}
+                        </Stack>
+
+                        <Typography color="text.secondary" sx={{ fontSize: '0.72rem', fontWeight: 650, letterSpacing: '0.06em', mt: 2.25, mb: 1, textTransform: 'uppercase' }}>
+                            Options
+                        </Typography>
+                        <Box sx={{ bgcolor: 'background.paper', border: 1, borderColor: 'divider', borderRadius: 2, overflow: 'hidden' }}>
+                            {format === 'charx' && (
+                                <>
+                                    <Box sx={{ alignItems: 'center', display: 'flex', gap: 1, minHeight: 62, px: 2 }}>
+                                        <Box sx={{ flex: 1 }}>
+                                            <Typography sx={{ fontSize: '0.82rem', fontWeight: 600 }}>Download HTTPS assets</Typography>
+                                            <Typography color="text.secondary" sx={{ fontSize: '0.68rem', mt: 0.25 }}>Embed remote images when allowed</Typography>
+                                        </Box>
+                                        <Switch checked={embedRemote} onChange={(event) => setEmbedRemote(event.target.checked)} slotProps={{ input: { 'aria-label': 'Download HTTPS assets' } }} />
+                                    </Box>
+                                    <Box sx={{ borderTop: 1, borderColor: 'divider', px: 2, py: 1 }}>
+                                        <Button onClick={() => setShowCompat((value) => !value)} size="small" sx={{ px: 0 }}>
+                                            {showCompat ? 'Hide' : 'Show'} advanced compatibility
+                                        </Button>
+                                        <Collapse in={showCompat}>
+                                            <Stack spacing={1} sx={{ pb: 1.25, pt: 0.5 }}>
+                                                <FormControlLabel
+                                                    control={<Switch checked={risuCompat} onChange={(event) => enableRisuCompat(event.target.checked)} size="small" />}
+                                                    label={<Typography sx={{ fontSize: '0.75rem' }}>RisuAI media macros</Typography>}
+                                                />
+                                                <FormControlLabel
+                                                    control={<Switch checked={sillyTavernCompat} onChange={(event) => enableSillyTavernCompat(event.target.checked)} size="small" />}
+                                                    label={<Typography sx={{ fontSize: '0.75rem' }}>SillyTavern asset paths</Typography>}
+                                                />
+                                                <Typography color="text.secondary" sx={{ fontSize: '0.66rem', lineHeight: 1.4 }}>
+                                                    Changes only this download. The editor card and the standard export stay untouched.
+                                                </Typography>
+                                            </Stack>
+                                        </Collapse>
+                                    </Box>
+                                </>
+                            )}
+                            {format === 'json' && (
+                                <Box sx={{ alignItems: 'center', display: 'flex', gap: 1, minHeight: 62, px: 2 }}>
+                                    <Box sx={{ flex: 1 }}>
+                                        <Typography sx={{ fontSize: '0.82rem', fontWeight: 600 }}>Inline embedded media</Typography>
+                                        <Typography color="text.secondary" sx={{ fontSize: '0.68rem', mt: 0.25 }}>Larger file, fully self-contained</Typography>
+                                    </Box>
+                                    <Switch checked={inlineAssets} onChange={(event) => setInlineAssets(event.target.checked)} slotProps={{ input: { 'aria-label': 'Inline embedded media' } }} />
+                                </Box>
+                            )}
+                            {format === 'png' && (
+                                <Alert severity="warning" sx={{ borderRadius: 0 }}>
+                                    PNG keeps only the portrait and metadata. Use CHARX for audio, video or extra images.
+                                </Alert>
+                            )}
+                        </Box>
+
+                        <Box sx={{ mt: 2 }}>
+                            {validation.errors.length === 0 && validation.warnings.length === 0 ? (
+                                <Alert severity="success" icon={<CheckCircleOutlineOutlined />}>Card is ready to export.</Alert>
+                            ) : (
+                                <Box sx={{ bgcolor: 'background.paper', border: 1, borderColor: 'divider', borderRadius: 2, p: 1.5 }}>
+                                    <ValidationPanel errors={validation.errors} maxVisible={4} warnings={validation.warnings} />
+                                </Box>
+                            )}
+                        </Box>
+
+                        <Typography color="text.secondary" sx={{ display: 'block', fontSize: '0.7rem', lineHeight: 1.45, mt: 1.5 }}>
+                            Exports are generated on this device. The original card keeps its assets; nothing is uploaded.
+                        </Typography>
+
+                        {exporting && (
+                            <Box sx={{ mt: 2 }}>
+                                <LinearProgress
+                                    aria-label="Export progress"
+                                    value={determinate ? Math.round((progress.current / progress.total) * 100) : undefined}
+                                    variant={determinate ? 'determinate' : 'indeterminate'}
+                                />
+                                <Typography color="text.secondary" sx={{ mt: 0.75, fontSize: '0.72rem' }}>
+                                    {progress?.message ?? `Preparing ${formatDescription(format)}…`}
+                                </Typography>
+                            </Box>
+                        )}
+                    </Box>
+
+                    <Box sx={{ borderTop: 1, borderColor: 'divider', display: 'flex', flexShrink: 0, gap: 1, pb: 'calc(12px + env(safe-area-inset-bottom))', px: 2, pt: 1.25 }}>
+                        <Button disabled={exporting} onClick={handleClose}>Cancel</Button>
+                        <Button disabled={exporting || !validation.ok} onClick={handleExport} sx={{ flex: 1 }} variant="contained">
+                            {exporting ? 'Exporting…' : `Export ${formatDescription(format)}`}
+                        </Button>
+                    </Box>
+                </Box>
+            </Dialog>
+        );
+    }
 
     return (
         <Dialog fullWidth maxWidth="md" onClose={handleClose} open={open} aria-labelledby="export-dialog-title">

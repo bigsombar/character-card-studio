@@ -12,6 +12,8 @@ import DownloadOutlined from '@mui/icons-material/DownloadOutlined';
 import DeleteOutline from '@mui/icons-material/DeleteOutlineOutlined';
 import UploadFileOutlined from '@mui/icons-material/UploadFileOutlined';
 
+import useIsMobile from '../../hooks/useIsMobile';
+import useBackClose from '../../mobile/useBackClose';
 import JsonObjectField from '../fields/JsonObjectField';
 import { BookSettingNumberField, BookSettingTextField } from './BookFieldInputs';
 import TriStateSwitch from './TriStateSwitch';
@@ -38,6 +40,9 @@ export default function BookSettingsDrawer({
     onRemove,
     open,
 }) {
+    const isMobile = useIsMobile();
+    useBackClose(open && isMobile, onClose);
+
     return (
         <Drawer
             anchor="right"

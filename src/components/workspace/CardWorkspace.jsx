@@ -42,6 +42,7 @@ const ToolsSection = lazy(() => import('../../sections/ToolsSection'));
 const AdvancedSection = lazy(() => import('../../sections/AdvancedSection'));
 const PortraitResizeDialog = lazy(() => import('../portrait/PortraitResizeDialog'));
 const LinkedMediaImportDialog = lazy(() => import('../linkedMedia/LinkedMediaImportDialog'));
+const MobileStudio = lazy(() => import('../../mobile/MobileStudio'));
 
 const SECTION_COMPONENTS = {
     0: CharacterSection,
@@ -59,7 +60,7 @@ const SECTION_COMPONENTS = {
 // no value there and is hidden regardless of the "Show portrait" preference.
 const PORTRAITLESS_SECTIONS = new Set([4, 5]);
 
-const CardWorkspace = ({ activeSection = 0 }) => {
+const CardWorkspace = ({ activeSection = 0, onSectionChange }) => {
     const isMobile = useIsMobile();
     const { cardData, patchCardData, setCardData, initialWarnings, isHydrating } = useCardStore();
     const { clearAllAssets, ensureMainIcon, ingestCardAssets } = useAssets();
@@ -71,6 +72,7 @@ const CardWorkspace = ({ activeSection = 0 }) => {
 
     const initialFileNameSet = useRef(false);
     const initialWarningsShown = useRef(false);
+    const mobileFileInputRef = useRef(null);
 
     const [confirmClear, setConfirmClear] = useState(false);
     const [portraitVisible, setPortraitVisible] = useState(true);
@@ -430,6 +432,82 @@ const CardWorkspace = ({ activeSection = 0 }) => {
         </Stack>
     );
 
+
+    const overlays = (
+        <>
+        <Suspense fallback={null}>
+            <PortraitResizeDialog
+                onCommit={applyPortraitResize}
+                onDismiss={() => setResizeDialogOpen(false)}
+                open={resizeDialogOpen}
+                portraitSource={portraitSource}
+            />
+        </Suspense>
+        <Suspense fallback={null}>
+            <LinkedMediaImportDialog
+                onClose={() => setLinkedMediaPromptOpen(false)}
+                open={linkedMediaPromptOpen}
+            />
+        </Suspense>
+        <EmbeddedCardDialog
+            candidates={embeddedChoice?.candidates ?? []}
+            onCancel={() => setEmbeddedChoice(null)}
+            onSelect={(candidate) => {
+                const pending = embeddedChoice;
+                setEmbeddedChoice(null);
+                if (pending) void applyPngChunk(candidate.chunk, pending);
+            }}
+            open={Boolean(embeddedChoice)}
+        />
+        <ConfirmActionDialog
+            dialogContent="This wipes every field of the card. There is no undo — export first if unsure."
+            dialogTitle="Clear all fields?"
+            handleClose={() => setConfirmClear(false)}
+            handleConfirm={clearCard}
+            open={confirmClear}
+        />
+        <ConfirmActionDialog
+            dialogContent="This will replace every field in the current card. Export a backup first if you may need the old version."
+            dialogTitle="Replace the entire card?"
+            handleClose={cancelOverwrite}
+            handleConfirm={confirmOverwrite}
+            open={replacementPending}
+        />
+        </>
+    );
+
+    if (isMobile) {
+        return (
+            <Box sx={{ height: '100%', minHeight: 0 }}>
+                {overlays}
+                <input
+                    accept=".json,.png,.charx"
+                    hidden
+                    onChange={handleCardFile}
+                    onClick={(event) => { event.currentTarget.value = ''; }}
+                    ref={mobileFileInputRef}
+                    type="file"
+                />
+                <Suspense fallback={<LinearProgress aria-label="Loading mobile editor" />}>
+                    <MobileStudio
+                        activeSection={activeSection}
+                        file={file}
+                        isHydrating={isHydrating}
+                        onApplyCard={requestOverwrite}
+                        onChooseFile={() => mobileFileInputRef.current?.click()}
+                        onImportLorebook={(event) => handleCardFile(event, true)}
+                        onOpenPortraitResize={() => setResizeDialogOpen(true)}
+                        onPortraitUpload={handlePortraitUpload}
+                        onRemoveFile={() => setConfirmClear(true)}
+                        onSectionChange={onSectionChange}
+                        portraitSource={portraitSource}
+                        statusMessage={statusMessage}
+                    />
+                </Suspense>
+            </Box>
+        );
+    }
+
     return (
         <Box
             sx={{
@@ -441,44 +519,7 @@ const CardWorkspace = ({ activeSection = 0 }) => {
                 p: { xs: 1.5, md: 2.5 },
             }}
         >
-            <Suspense fallback={null}>
-                <PortraitResizeDialog
-                    onCommit={applyPortraitResize}
-                    onDismiss={() => setResizeDialogOpen(false)}
-                    open={resizeDialogOpen}
-                    portraitSource={portraitSource}
-                />
-            </Suspense>
-            <Suspense fallback={null}>
-                <LinkedMediaImportDialog
-                    onClose={() => setLinkedMediaPromptOpen(false)}
-                    open={linkedMediaPromptOpen}
-                />
-            </Suspense>
-            <EmbeddedCardDialog
-                candidates={embeddedChoice?.candidates ?? []}
-                onCancel={() => setEmbeddedChoice(null)}
-                onSelect={(candidate) => {
-                    const pending = embeddedChoice;
-                    setEmbeddedChoice(null);
-                    if (pending) void applyPngChunk(candidate.chunk, pending);
-                }}
-                open={Boolean(embeddedChoice)}
-            />
-            <ConfirmActionDialog
-                dialogContent="This wipes every field of the card. There is no undo — export first if unsure."
-                dialogTitle="Clear all fields?"
-                handleClose={() => setConfirmClear(false)}
-                handleConfirm={clearCard}
-                open={confirmClear}
-            />
-            <ConfirmActionDialog
-                dialogContent="This will replace every field in the current card. Export a backup first if you may need the old version."
-                dialogTitle="Replace the entire card?"
-                handleClose={cancelOverwrite}
-                handleConfirm={confirmOverwrite}
-                open={replacementPending}
-            />
+            {overlays}
 
             {!showPortraitPanel
                 && !PORTRAITLESS_SECTIONS.has(activeSection)

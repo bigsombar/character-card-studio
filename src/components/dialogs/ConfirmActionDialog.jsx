@@ -1,5 +1,8 @@
 import { Button, Dialog, DialogActions, DialogContent, DialogContentText, DialogTitle } from "@mui/material";
 
+import useIsMobile from '../../hooks/useIsMobile';
+import useBackClose from '../../mobile/useBackClose';
+
 /**
  * Generic confirmation dialog used for destructive actions. The app is dark-only, so the actions
  * use the same primary/error colors everywhere instead of switching on a theme mode.
@@ -11,6 +14,9 @@ import { Button, Dialog, DialogActions, DialogContent, DialogContentText, Dialog
  * @param {Function} handleConfirm Confirmation handler
  */
 export default function ConfirmActionDialog({ open, handleClose, dialogTitle, dialogContent, handleConfirm }) {
+    const isMobile = useIsMobile();
+    useBackClose(open && isMobile, handleClose);
+
     return (
         <Dialog
             aria-describedby="confirm-action-description"

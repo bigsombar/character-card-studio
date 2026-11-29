@@ -28,6 +28,8 @@ import {
 } from '../../assets/media';
 import { assetMarkdownLink } from '../../assets/markdownLink';
 import useAssetRecord from '../../hooks/useAssetRecord';
+import useIsMobile from '../../hooks/useIsMobile';
+import useBackClose from '../../mobile/useBackClose';
 import { formatByteSizeShort } from '../../utils/blob';
 import MediaPreview from './MediaPreview';
 
@@ -44,6 +46,8 @@ export default function AssetDetailsDialog({
     onReplace,
 }) {
     const replaceRef = useRef(null);
+    const isMobile = useIsMobile();
+    useBackClose(isMobile && open, onClose);
     const {record} = useAssetRecord(asset?.uri);
     const kind = mediaKindForAsset(asset);
     const canBeMain = asset?.type === 'icon' || asset?.type === 'background';
@@ -63,7 +67,7 @@ export default function AssetDetailsDialog({
     if (!asset) return null;
 
     return (
-        <Dialog fullWidth maxWidth="md" onClose={onClose} open={open} aria-labelledby="asset-details-title">
+        <Dialog fullScreen={isMobile} fullWidth maxWidth="md" onClose={onClose} open={open} aria-labelledby="asset-details-title">
             <DialogTitle id="asset-details-title" sx={{alignItems: 'center', display: 'flex', gap: 1, justifyContent: 'space-between'}}>
                 <Box sx={{minWidth: 0}}>
                     <Typography noWrap sx={{fontFamily: '"Space Grotesk Variable", sans-serif', fontSize: '1.15rem'}}>
@@ -77,7 +81,7 @@ export default function AssetDetailsDialog({
             </DialogTitle>
             <DialogContent dividers>
                 <Box sx={{bgcolor: 'background.default', borderRadius: 2, overflow: 'hidden'}}>
-                    <MediaPreview asset={asset} variant="detail" />
+                    <MediaPreview asset={asset} maxHeight={isMobile ? '34vh' : undefined} variant="detail" />
                 </Box>
 
                 <Stack direction="row" spacing={1} sx={{alignItems: 'flex-start', flexWrap: 'wrap', gap: 1, mt: 2}}>
@@ -95,7 +99,7 @@ export default function AssetDetailsDialog({
                             onChange={(event) => onChangeType?.(asset.uri, event.target.value)}
                             select
                             size="small"
-                            sx={{minWidth: 180}}
+                            sx={{minWidth: isMobile ? '100%' : 180}}
                             value={asset.type}
                         >
                             {availableTypes.map((type) => (
@@ -109,7 +113,7 @@ export default function AssetDetailsDialog({
                     )}
                 </Stack>
             </DialogContent>
-            <DialogActions sx={{flexWrap: 'wrap', gap: 1}}>
+            <DialogActions sx={isMobile ? { alignItems: 'stretch', flexDirection: 'column', gap: 1, p: 2, pb: 'calc(16px + env(safe-area-inset-bottom))', '& > span': { display: 'flex' }, '& .MuiButton-root': { width: '100%' } } : {flexWrap: 'wrap', gap: 1}}>
                 {canBeMain && (
                     <Tooltip title={isMain ? 'Already the main asset' : 'Use as the main icon/background'}>
                         <span>
@@ -156,7 +160,7 @@ export default function AssetDetailsDialog({
                 <Button color="error" onClick={() => onDelete(asset)} startIcon={<DeleteOutlineOutlined />} variant="outlined">
                     Delete
                 </Button>
-                <Button onClick={onClose} sx={{ml: 'auto'}} variant="contained">Close</Button>
+                <Button onClick={onClose} sx={{ ml: isMobile ? 0 : 'auto' }} variant="contained">Close</Button>
             </DialogActions>
         </Dialog>
     );

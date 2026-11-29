@@ -1,4 +1,5 @@
 import { Box, Chip, IconButton, Tooltip, Typography } from '@mui/material';
+import AudiotrackOutlined from '@mui/icons-material/AudiotrackOutlined';
 import Check from '@mui/icons-material/Check';
 import DeleteOutlineOutlined from '@mui/icons-material/DeleteOutlineOutlined';
 import LinkOutlined from '@mui/icons-material/LinkOutlined';
@@ -7,11 +8,11 @@ import StarBorder from '@mui/icons-material/StarBorder';
 
 import useAssetRecord from '../../hooks/useAssetRecord';
 import { assetMarkdownLink } from '../../assets/markdownLink';
-import { mediaKindForAsset, MEDIA_LABELS } from '../../assets/media';
+import { mediaKindForAsset, MEDIA_KIND, MEDIA_LABELS } from '../../assets/media';
 import { formatByteSizeShort } from '../../utils/blob';
 import MediaPreview from './MediaPreview';
 
-export default function AssetCard({asset, copied = false, onOpen, onDelete, onCopyLink, onSetMain}) {
+export default function AssetCard({asset, copied = false, onOpen, onDelete, onCopyLink, onSetMain, phone = false}) {
     const {record} = useAssetRecord(asset.uri);
     const kind = mediaKindForAsset(asset);
     const canBeMain = asset.type === 'icon' || asset.type === 'background';
@@ -19,6 +20,30 @@ export default function AssetCard({asset, copied = false, onOpen, onDelete, onCo
     const canCopyLink = assetMarkdownLink(asset) !== null;
 
     const open = () => onOpen(asset.uri);
+
+    if (phone) {
+        const size = record ? formatByteSizeShort(record.size) : asset.ext ? `.${asset.ext}` : '';
+        return (
+            <button
+                className="m-asset"
+                onClick={open}
+                type="button"
+            >
+                {kind === MEDIA_KIND.audio ? (
+                    <span style={{ display: 'grid', placeItems: 'center', height: '100%', color: 'var(--m-muted)' }}>
+                        <AudiotrackOutlined className="m-icon" />
+                    </span>
+                ) : (
+                    <MediaPreview asset={asset} onOpen={open} variant="card" />
+                )}
+                <span className="m-badge">{asset.type}</span>
+                {isMain && <Star className="m-icon xs m-star" />}
+                <span className="m-nameline">
+                    {asset.name || 'Unnamed'}{size ? ` · ${size}` : ''}
+                </span>
+            </button>
+        );
+    }
 
     return (
         <Box

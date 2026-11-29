@@ -13,7 +13,7 @@ import { entryTitle, estimateEntryTokens } from './entryModel';
  * is buffered through the same hook as the other card fields, so typing stays smooth and the last
  * keystrokes are flushed when the entry changes.
  */
-export function EntryTitleField({ entry, index, onTitleChange }) {
+export function EntryTitleField({ entry, index, onTitleChange, compact = false }) {
     const inputRef = useRef(null);
     const {
         draft,
@@ -45,7 +45,7 @@ export function EntryTitleField({ entry, index, onTitleChange }) {
                 color: 'text.primary',
                 display: 'block',
                 fontFamily: '"Space Grotesk Variable", "Space Grotesk", sans-serif',
-                fontSize: { xs: '1.35rem', md: '1.7rem' },
+                fontSize: compact ? '1.05rem' : { xs: '1.35rem', md: '1.7rem' },
                 fontWeight: 600,
                 letterSpacing: '-0.02em',
                 lineHeight: 1.2,

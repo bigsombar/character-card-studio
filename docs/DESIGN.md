@@ -44,30 +44,41 @@ icon and a text label. Palette values come from `src/theme/tokens.js`.
 └──────┴──────────────┴────────────────────────┘
 ```
 
-- Desktop uses the vertical rail. Below the `md` breakpoint (900 px) the rail is replaced by a
-  bottom navigation bar.
+- Desktop uses the vertical rail. Below the `md` breakpoint (900 px) the rail is replaced by the
+  Studio Deck mobile shell.
 - `Alt+1 … Alt+9` switches sections on desktop.
-- Mobile bottom navigation keeps Character, Greetings, Lorebook and Assets in thumb reach; Creator,
-  Prompts, Groups, Tools and Advanced live in the **More** sheet.
-- The portrait column is 400 px wide on desktop when enabled. It is hidden for Lorebook and Assets,
-  and on mobile except for the compact portrait shown on the Character section.
-- The content column is the only scroll container; the shell never scrolls horizontally.
+- Mobile uses the Studio Deck shell (`src/mobile/`): a four-pin dock with Character, Lorebook,
+  Assets and Greetings, plus a **Sections** destination that opens the full nine-section map. The
+  pins can be changed from the sheet and are stored in `localStorage`.
+- The mobile app bar names the active section and keeps the card name/version, save state, export
+  and the card menu in one row. Import, export, portrait and remove-card live in that card menu.
+- The portrait column is 400 px wide on desktop when enabled. It is hidden on mobile; Character
+  uses a 58 px avatar row and a dedicated portrait sheet instead of a 60vh column.
+- Mobile content never nests a card inside a card: one grouped panel per section, list rows for
+  long collections, and full-screen editors for long fields, lorebook entries and raw JSON.
+- The content column is the only scroll container on desktop. On mobile the page is the scroller,
+  except Lorebook, where the entry list is the single scroller. The shell never scrolls horizontally.
 
 ## Field pattern
 
-Every editable field uses:
+Desktop editable fields use:
 
 1. `FieldLabel` with an uppercase caption.
 2. `InfoTooltip` from `content/fieldHelp.js`.
 3. An input, textarea or select.
 4. Optional helper text for counts/errors.
 
+On mobile, a field is a short read-only preview row. Tapping it opens a full-screen editor with the
+label, character count, autosave status and a macro insert bar. Per-field help tooltips are not
+shown on phones: the mobile layout prioritises the writing surface and keeps help in the desktop
+editor.
+
 `CardTextInput` binds a field to card state; `DeferredTextInput` provides the local draft, debounce,
 auto-growing textarea and macro highlighting. Multiline fields grow with their content so long
 descriptions, greetings and lorebook entries stay visible without manual resizing.
 
 Help entries must stay short: what the field does, what it affects, and a tiny example where useful.
-Adding a card field without a help entry should fail review.
+Adding a desktop card field without a help entry should fail review; mobile previews stay free of per-field tooltips.
 
 ## Feedback
 
@@ -96,8 +107,9 @@ Breakpoints follow MUI defaults; the shell switches to mobile below `md`.
 |---|---|
 | ≥ 1200 (`lg`) | Full desktop workspace; portrait column and two-column field grids. |
 | 900–1199 (`md`) | Desktop rail and portrait column; narrower workspace and grids. |
-| < 900 (`md` down) | Mobile shell: bottom navigation, compact portrait on Character, portrait hidden elsewhere. |
-| 375 | Single column, toolbar wraps, dialogs use full width. |
+| < 900 (`md` down) | Studio Deck mobile shell: app bar, four-pin dock, Sections sheet, full-screen editors. Desktop rail and portrait column are not rendered. |
+| 375–600 | Single column, 16 px inputs, 44 px targets, full-screen import/export/asset dialogs. |
+| 600–899 | Same mobile shell, content column capped at 720 px and centered. |
 
 Lorebook and Assets always use the full editor width and never show the portrait column.
 
@@ -106,9 +118,12 @@ Lorebook and Assets always use the full editor width and never show the portrait
 | Component | Responsibility |
 |---|---|
 | `AppProviders` | Theme, error boundary and data providers. |
-| `AppShell` | Rail or mobile navigation, top bar, workspace and footer. |
-| `CardWorkspace` | Section routing, import/export dialogs, portrait column and lorebook header actions. |
+| `AppShell` | Desktop rail/top bar/workspace/footer; on mobile it is only the full-height viewport. |
+| `CardWorkspace` | Section routing, import/export dialogs, portrait column and lorebook header actions. On mobile it delegates to `MobileStudio`. |
 | `CardTextInput` | Card field bound to `CardStoreContext`. |
+| `MobileStudio` | Mobile app bar, pinned dock, Sections sheet, card menu, portrait sheet and back-gesture handling. |
+| `MobileSections` | Mobile section screens; reuses the card store, assets, lorebook and export logic. |
+| `MobileFieldEditor` | Full-screen mobile field editor with autosave, character count and macro insert bar. |
 | `DeferredTextInput` | Debounced text input with macro highlighting. |
 | `CardFilePicker` | Card file strip and hidden file input. |
 | `ConfirmActionDialog` | Accessible confirmation dialog for destructive actions. |

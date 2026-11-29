@@ -18,6 +18,7 @@ import Add from '@mui/icons-material/Add';
 import ArrowBack from '@mui/icons-material/ArrowBack';
 import DeleteOutline from '@mui/icons-material/DeleteOutlineOutlined';
 import MenuBookOutlined from '@mui/icons-material/MenuBookOutlined';
+import WarningAmber from '@mui/icons-material/WarningAmber';
 import SettingsOutlined from '@mui/icons-material/SettingsOutlined';
 import UploadFileOutlined from '@mui/icons-material/UploadFileOutlined';
 
@@ -32,7 +33,7 @@ import EntryDocument, {
     EntryTitleField,
 } from '../components/lorebook/EntryDocument';
 import EntryOutline from '../components/lorebook/EntryOutline';
-import { entryTitle, modePatch } from '../components/lorebook/entryModel';
+import { entryTitle, estimateEntryTokens, modePatch } from '../components/lorebook/entryModel';
 import { useCardStore } from '../context/cardStoreContext';
 import { useNotifications } from '../context/NotificationContext';
 import { downloadBlob } from '../utils/blob';
@@ -93,7 +94,7 @@ function withPositionalIds(entries) {
     return entries.map((entry, index) => ({ ...entry, id: index + 1 }));
 }
 
-export default function LorebookSection({ onImportFile }) {
+export default function LorebookSection({ onImportFile, phone = false }) {
     const theme = useTheme();
     // The three-column desk needs the full desktop width. Below lg it becomes the same list +
     // full-screen detail flow as a phone; that keeps the writing area usable instead of squeezing
@@ -358,7 +359,206 @@ export default function LorebookSection({ onImportFile }) {
         onOpenBookSettings: () => setBookSettingsOpen(true),
     } : null;
 
+    const dialogs = (
+        <>
+            <BookSettingsDrawer
+                book={book}
+                onBookChange={onBookSettingChange}
+                onClose={() => setBookSettingsOpen(false)}
+                onDownload={downloadLorebook}
+                onImportFile={onImportRequest}
+                onRemove={() => {
+                    setBookSettingsOpen(false);
+                    setConfirmDeleteBook(true);
+                }}
+                open={bookSettingsOpen}
+            />
+
+            <Dialog
+                aria-labelledby="lorebook-mobile-entry-title"
+                fullScreen
+                onClose={() => setMobileEntryIndex(null)}
+                open={Boolean(mobileEntry)}
+            >
+                {mobileEntry && (
+                    <Box sx={{ backgroundColor: 'background.default', display: 'flex', flexDirection: 'column', height: '100%' }}>
+                        <Box
+                            component="header"
+                            sx={{
+                                alignItems: 'center',
+                                borderBottom: 1,
+                                borderColor: 'divider',
+                                display: 'flex',
+                                gap: 0.5,
+                                minHeight: 56,
+                                pt: 'env(safe-area-inset-top)',
+                                px: 1,
+                            }}
+                        >
+                            <IconButton aria-label="Back to entries" onClick={() => setMobileEntryIndex(null)}>
+                                <ArrowBack />
+                            </IconButton>
+                            <Box sx={{ flex: 1, minWidth: 0 }}>
+                                <Typography color="text.secondary" sx={{ fontSize: '0.7rem' }} variant="caption">
+                                    Entry {mobileEntryIndex + 1} of {entries.length}
+                                </Typography>
+                                <Typography component="h2" id="lorebook-mobile-entry-title" noWrap sx={{ fontWeight: 600 }}>
+                                    {entryTitle(mobileEntry, mobileEntryIndex)}
+                                </Typography>
+                            </Box>
+                            <Tooltip title={mobileEntry.enabled !== false ? 'Entry enabled' : 'Entry disabled'}>
+                                <Switch
+                                    checked={mobileEntry.enabled !== false}
+                                    onChange={(event) => onEntryFieldChange(mobileEntryIndex, 'enabled', event.target.checked)}
+                                    size="small"
+                                    slotProps={{ input: { 'aria-label': 'Entry enabled' } }}
+                                />
+                            </Tooltip>
+                            <IconButton
+                                aria-label="Remove entry"
+                                color="error"
+                                onClick={() => setPendingDeleteEntry(mobileEntryIndex)}
+                            >
+                                <DeleteOutline />
+                            </IconButton>
+                        </Box>
+
+                        <Tabs
+                            aria-label="Mobile entry tabs"
+                            onChange={(_event, value) => setMobileTab(value)}
+                            sx={{ borderBottom: 1, borderColor: 'divider' }}
+                            value={mobileTab}
+                            variant="fullWidth"
+                        >
+                            <Tab label="Text" sx={{ fontSize: '0.8rem' }} value="text" />
+                            <Tab label="Activation" sx={{ fontSize: '0.8rem' }} value="activation" />
+                            <Tab label="JSON" sx={{ fontSize: '0.8rem' }} value="json" />
+                        </Tabs>
+
+                        <Box sx={{ flex: 1, minHeight: 0, overflowY: 'auto', p: 2, ...SCROLLBAR_SX }}>
+                            {mobileTab === 'text' && (
+                                <Stack spacing={2}>
+                                    <Box>
+                                        <Typography color="text.secondary" sx={{ fontSize: '0.72rem', mb: 0.25 }}>Entry name</Typography>
+                                        <EntryTitleField
+                                            compact
+                                            entry={mobileEntry}
+                                            index={mobileEntryIndex}
+                                            onTitleChange={(value) => onEntryTitleChange(mobileEntryIndex, value)}
+                                        />
+                                    </Box>
+                                    <EntryContentField
+                                        entry={mobileEntry}
+                                        index={mobileEntryIndex}
+                                        minHeight={340}
+                                        onContentChange={(value) => onEntryContentChange(mobileEntryIndex, value)}
+                                    />
+                                </Stack>
+                            )}
+                            {mobileTab === 'activation' && (
+                                <ActivationPanel
+                                    book={book}
+                                    entries={entries}
+                                    entry={mobileEntry}
+                                    index={mobileEntryIndex}
+                                    onBookSettingChange={onBookSettingChange}
+                                    onFieldChange={(fieldKey, value) => onEntryFieldChange(mobileEntryIndex, fieldKey, value)}
+                                    onKeysChange={(fieldKey, keys) => onEntryKeysChange(mobileEntryIndex, fieldKey, keys)}
+                                    onModeChange={(mode) => onEntryModeChange(mobileEntryIndex, mode)}
+                                    onOpenBookSettings={() => setBookSettingsOpen(true)}
+                                />
+                            )}
+                            {mobileTab === 'json' && (
+                                <EntryJsonFields
+                                    entry={mobileEntry}
+                                    index={mobileEntryIndex}
+                                    onExtensionsChange={(extensions) => onEntryExtensionsChange(mobileEntryIndex, extensions)}
+                                    onIdChange={(value) => onEntryIdChange(mobileEntryIndex, value)}
+                                    rows={12}
+                                />
+                            )}
+                        </Box>
+                        <Box
+                            sx={{
+                                alignItems: 'center',
+                                borderTop: 1,
+                                borderColor: 'divider',
+                                display: 'flex',
+                                flexShrink: 0,
+                                gap: 1,
+                                px: 1.5,
+                                py: 1,
+                                pb: 'calc(8px + env(safe-area-inset-bottom))',
+                            }}
+                        >
+                            <Button
+                                disabled={mobileEntryIndex <= 0}
+                                onClick={() => setMobileEntryIndex(mobileEntryIndex - 1)}
+                                sx={{ minHeight: 40 }}
+                            >
+                                ‹ Prev
+                            </Button>
+                            <Typography color="text.secondary" sx={{ flex: 1, fontSize: '0.72rem', textAlign: 'center' }} variant="caption">
+                                {mobileEntryIndex + 1} of {entries.length}
+                            </Typography>
+                            <Button
+                                disabled={mobileEntryIndex >= entries.length - 1}
+                                onClick={() => setMobileEntryIndex(mobileEntryIndex + 1)}
+                                sx={{ minHeight: 40 }}
+                                variant="contained"
+                            >
+                                Next ›
+                            </Button>
+                        </Box>
+                    </Box>
+                )}
+            </Dialog>
+
+            <ConfirmActionDialog
+                dialogContent="The whole lorebook and every entry will be removed from this card. There is no undo."
+                dialogTitle="Remove this lorebook?"
+                handleClose={() => setConfirmDeleteBook(false)}
+                handleConfirm={deleteBook}
+                open={confirmDeleteBook}
+            />
+            <ConfirmActionDialog
+                dialogContent={`${pendingDeleteEntry >= 0 && entries[pendingDeleteEntry] ? entryTitle(entries[pendingDeleteEntry], pendingDeleteEntry) : `Entry #${pendingDeleteEntry + 1}`} will be removed from this book. There is no undo.`}
+                dialogTitle="Remove this entry?"
+                handleClose={() => setPendingDeleteEntry(-1)}
+                handleConfirm={deleteEntry}
+                open={pendingDeleteEntry >= 0}
+            />
+            <ConfirmActionDialog
+                dialogContent={`Copy the available name or comment into the missing field for ${labelConflicts.length} ${labelConflicts.length === 1 ? 'entry' : 'entries'}. Conflicting non-empty labels are left untouched.`}
+                dialogTitle="Sync entry labels?"
+                handleClose={() => setConfirmSyncLabels(false)}
+                handleConfirm={syncEntryLabels}
+                open={confirmSyncLabels}
+            />
+        </>
+    );
+
     if (!book) {
+        if (phone) {
+            return (
+                <Box sx={{ display: 'flex', flexDirection: 'column', height: '100%', minHeight: 0, p: 2 }}>
+                    <Box className="m-empty" sx={{ flex: 1 }}>
+                        <MenuBookOutlined sx={{ color: 'text.disabled', fontSize: 44 }} />
+                        <Typography sx={{ fontWeight: 600 }}>No lorebook attached</Typography>
+                        <Typography color="text.secondary" variant="body2">
+                            Keep world info with the card, or import a lorebook from JSON, PNG or CHARX.
+                        </Typography>
+                        <Stack direction="column" spacing={1} sx={{ mt: 1, width: '100%' }}>
+                            <Button onClick={attachCharacterBook} startIcon={<Add />} variant="contained">Attach new lorebook</Button>
+                            <Button component="label" startIcon={<UploadFileOutlined />} variant="outlined">
+                                Import existing
+                                <input accept=".json,.png,.charx" hidden onChange={onImportRequest} type="file" />
+                            </Button>
+                        </Stack>
+                    </Box>
+                </Box>
+            );
+        }
         return (
             <Box sx={{ display: 'flex', flexDirection: 'column', height: '100%', minHeight: 0 }}>
                 <SectionHeader
@@ -398,6 +598,55 @@ export default function LorebookSection({ onImportFile }) {
                         </Button>
                     </Stack>
                 </Box>
+            </Box>
+        );
+    }
+
+    if (phone) {
+        const enabledCount = entries.filter((entry) => entry.enabled !== false).length;
+        const regexCount = entries.filter((entry) => entry.use_regex).length;
+        const tokenTotal = entries.reduce((sum, entry) => sum + estimateEntryTokens(entry), 0);
+        return (
+            <Box sx={{ display: 'flex', flexDirection: 'column', height: '100%', minHeight: 0 }}>
+                <Box sx={{ px: 1.5, pt: 1.25 }}>
+                    <Box className="m-statline" sx={{ pt: 0, pb: 1.25, px: 0.5 }}>
+                        <span><b>{entries.length}</b> entries</span>
+                        <span className="sep" />
+                        <span><b>{enabledCount}</b> on</span>
+                        {regexCount > 0 && <><span className="sep" /><span><b>{regexCount}</b> regex</span></>}
+                        <span className="sep" />
+                        <span><b>~{tokenTotal}</b> tk</span>
+                    </Box>
+                    {labelConflicts.length > 0 && (
+                        <div className="m-notice warn" style={{ marginBottom: 8, padding: '7px 10px' }}>
+                            <WarningAmber className="m-icon sm" />
+                            <span style={{ flex: 1 }}>{labelConflicts.length} entr{labelConflicts.length === 1 ? 'y has' : 'ies have'} mismatched labels.</span>
+                            <button className="m-link" style={{ marginTop: 0 }} onClick={() => setConfirmSyncLabels(true)}>Sync</button>
+                        </div>
+                    )}
+                </Box>
+
+                <EntryOutline
+                    entries={entries}
+                    isMobile
+                    onAddSimilar={addSimilarEntry}
+                    onMove={moveEntry}
+                    onReorder={reorderEntry}
+                    onSelect={openMobileEntry}
+                    phone
+                    selectedIndex={selectedIndexSafe}
+                    sx={{ flex: 1, minHeight: 0 }}
+                />
+
+                <Box className="m-lorebook-footer">
+                    <Button onClick={() => setBookSettingsOpen(true)} startIcon={<SettingsOutlined />} sx={{ flex: 1, minHeight: 44 }} variant="outlined">
+                        Book settings
+                    </Button>
+                    <Button onClick={addEntry} startIcon={<Add />} sx={{ flex: 1, minHeight: 44 }} variant="contained">
+                        New entry
+                    </Button>
+                </Box>
+                {dialogs}
             </Box>
         );
     }
@@ -518,144 +767,7 @@ export default function LorebookSection({ onImportFile }) {
                 </Box>
             )}
 
-            <BookSettingsDrawer
-                book={book}
-                onBookChange={onBookSettingChange}
-                onClose={() => setBookSettingsOpen(false)}
-                onDownload={downloadLorebook}
-                onImportFile={onImportRequest}
-                onRemove={() => {
-                    setBookSettingsOpen(false);
-                    setConfirmDeleteBook(true);
-                }}
-                open={bookSettingsOpen}
-            />
-
-            <Dialog
-                aria-labelledby="lorebook-mobile-entry-title"
-                fullScreen
-                onClose={() => setMobileEntryIndex(null)}
-                open={Boolean(mobileEntry)}
-            >
-                {mobileEntry && (
-                    <Box sx={{ backgroundColor: 'background.default', display: 'flex', flexDirection: 'column', height: '100%' }}>
-                        <Box
-                            component="header"
-                            sx={{
-                                alignItems: 'center',
-                                borderBottom: 1,
-                                borderColor: 'divider',
-                                display: 'flex',
-                                gap: 0.5,
-                                minHeight: 56,
-                                pt: 'env(safe-area-inset-top)',
-                                px: 1,
-                            }}
-                        >
-                            <IconButton aria-label="Back to entries" onClick={() => setMobileEntryIndex(null)}>
-                                <ArrowBack />
-                            </IconButton>
-                            <Box sx={{ flex: 1, minWidth: 0 }}>
-                                <Typography color="text.secondary" sx={{ fontSize: '0.7rem' }} variant="caption">
-                                    Entry {mobileEntryIndex + 1} of {entries.length}
-                                </Typography>
-                                <Typography component="h2" id="lorebook-mobile-entry-title" noWrap sx={{ fontWeight: 600 }}>
-                                    {entryTitle(mobileEntry, mobileEntryIndex)}
-                                </Typography>
-                            </Box>
-                            <Tooltip title={mobileEntry.enabled !== false ? 'Entry enabled' : 'Entry disabled'}>
-                                <Switch
-                                    checked={mobileEntry.enabled !== false}
-                                    onChange={(event) => onEntryFieldChange(mobileEntryIndex, 'enabled', event.target.checked)}
-                                    size="small"
-                                    slotProps={{ input: { 'aria-label': 'Entry enabled' } }}
-                                />
-                            </Tooltip>
-                            <IconButton
-                                aria-label="Remove entry"
-                                color="error"
-                                onClick={() => setPendingDeleteEntry(mobileEntryIndex)}
-                            >
-                                <DeleteOutline />
-                            </IconButton>
-                        </Box>
-
-                        <Tabs
-                            aria-label="Mobile entry tabs"
-                            onChange={(_event, value) => setMobileTab(value)}
-                            sx={{ borderBottom: 1, borderColor: 'divider' }}
-                            value={mobileTab}
-                            variant="fullWidth"
-                        >
-                            <Tab label="Text" sx={{ fontSize: '0.78rem' }} value="text" />
-                            <Tab label="Activation" sx={{ fontSize: '0.78rem' }} value="activation" />
-                            <Tab label="Advanced JSON" sx={{ fontSize: '0.78rem' }} value="json" />
-                        </Tabs>
-
-                        <Box sx={{ flex: 1, minHeight: 0, overflowY: 'auto', p: 2, ...SCROLLBAR_SX }}>
-                            {mobileTab === 'text' && (
-                                <Stack spacing={2}>
-                                    <EntryTitleField
-                                        entry={mobileEntry}
-                                        index={mobileEntryIndex}
-                                        onTitleChange={(value) => onEntryTitleChange(mobileEntryIndex, value)}
-                                    />
-                                    <EntryContentField
-                                        entry={mobileEntry}
-                                        index={mobileEntryIndex}
-                                        minHeight={340}
-                                        onContentChange={(value) => onEntryContentChange(mobileEntryIndex, value)}
-                                    />
-                                </Stack>
-                            )}
-                            {mobileTab === 'activation' && (
-                                <ActivationPanel
-                                    book={book}
-                                    entries={entries}
-                                    entry={mobileEntry}
-                                    index={mobileEntryIndex}
-                                    onBookSettingChange={onBookSettingChange}
-                                    onFieldChange={(fieldKey, value) => onEntryFieldChange(mobileEntryIndex, fieldKey, value)}
-                                    onKeysChange={(fieldKey, keys) => onEntryKeysChange(mobileEntryIndex, fieldKey, keys)}
-                                    onModeChange={(mode) => onEntryModeChange(mobileEntryIndex, mode)}
-                                    onOpenBookSettings={() => setBookSettingsOpen(true)}
-                                />
-                            )}
-                            {mobileTab === 'json' && (
-                                <EntryJsonFields
-                                    entry={mobileEntry}
-                                    index={mobileEntryIndex}
-                                    onExtensionsChange={(extensions) => onEntryExtensionsChange(mobileEntryIndex, extensions)}
-                                    onIdChange={(value) => onEntryIdChange(mobileEntryIndex, value)}
-                                    rows={12}
-                                />
-                            )}
-                        </Box>
-                    </Box>
-                )}
-            </Dialog>
-
-            <ConfirmActionDialog
-                dialogContent="The whole lorebook and every entry will be removed from this card. There is no undo."
-                dialogTitle="Remove this lorebook?"
-                handleClose={() => setConfirmDeleteBook(false)}
-                handleConfirm={deleteBook}
-                open={confirmDeleteBook}
-            />
-            <ConfirmActionDialog
-                dialogContent={`${pendingDeleteEntry >= 0 && entries[pendingDeleteEntry] ? entryTitle(entries[pendingDeleteEntry], pendingDeleteEntry) : `Entry #${pendingDeleteEntry + 1}`} will be removed from this book. There is no undo.`}
-                dialogTitle="Remove this entry?"
-                handleClose={() => setPendingDeleteEntry(-1)}
-                handleConfirm={deleteEntry}
-                open={pendingDeleteEntry >= 0}
-            />
-            <ConfirmActionDialog
-                dialogContent={`Copy the available name or comment into the missing field for ${labelConflicts.length} ${labelConflicts.length === 1 ? 'entry' : 'entries'}. Conflicting non-empty labels are left untouched.`}
-                dialogTitle="Sync entry labels?"
-                handleClose={() => setConfirmSyncLabels(false)}
-                handleConfirm={syncEntryLabels}
-                open={confirmSyncLabels}
-            />
+            {dialogs}
         </Box>
     );
 }

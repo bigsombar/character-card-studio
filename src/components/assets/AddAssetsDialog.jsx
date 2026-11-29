@@ -27,6 +27,8 @@ import {
     validateAssetFile,
 } from '../../assets/media';
 import { useAssets } from '../../context/AssetContext';
+import useIsMobile from '../../hooks/useIsMobile';
+import useBackClose from '../../mobile/useBackClose';
 import { useCardStore } from '../../context/cardStoreContext';
 import { formatByteSizeShort } from '../../utils/blob';
 
@@ -36,6 +38,7 @@ export default function AddAssetsDialog({open, onClose}) {
     const { cardData } = useCardStore();
     const { addFiles } = useAssets();
     const inputRef = useRef(null);
+    const isMobile = useIsMobile();
     const [drafts, setDrafts] = useState([]);
     const [error, setError] = useState(null);
     const [adding, setAdding] = useState(false);
@@ -91,6 +94,8 @@ export default function AddAssetsDialog({open, onClose}) {
         onClose();
     };
 
+    useBackClose(isMobile && open, handleClose);
+
     const handleAdd = async () => {
         const validDrafts = drafts.filter((draft) => draft.validation.ok);
         if (!validDrafts.length) {
@@ -119,7 +124,7 @@ export default function AddAssetsDialog({open, onClose}) {
     };
 
     return (
-        <Dialog fullWidth maxWidth="md" onClose={handleClose} open={open} aria-labelledby="add-assets-title">
+        <Dialog fullScreen={isMobile} fullWidth maxWidth="md" onClose={handleClose} open={open} aria-labelledby="add-assets-title">
             <DialogTitle id="add-assets-title">Add assets</DialogTitle>
             <DialogContent dividers>
                 <Box

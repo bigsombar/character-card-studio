@@ -36,7 +36,7 @@ const FILTERS = [
     {value: MEDIA_KIND.video, label: 'Video'},
 ];
 
-export default function AssetsPanel() {
+export default function AssetsPanel({ phone = false }) {
     const { cardData } = useCardStore();
     const {
         assetVersion,
@@ -203,6 +203,63 @@ export default function AssetsPanel() {
 
     return (
         <Box>
+            {phone ? (
+                <Box sx={{ mb: 1.25 }}>
+                    <TextField
+                        fullWidth
+                        onChange={(event) => setSearch(event.target.value)}
+                        placeholder="Search assets"
+                        size="small"
+                        slotProps={{
+                            htmlInput: { 'aria-label': 'Search assets' },
+                            input: {
+                                startAdornment: (
+                                    <InputAdornment position="start"><Search fontSize="small" /></InputAdornment>
+                                ),
+                            },
+                        }}
+                        sx={{
+                            '& .MuiOutlinedInput-root': {
+                                bgcolor: '#1E1E1E',
+                                borderRadius: '12px',
+                                minHeight: 44,
+                                '& fieldset': { borderColor: 'rgba(255,255,255,0.09)' },
+                                '&:hover fieldset': { borderColor: 'rgba(255,255,255,0.18)' },
+                                '&.Mui-focused fieldset': { borderColor: '#FFE400' },
+                            },
+                            '& input': { fontSize: 16 },
+                        }}
+                        value={search}
+                    />
+                    <Box className="m-chipbar" sx={{ mt: 1, mb: 0.25 }}>
+                        {FILTERS.map((item) => (
+                            <button
+                                className={`m-chip${filter === item.value ? ' on' : ''}`}
+                                key={item.value}
+                                onClick={() => setFilter(item.value)}
+                                type="button"
+                            >
+                                {item.label} {counts[item.value] ?? 0}
+                            </button>
+                        ))}
+                    </Box>
+                    <Box sx={{ display: 'flex', gap: 1, mt: 1 }}>
+                        <Button onClick={() => setAddOpen(true)} startIcon={<Add />} sx={{ flex: 1, minHeight: 44 }} variant="contained">
+                            Add media
+                        </Button>
+                        <Button
+                            disabled={counts.image === 0}
+                            onClick={() => setCompressOpen(true)}
+                            startIcon={<Compress />}
+                            sx={{ flex: 1, minHeight: 44 }}
+                            variant="outlined"
+                        >
+                            Compress
+                        </Button>
+                    </Box>
+                </Box>
+            ) : (
+                <>
             <Box sx={{alignItems: 'center', display: 'flex', flexWrap: 'wrap', gap: 1, justifyContent: 'space-between', mb: 2}}>
                 <Box sx={{alignItems: 'center', display: 'flex', flexWrap: 'wrap', gap: 1}}>
                     {FILTERS.map((item) => (
@@ -246,7 +303,10 @@ export default function AssetsPanel() {
                 </Box>
             </Box>
 
-            {storage && (
+                </>
+            )}
+
+            {!phone && storage && (
                 <Typography color="text.secondary" sx={{ mb: 1.5 }} variant="caption">
                     Browser storage: {formatByteSizeShort(storage.usage)} used
                     {typeof storage.quota === 'number' ? ` of ${formatByteSizeShort(storage.quota)}` : ''}.
@@ -266,8 +326,8 @@ export default function AssetsPanel() {
                     flexDirection: 'column',
                     gap: 1,
                     justifyContent: 'center',
-                    minHeight: 260,
-                    p: 4,
+                    minHeight: phone ? 200 : 260,
+                    p: phone ? 3 : 4,
                     textAlign: 'center',
                 }}>
                     <ImageOutlined sx={{color: 'text.disabled', fontSize: 48}} />
@@ -285,11 +345,12 @@ export default function AssetsPanel() {
             ) : (
                 <Box sx={{
                     display: 'grid',
-                    gap: 2,
-                    gridTemplateColumns: 'repeat(auto-fill, minmax(230px, 1fr))',
+                    gap: phone ? 0.875 : 2,
+                    gridTemplateColumns: phone ? 'repeat(3, minmax(0, 1fr))' : 'repeat(auto-fill, minmax(230px, 1fr))',
                 }}>
                     {visibleAssets.map((asset) => (
                         <AssetCard
+                            phone={phone}
                             asset={asset}
                             copied={copiedUri === asset.uri}
                             key={asset.uri}
@@ -302,6 +363,24 @@ export default function AssetsPanel() {
                             onSetMain={setMain}
                         />
                     ))}
+                    {phone && (
+                        <button className="m-asset add" onClick={() => setAddOpen(true)} type="button">
+                            <Add className="m-icon" />
+                            <span>Add media</span>
+                        </button>
+                    )}
+                </Box>
+            )}
+
+            {phone && (
+                <Box sx={{ bgcolor: 'background.paper', borderRadius: 2, mt: 1.5, overflow: 'hidden' }}>
+                    <Button
+                        onClick={() => setPendingClean(true)}
+                        startIcon={<DeleteSweepOutlined />}
+                        sx={{ justifyContent: 'flex-start', minHeight: 54, px: 2, width: '100%' }}
+                    >
+                        Clean orphaned media
+                    </Button>
                 </Box>
             )}
 
