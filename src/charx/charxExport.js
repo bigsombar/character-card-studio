@@ -11,6 +11,7 @@ import {
     sanitizeExportPath,
 } from './charxPaths';
 import { convertCardForRisuAI } from './risuCompat';
+import { convertCardForSillyTavern } from './sillyTavernCompat';
 
 const MIME_EXTENSION = {
     'image/png': 'png',
@@ -128,14 +129,15 @@ async function materializeAsset(asset, {embedRemote, reserved, warnings}) {
  * Builds a CCv3 .charx archive with card.json at the root and assets under
  * assets/{type}/{images|audio|video|other}/...
  *
- * With `risuCompat` enabled the exported card is additionally adapted for RisuAI: inline
- * `embeded://` media becomes RisuAI CBS macros and the referenced assets gain `x-risu-asset`
- * mirrors. Media files are shared, so the archive does not grow. The card passed in is not
- * modified.
+ * With `risuCompat` or `sillyTavernCompat` enabled the exported card is additionally adapted for
+ * that frontend. RisuAI mode turns inline `embeded://` media into CBS macros and mirrors the
+ * referenced assets as `x-risu-asset`; SillyTavern mode points inline images at the paths
+ * SillyTavern extracts CHARX assets to, and duplicates referenced portrait files so their URIs
+ * stay unique. The card passed in is not modified. The two modes are mutually exclusive.
  *
  * @param {Object} card
- * @param {{onProgress?: Function, embedRemote?: boolean, useWebWorkers?: boolean, risuCompat?: boolean}} [options]
- * @returns {Promise<{blob: Blob, card: Object, warnings: Array, entries: Array, risuCompat: ?{converted: number, mirrors: number}}>}
+ * @param {{onProgress?: Function, embedRemote?: boolean, useWebWorkers?: boolean, risuCompat?: boolean, sillyTavernCompat?: boolean}} [options]
+ * @returns {Promise<{blob: Blob, card: Object, warnings: Array, entries: Array, risuCompat: ?{converted: number, mirrors: number}, sillyTavernCompat: ?{converted: number, renamed: number, mirrors: number}}>}
  */
 export default async function exportCharx(card, options = {}) {
     const {
@@ -143,6 +145,7 @@ export default async function exportCharx(card, options = {}) {
         embedRemote = true,
         useWebWorkers = true,
         risuCompat = false,
+        sillyTavernCompat = false,
     } = options;
 
     const outgoing = createExportSnapshot(card);
@@ -177,11 +180,25 @@ export default async function exportCharx(card, options = {}) {
     };
 
     let risuSummary = null;
+    let sillyTavernSummary = null;
     if (risuCompat) {
         const converted = convertCardForRisuAI(cardForArchive, {aliases});
         cardForArchive.data = converted.card.data;
         warnings.push(...converted.warnings);
         risuSummary = {converted: converted.converted, mirrors: converted.mirrors.length};
+    } else if (sillyTavernCompat) {
+        const converted = convertCardForSillyTavern(cardForArchive, {aliases});
+        cardForArchive.data = converted.card.data;
+        warnings.push(...converted.warnings);
+        // Referenced portraits get a second archive entry so their URI stays unique.
+        for (const copy of converted.copies) {
+            const sourcePath = embededUriToPath(copy.from);
+            const targetPath = embededUriToPath(copy.uri);
+            const source = entries.find((entry) => entry.path === sourcePath);
+            if (!source || !targetPath) continue;
+            entries.push({path: targetPath, blob: source.blob});
+        }
+        sillyTavernSummary = {converted: converted.converted, renamed: converted.renamed, mirrors: converted.mirrors};
     }
 
     const cardJson = JSON.stringify(cardForArchive, null, 2);
@@ -210,6 +227,7 @@ export default async function exportCharx(card, options = {}) {
         card: cardForArchive,
         warnings,
         risuCompat: risuSummary,
+        sillyTavernCompat: sillyTavernSummary,
         entries: entries.map((entry) => ({
             path: entry.path,
             size: entry.blob.size,

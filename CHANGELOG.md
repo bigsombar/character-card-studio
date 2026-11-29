@@ -6,6 +6,13 @@ All notable changes to Character Card Studio are documented here. The format fol
 
 ## [Unreleased]
 
+### Added
+
+- Added an opt-in **Add SillyTavern compatibility** option to the CHARX export. Inline
+  `embeded://` images are rewritten to the paths SillyTavern 1.19+ writes on import
+  (`/characters/<name>/…` and `/user/images/<name>/…`), colliding asset names are disambiguated,
+  and referenced portraits get their own archive entry. The default export is unchanged.
+
 ## [1.2.0] - 2026-11-29
 
 ### Added

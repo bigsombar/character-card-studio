@@ -68,6 +68,7 @@ export function ExportProvider({ children }) {
                 result = await exportCharx(outgoing, {
                     embedRemote: options.embedRemote ?? true,
                     risuCompat: options.risuCompat ?? false,
+                    sillyTavernCompat: options.sillyTavernCompat ?? false,
                     onProgress: setProgress,
                 });
             } else if (format === 'json') {
@@ -84,7 +85,9 @@ export function ExportProvider({ children }) {
             }
 
             const extension = FORMAT_EXTENSION[format] ?? 'json';
-            const nameSuffix = format === 'charx' && options.risuCompat ? ' (RisuAI)' : '';
+            const nameSuffix = format === 'charx'
+                ? (options.risuCompat ? ' (RisuAI)' : options.sillyTavernCompat ? ' (SillyTavern)' : '')
+                : '';
             downloadBlob(
                 result.blob,
                 safeFilename(`${result.card?.data?.name ?? outgoing.data.name}${nameSuffix}`, extension),
@@ -95,12 +98,16 @@ export function ExportProvider({ children }) {
             const risuNote = risuSummary
                 ? ` ${risuSummary.converted} media reference${risuSummary.converted === 1 ? '' : 's'} converted and ${risuSummary.mirrors} RisuAI asset alias${risuSummary.mirrors === 1 ? '' : 'es'} added.`
                 : '';
+            const stSummary = result.sillyTavernCompat;
+            const stNote = stSummary
+                ? ` ${stSummary.converted} media reference${stSummary.converted === 1 ? '' : 's'} pointed at SillyTavern asset paths${stSummary.renamed > 0 ? `, ${stSummary.renamed} asset${stSummary.renamed === 1 ? '' : 's'} renamed to avoid a collision` : ''}${stSummary.mirrors > 0 ? `, ${stSummary.mirrors} portrait${stSummary.mirrors === 1 ? '' : 's'} mirrored` : ''}.`
+                : '';
             notify({
                 title: `${FORMAT_LABEL[format] ?? 'Card'} exported`,
                 severity: warnings.length > 0 ? 'warning' : 'success',
                 message: warnings.length > 0
-                    ? `The ${FORMAT_LABEL[format] ?? 'card'} file was downloaded. Review the warnings below.${risuNote}`
-                    : `The ${FORMAT_LABEL[format] ?? 'card'} file was downloaded.${risuNote}`,
+                    ? `The ${FORMAT_LABEL[format] ?? 'card'} file was downloaded. Review the warnings below.${risuNote}${stNote}`
+                    : `The ${FORMAT_LABEL[format] ?? 'card'} file was downloaded.${risuNote}${stNote}`,
                 warnings,
             });
 

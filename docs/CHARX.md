@@ -93,6 +93,41 @@ character image and under Additional Assets). Keep the canonical CHARX as the pr
 the RisuAI variant only when that compatibility is needed. References that cannot be converted
 (missing assets, non-media files) are left unchanged and reported as export warnings.
 
+## SillyTavern compatibility (optional)
+
+SillyTavern 1.19+ imports `.charx` natively: it reads `card.json`, uses the `icon` asset as the
+avatar and copies the remaining raster images out of the archive into its own folders.
+
+| CHARX asset type | SillyTavern stores it at | Text URL used by this export |
+|---|---|---|
+| `emotion`, `expression` | `characters/<name>/<label>.<ext>` | `/characters/<name>/<label>.<ext>` |
+| `background` | `characters/<name>/backgrounds/<label>.<ext>` | `/characters/<name>/backgrounds/<label>.<ext>` |
+| every other image | `user/images/<name>/<label>.<ext>` | `/user/images/<name>/<label>.<ext>` |
+
+SillyTavern has no `embeded://` resolver, so a standard CHARX loses its inline images after import:
+the files land on disk but the message text still points into the archive. The **Add SillyTavern
+compatibility** checkbox rewrites only the exported copy of the card so those references point at
+the extracted files.
+
+- File names follow SillyTavern's own normalization: lowercase, `-` for sprites and `_` for
+  backgrounds and other images, so `Break Room.png` becomes `backgrounds/break_room.png`.
+- Colliding names get `-2`, `-3`, … and the exported asset `name` is updated too, because
+  SillyTavern would otherwise overwrite one file with the other.
+- Referenced `icon` / `user_icon` images are mirrored as an `other` asset with its own archive
+  entry, since the avatar file name is not predictable. This is the only case where the archive
+  grows.
+- Audio, video and other non-image files are skipped by SillyTavern's importer. Their references
+  stay `embeded://` and the export reports a warning.
+- The character name must be valid as a folder name. If `sanitize-filename` would change it
+  (`/ : ? * " < > | \` or trailing dots and spaces), SillyTavern skips every auxiliary asset, so the
+  export warns and leaves the text unchanged instead of guessing.
+- Import the CHARX into SillyTavern before opening a chat; the URLs only resolve once the files
+  are on disk. SillyTavern has no CHARX export, so extracted files do not travel back with the
+  PNG it exports.
+
+The dialog keeps RisuAI and SillyTavern compatibility mutually exclusive because both rewrite the
+same inline media. The regular export is unchanged.
+
 ## Import
 
 - The archive is opened with `@zip.js/zip.js` using a Web Worker when available.

@@ -58,6 +58,7 @@ export default function ExportDialog({ cardData, exporting, onClose, onExport, o
     const [embedRemote, setEmbedRemote] = useState(true);
     const [inlineAssets, setInlineAssets] = useState(true);
     const [risuCompat, setRisuCompat] = useState(false);
+    const [sillyTavernCompat, setSillyTavernCompat] = useState(false);
 
     const validation = useMemo(() => validateCardV3(createExportSnapshot(cardData)), [cardData]);
 
@@ -66,8 +67,19 @@ export default function ExportDialog({ cardData, exporting, onClose, onExport, o
     };
 
     const handleExport = async () => {
-        const result = await onExport(format, { embedRemote, inlineAssets, risuCompat });
+        const result = await onExport(format, { embedRemote, inlineAssets, risuCompat, sillyTavernCompat });
         if (result?.ok) onClose();
+    };
+
+    // Both compatibility layers rewrite the same inline media, so they cannot be combined.
+    const enableRisuCompat = (checked) => {
+        setRisuCompat(checked);
+        if (checked) setSillyTavernCompat(false);
+    };
+
+    const enableSillyTavernCompat = (checked) => {
+        setSillyTavernCompat(checked);
+        if (checked) setRisuCompat(false);
     };
 
     const determinate = typeof progress?.current === 'number' && typeof progress?.total === 'number' && progress.total > 0;
@@ -131,7 +143,7 @@ export default function ExportDialog({ cardData, exporting, onClose, onExport, o
                                 label="Download HTTPS assets and include them in the archive"
                             />
                             <FormControlLabel
-                                control={<Checkbox checked={risuCompat} onChange={(event) => setRisuCompat(event.target.checked)} />}
+                                control={<Checkbox checked={risuCompat} onChange={(event) => enableRisuCompat(event.target.checked)} />}
                                 label="Add RisuAI compatibility (media macros and asset aliases)"
                                 sx={{ display: 'flex', mt: 0.5 }}
                             />
@@ -140,6 +152,17 @@ export default function ExportDialog({ cardData, exporting, onClose, onExport, o
                                 RisuAI <code>{'{{image::name}}'}</code> macros and the referenced assets gain
                                 <code> x-risu-asset</code> aliases. The editor card and the standard export stay
                                 untouched; other apps will show those macros literally.
+                            </Typography>
+                            <FormControlLabel
+                                control={<Checkbox checked={sillyTavernCompat} onChange={(event) => enableSillyTavernCompat(event.target.checked)} />}
+                                label="Add SillyTavern compatibility (character asset paths)"
+                                sx={{ display: 'flex', mt: 0.5 }}
+                            />
+                            <Typography color="text.secondary" sx={{ display: 'block', ml: 4, mt: 0.25, maxWidth: 620 }} variant="caption">
+                                Changes only this download: inline <code>embeded://</code> images point at the
+                                files SillyTavern extracts on import (<code>/characters/&lt;name&gt;/…</code> and
+                                <code> /user/images/&lt;name&gt;/…</code>). Import the CHARX into SillyTavern before
+                                opening a chat. Audio and video stay embedded because SillyTavern ignores them.
                             </Typography>
                         </>
                     )}

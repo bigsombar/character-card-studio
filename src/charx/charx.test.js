@@ -175,6 +175,57 @@ describe('CHARX export/import', () => {
         expect(standard.card.data.assets.some((asset) => asset.type === 'x-risu-asset')).toBe(false);
     });
 
+    test('points inline media at SillyTavern asset paths without changing the archive', async () => {
+        const dataUri = `data:image/png;base64,${BLANK_PNG}`;
+        const card = sampleCard({
+            name: 'Nora Bennett',
+            first_mes: '![Happy](embeded://assets/emotion/images/happy.png) and ![Desk](embeded://assets/background/images/desk.png)',
+            assets: [
+                {type: 'emotion', name: 'happy', ext: 'png', uri: dataUri},
+                {type: 'background', name: 'desk', ext: 'png', uri: dataUri},
+            ],
+        });
+
+        const exported = await exportCharx(card, {useWebWorkers: false, sillyTavernCompat: true});
+        const standard = await exportCharx(card, {useWebWorkers: false});
+
+        expect(exported.sillyTavernCompat).toEqual({converted: 2, renamed: 0, mirrors: 0});
+        expect(exported.card.data.first_mes).toBe(
+            '![Happy](/characters/Nora%20Bennett/happy.png) and ![Desk](/characters/Nora%20Bennett/backgrounds/desk.png)',
+        );
+        // Assets keep their canonical URIs so SillyTavern can extract them.
+        expect(exported.card.data.assets).toHaveLength(2);
+        expect(exported.card.data.assets[0].uri).toMatch(/^embeded:\/\/assets\/emotion\/images\//);
+        expect(exported.entries).toEqual(standard.entries);
+        // The editor card and the standard export stay untouched.
+        expect(card.data.first_mes).toContain('embeded://');
+        expect(standard.sillyTavernCompat).toBeNull();
+        expect(standard.card.data.first_mes).toContain('embeded://');
+    });
+
+    test('adds a unique archive entry for a referenced portrait in SillyTavern mode', async () => {
+        const card = sampleCard({
+            name: 'Nora Bennett',
+            description: '![Portrait](embeded://assets/icon/images/main.png)',
+            assets: [{type: 'icon', name: 'main', ext: 'png', uri: `data:image/png;base64,${BLANK_PNG}`}],
+        });
+
+        const exported = await exportCharx(card, {useWebWorkers: false, sillyTavernCompat: true});
+
+        expect(exported.sillyTavernCompat).toEqual({converted: 1, renamed: 0, mirrors: 1});
+        expect(exported.card.data.description).toBe('![Portrait](/user/images/Nora%20Bennett/main.png)');
+        expect(exported.card.data.assets[1]).toEqual({
+            type: 'other',
+            name: 'main',
+            ext: 'png',
+            uri: 'embeded://assets/other/images/main.png',
+        });
+        expect(exported.entries.map((entry) => entry.path)).toEqual([
+            'assets/icon/images/main.png',
+            'assets/other/images/main.png',
+        ]);
+    });
+
     test('rejects an archive without card.json', async () => {
         const blobWriter = new BlobWriter('application/zip');
         const writer = new ZipWriter(blobWriter, {useWebWorkers: false, useCompressionStream: false});
