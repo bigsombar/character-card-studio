@@ -108,8 +108,8 @@ export default function KeyChipInput({
                             size="small"
                             title={isInvalid ? 'Invalid regular expression' : key}
                             sx={{
-                                ...TONE_STYLES[tone],
                                 border: '1px solid',
+                                ...TONE_STYLES[tone],
                                 color: isInvalid ? 'error.light' : 'text.primary',
                                 fontFamily: '"JetBrains Mono Variable", "JetBrains Mono", monospace',
                                 fontSize: '0.72rem',

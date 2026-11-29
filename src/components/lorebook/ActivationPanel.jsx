@@ -61,16 +61,22 @@ function InlineSelect({ value, onChange, ariaLabel, children, minWidth = 54 }) {
             value={value}
             variant="standard"
             sx={{
-                color: 'primary.main',
+                backgroundColor: 'background.default',
+                border: 1,
+                borderColor: 'divider',
+                borderRadius: 0.75,
+                color: 'text.primary',
                 display: 'inline-flex',
                 fontFamily: 'inherit',
-                fontSize: '0.82rem',
-                fontWeight: 700,
+                fontSize: '0.78rem',
+                fontWeight: 500,
                 minWidth,
                 mx: 0.5,
                 verticalAlign: 'baseline',
-                '& .MuiSelect-select': { py: 0.15, pr: 2.25 },
-                '& .MuiSelect-icon': { color: 'text.secondary', right: 0, width: 18 },
+                '& .MuiSelect-select': { py: 0.2, pr: 2.5, pl: 0.75 },
+                '& .MuiSelect-icon': { color: 'text.secondary', right: 4, width: 18 },
+                '&:hover': { borderColor: 'text.disabled' },
+                '&.Mui-focused': { borderColor: 'primary.main' },
             }}
         >
             {children}
