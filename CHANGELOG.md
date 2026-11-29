@@ -6,6 +6,31 @@ All notable changes to Character Card Studio are documented here. The format fol
 
 ## [Unreleased]
 
+## [1.2.0] - 2026-11-29
+
+### Added
+
+- Rebuilt the lorebook editor as a three-pane writing desk: a searchable entry outline, an entry
+  document with **Entry text** / **Advanced JSON** tabs, and an activation rail that reads rules as
+  plain sentences with inline controls and chip keys.
+- Added the lorebook book-settings drawer, standalone lorebook import/export, drag reordering and
+  **Add similar**.
+- Added copy-link actions to asset details.
+
+### Changed
+
+- Activation help now lives in tooltips, with secondary keys directly under primary keys and the
+  require-secondary switch in **Behaviour**. The mode control uses a neutral framed style, the rail
+  is 380 px wide, and scan-depth / insertion-point selects are compact dark boxes.
+- The entry text now fills the middle column on wide screens instead of leaving an empty gap.
+
+### Fixed
+
+- The macro highlight mirror now matches the textarea text layer, so the caret, selection and
+  visible glyphs no longer drift apart while typing or copying.
+- Key chips keep their yellow and jade outlines instead of rendering white.
+- The entry delete action is a visible red button.
+
 ## [1.1.0] - 2026-11-27
 
 ### Added
@@ -57,6 +82,7 @@ First stable release and baseline for future changes.
 - V2 export is intentionally not supported.
 - Browser storage is per-browser and is removed when site data is cleared.
 
-[Unreleased]: https://github.com/bigsombar/character-card-studio/compare/v1.1.0...HEAD
+[Unreleased]: https://github.com/bigsombar/character-card-studio/compare/v1.2.0...HEAD
+[1.2.0]: https://github.com/bigsombar/character-card-studio/releases/tag/v1.2.0
 [1.1.0]: https://github.com/bigsombar/character-card-studio/releases/tag/v1.1.0
 [1.0.0]: https://github.com/bigsombar/character-card-studio/releases/tag/v1.0.0

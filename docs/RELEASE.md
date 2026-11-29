@@ -13,8 +13,8 @@ Required result:
 
 - ESLint: 0 errors, 0 warnings.
 - Vitest: all tests pass, including CHARX security, large-asset, axe and export-validation tests.
-  The current suite has 174 tests across 24 files.
-- Build: no chunk-size warning; the main JS chunk should stay around 355 kB raw and under 150 kB
+  The current suite has 193 tests across 28 files.
+- Build: no chunk-size warning; the main JS chunk should stay around 410 kB raw and under 150 kB
   gzip.
 
 ## Manual smoke test
