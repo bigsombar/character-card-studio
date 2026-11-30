@@ -5,10 +5,14 @@
     <img src="screenshots/open-app-button.svg" width="100%" alt="Open Character Card Studio">
   </a>
 </p>
+<p align="center">
+  <a href="https://bigsombar.github.io/character-card-studio/">
+    <img src="screenshots/open-dev-build-button.svg" width="100%" alt="Open the Character Card Studio DEV build">
+  </a>
+</p>
 
 **A free, browser-based editor for Character Card V3 and lorebooks.**
 
-[DEV Build](https://bigsombar.github.io/character-card-studio/) ·
 [GitHub](https://github.com/bigsombar/character-card-studio) ·
 [Releases](https://github.com/bigsombar/character-card-studio/releases) ·
 [Changelog](CHANGELOG.md) ·
