@@ -5,7 +5,7 @@ import {
     Button,
     ButtonBase,
     Checkbox,
-    Collapse,
+    Chip,
     Dialog,
     DialogActions,
     DialogContent,
@@ -66,7 +66,6 @@ export default function ExportDialog({ cardData, exporting, onClose, onExport, o
     const [inlineAssets, setInlineAssets] = useState(true);
     const [risuCompat, setRisuCompat] = useState(false);
     const [sillyTavernCompat, setSillyTavernCompat] = useState(false);
-    const [showCompat, setShowCompat] = useState(false);
 
     const validation = useMemo(() => validateCardV3(createExportSnapshot(cardData)), [cardData]);
 
@@ -125,6 +124,7 @@ export default function ExportDialog({ cardData, exporting, onClose, onExport, o
                             {FORMATS.map((item) => {
                                 const Icon = item.icon;
                                 const selected = format === item.value;
+                                const hero = item.value === 'charx';
                                 return (
                                     <ButtonBase
                                         aria-checked={selected}
@@ -133,29 +133,47 @@ export default function ExportDialog({ cardData, exporting, onClose, onExport, o
                                         role="radio"
                                         sx={{
                                             alignItems: 'center',
-                                            bgcolor: selected ? 'rgba(20, 167, 108, 0.08)' : 'background.paper',
-                                            border: 1,
-                                            borderColor: selected ? 'secondary.main' : 'divider',
+                                            background: hero
+                                                ? (selected
+                                                    ? 'linear-gradient(135deg, rgba(20, 167, 108, 0.24), rgba(20, 167, 108, 0.05))'
+                                                    : 'linear-gradient(135deg, rgba(20, 167, 108, 0.07), rgba(20, 167, 108, 0.02))')
+                                                : (selected ? 'rgba(20, 167, 108, 0.08)' : 'background.paper'),
+                                            border: hero ? 2 : 1,
+                                            borderColor: selected
+                                                ? 'secondary.main'
+                                                : (hero ? 'rgba(20, 167, 108, 0.35)' : 'divider'),
                                             borderRadius: 2,
                                             display: 'flex',
                                             gap: 1.5,
-                                            minHeight: 66,
-                                            p: 1.75,
+                                            minHeight: hero ? 86 : 62,
+                                            p: hero ? 2 : 1.5,
                                             textAlign: 'left',
                                             width: '100%',
                                             '&:focus-visible': { outline: '2px solid #FFE400', outlineOffset: 2 },
                                         }}
                                     >
-                                        <Box sx={{ alignItems: 'center', border: '1.5px solid', borderColor: selected ? 'secondary.main' : 'text.disabled', borderRadius: '50%', display: 'grid', flexShrink: 0, height: 22, justifyContent: 'center', width: 22 }}>
-                                            {selected && <Box sx={{ bgcolor: 'secondary.main', borderRadius: '50%', height: 12, width: 12 }} />}
+                                        <Box sx={{ alignItems: 'center', border: '1.5px solid', borderColor: selected ? 'secondary.main' : 'text.disabled', borderRadius: '50%', display: 'grid', flexShrink: 0, height: hero ? 24 : 22, justifyContent: 'center', width: hero ? 24 : 22 }}>
+                                            {selected && <Box sx={{ bgcolor: 'secondary.main', borderRadius: '50%', height: hero ? 14 : 12, width: hero ? 14 : 12 }} />}
                                         </Box>
                                         <Box sx={{ flex: 1, minWidth: 0 }}>
-                                            <Typography sx={{ fontSize: '0.92rem', fontWeight: 650 }}>{item.title}</Typography>
-                                            <Typography color="text.secondary" sx={{ fontSize: '0.72rem', lineHeight: 1.35, mt: 0.25 }}>
-                                                {short[item.value]}{item.badge ? ' · recommended' : ''}
+                                            <Box sx={{ alignItems: 'center', display: 'flex', flexWrap: 'wrap', gap: 0.75 }}>
+                                                <Typography sx={{ fontSize: hero ? '1.02rem' : '0.88rem', fontWeight: hero ? 750 : 650 }}>
+                                                    {item.title}
+                                                </Typography>
+                                                {item.badge && (
+                                                    <Chip
+                                                        color="secondary"
+                                                        label={item.badge}
+                                                        size="small"
+                                                        sx={{ fontSize: '0.6rem', fontWeight: 750, height: 20, letterSpacing: '0.04em', textTransform: 'uppercase' }}
+                                                    />
+                                                )}
+                                            </Box>
+                                            <Typography color="text.secondary" sx={{ fontSize: hero ? '0.74rem' : '0.7rem', lineHeight: 1.35, mt: 0.35 }}>
+                                                {short[item.value]}
                                             </Typography>
                                         </Box>
-                                        <Icon sx={{ color: selected ? 'secondary.main' : 'text.secondary', fontSize: 20 }} />
+                                        <Icon sx={{ color: selected ? 'secondary.main' : 'text.secondary', fontSize: hero ? 24 : 20 }} />
                                     </ButtonBase>
                                 );
                             })}
@@ -166,35 +184,13 @@ export default function ExportDialog({ cardData, exporting, onClose, onExport, o
                         </Typography>
                         <Box sx={{ bgcolor: 'background.paper', border: 1, borderColor: 'divider', borderRadius: 2, overflow: 'hidden' }}>
                             {format === 'charx' && (
-                                <>
-                                    <Box sx={{ alignItems: 'center', display: 'flex', gap: 1, minHeight: 62, px: 2 }}>
-                                        <Box sx={{ flex: 1 }}>
-                                            <Typography sx={{ fontSize: '0.82rem', fontWeight: 600 }}>Download HTTPS assets</Typography>
-                                            <Typography color="text.secondary" sx={{ fontSize: '0.68rem', mt: 0.25 }}>Embed remote images when allowed</Typography>
-                                        </Box>
-                                        <Switch checked={embedRemote} onChange={(event) => setEmbedRemote(event.target.checked)} slotProps={{ input: { 'aria-label': 'Download HTTPS assets' } }} />
+                                <Box sx={{ alignItems: 'center', display: 'flex', gap: 1, minHeight: 62, px: 2 }}>
+                                    <Box sx={{ flex: 1 }}>
+                                        <Typography sx={{ fontSize: '0.82rem', fontWeight: 600 }}>Download HTTPS assets</Typography>
+                                        <Typography color="text.secondary" sx={{ fontSize: '0.68rem', mt: 0.25 }}>Embed remote images when allowed</Typography>
                                     </Box>
-                                    <Box sx={{ borderTop: 1, borderColor: 'divider', px: 2, py: 1 }}>
-                                        <Button onClick={() => setShowCompat((value) => !value)} size="small" sx={{ px: 0 }}>
-                                            {showCompat ? 'Hide' : 'Show'} advanced compatibility
-                                        </Button>
-                                        <Collapse in={showCompat}>
-                                            <Stack spacing={1} sx={{ pb: 1.25, pt: 0.5 }}>
-                                                <FormControlLabel
-                                                    control={<Switch checked={risuCompat} onChange={(event) => enableRisuCompat(event.target.checked)} size="small" />}
-                                                    label={<Typography sx={{ fontSize: '0.75rem' }}>RisuAI media macros</Typography>}
-                                                />
-                                                <FormControlLabel
-                                                    control={<Switch checked={sillyTavernCompat} onChange={(event) => enableSillyTavernCompat(event.target.checked)} size="small" />}
-                                                    label={<Typography sx={{ fontSize: '0.75rem' }}>SillyTavern asset paths</Typography>}
-                                                />
-                                                <Typography color="text.secondary" sx={{ fontSize: '0.66rem', lineHeight: 1.4 }}>
-                                                    Changes only this download. The editor card and the standard export stay untouched.
-                                                </Typography>
-                                            </Stack>
-                                        </Collapse>
-                                    </Box>
-                                </>
+                                    <Switch checked={embedRemote} onChange={(event) => setEmbedRemote(event.target.checked)} slotProps={{ input: { 'aria-label': 'Download HTTPS assets' } }} />
+                                </Box>
                             )}
                             {format === 'json' && (
                                 <Box sx={{ alignItems: 'center', display: 'flex', gap: 1, minHeight: 62, px: 2 }}>
@@ -211,6 +207,39 @@ export default function ExportDialog({ cardData, exporting, onClose, onExport, o
                                 </Alert>
                             )}
                         </Box>
+
+                        {format === 'charx' && (
+                            <>
+                                <Typography color="text.secondary" sx={{ fontSize: '0.72rem', fontWeight: 650, letterSpacing: '0.06em', mt: 2.25, mb: 1, textTransform: 'uppercase' }}>
+                                    Compatibility
+                                </Typography>
+                                <Box sx={{ bgcolor: 'rgba(20, 167, 108, 0.07)', border: 1, borderColor: 'rgba(20, 167, 108, 0.5)', borderRadius: 2, overflow: 'hidden' }}>
+                                    <Box sx={{ px: 2, pb: 1, pt: 1.5 }}>
+                                        <Typography sx={{ fontSize: '0.8rem', fontWeight: 650 }}>Exporting for another app?</Typography>
+                                        <Typography color="text.secondary" sx={{ fontSize: '0.68rem', lineHeight: 1.4, mt: 0.25 }}>
+                                            Turn on your app so images open right after import.
+                                        </Typography>
+                                    </Box>
+                                    <Box sx={{ alignItems: 'center', borderTop: 1, borderColor: 'divider', display: 'flex', gap: 1, py: 1, px: 2 }}>
+                                        <Box sx={{ flex: 1, minWidth: 0 }}>
+                                            <Typography sx={{ fontSize: '0.88rem', fontWeight: 650 }}>RisuAI</Typography>
+                                            <Typography color="text.secondary" sx={{ fontSize: '0.68rem', mt: 0.2 }}>Images use RisuAI media macros</Typography>
+                                        </Box>
+                                        <Switch checked={risuCompat} onChange={(event) => enableRisuCompat(event.target.checked)} slotProps={{ input: { 'aria-label': 'RisuAI compatibility' } }} />
+                                    </Box>
+                                    <Box sx={{ alignItems: 'center', borderTop: 1, borderColor: 'divider', display: 'flex', gap: 1, py: 1, px: 2 }}>
+                                        <Box sx={{ flex: 1, minWidth: 0 }}>
+                                            <Typography sx={{ fontSize: '0.88rem', fontWeight: 650 }}>SillyTavern</Typography>
+                                            <Typography color="text.secondary" sx={{ fontSize: '0.68rem', mt: 0.2 }}>Images point to SillyTavern asset paths</Typography>
+                                        </Box>
+                                        <Switch checked={sillyTavernCompat} onChange={(event) => enableSillyTavernCompat(event.target.checked)} slotProps={{ input: { 'aria-label': 'SillyTavern compatibility' } }} />
+                                    </Box>
+                                    <Typography color="text.secondary" sx={{ borderTop: 1, borderColor: 'divider', fontSize: '0.66rem', lineHeight: 1.4, px: 2, py: 1 }}>
+                                        Only this download changes. Your card and the standard export stay untouched.
+                                    </Typography>
+                                </Box>
+                            </>
+                        )}
 
                         <Box sx={{ mt: 2 }}>
                             {validation.errors.length === 0 && validation.warnings.length === 0 ? (
@@ -264,6 +293,7 @@ export default function ExportDialog({ cardData, exporting, onClose, onExport, o
                     {FORMATS.map((item) => {
                         const Icon = item.icon;
                         const selected = format === item.value;
+                        const hero = item.value === 'charx';
                         return (
                             <ButtonBase
                                 aria-checked={selected}
@@ -272,31 +302,40 @@ export default function ExportDialog({ cardData, exporting, onClose, onExport, o
                                 role="radio"
                                 sx={{
                                     alignItems: 'flex-start',
-                                    bgcolor: selected ? 'rgba(20, 167, 108, 0.12)' : 'background.default',
+                                    background: hero
+                                        ? (selected
+                                            ? 'linear-gradient(135deg, rgba(20, 167, 108, 0.24), rgba(20, 167, 108, 0.05))'
+                                            : 'linear-gradient(135deg, rgba(20, 167, 108, 0.07), rgba(20, 167, 108, 0.02))')
+                                        : (selected ? 'rgba(20, 167, 108, 0.12)' : 'background.default'),
                                     border: 2,
-                                    borderColor: selected ? 'secondary.main' : 'divider',
+                                    borderColor: selected
+                                        ? 'secondary.main'
+                                        : (hero ? 'rgba(20, 167, 108, 0.35)' : 'divider'),
                                     borderRadius: 2,
                                     display: 'flex',
                                     flexDirection: 'column',
                                     gap: 0.75,
-                                    p: 1.5,
+                                    p: hero ? 2 : 1.5,
                                     textAlign: 'left',
                                     transition: 'border-color 120ms ease, background-color 120ms ease',
-                                    '&:hover': { borderColor: selected ? 'secondary.main' : 'text.disabled' },
+                                    '&:hover': { borderColor: selected || hero ? 'secondary.main' : 'text.disabled' },
                                     '&:focus-visible': { outline: '2px solid #FFE400', outlineOffset: 2 },
                                 }}
                             >
                                 <Stack direction="row" spacing={1} sx={{ alignItems: 'center', width: '100%' }}>
                                     <Icon sx={{ color: selected ? 'secondary.main' : 'text.secondary', fontSize: 20 }} />
-                                    <Typography sx={{ fontWeight: 700 }}>{item.title}</Typography>
+                                    <Typography sx={{ fontWeight: 700, fontSize: hero ? '1.08rem' : undefined }}>{item.title}</Typography>
+                                    {item.badge && (
+                                        <Chip
+                                            color="secondary"
+                                            label={item.badge}
+                                            size="small"
+                                            sx={{ fontSize: '0.6rem', fontWeight: 750, height: 20, letterSpacing: '0.04em', textTransform: 'uppercase' }}
+                                        />
+                                    )}
                                     {selected && <CheckCircleOutlineOutlined sx={{ color: 'secondary.main', fontSize: 17, ml: 'auto' }} />}
                                 </Stack>
-                                {item.badge && (
-                                    <Typography sx={{ color: 'primary.main', fontSize: '0.62rem', fontWeight: 700, letterSpacing: '0.08em', textTransform: 'uppercase' }}>
-                                        {item.badge}
-                                    </Typography>
-                                )}
-                                <Typography color="text.secondary" variant="caption">{item.description}</Typography>
+                                <Typography color="text.secondary" sx={{ fontSize: hero ? '0.82rem' : undefined }} variant="caption">{item.description}</Typography>
                             </ButtonBase>
                         );
                     })}
@@ -309,28 +348,37 @@ export default function ExportDialog({ cardData, exporting, onClose, onExport, o
                                 control={<Checkbox checked={embedRemote} onChange={(event) => setEmbedRemote(event.target.checked)} />}
                                 label="Download HTTPS assets and include them in the archive"
                             />
-                            <FormControlLabel
-                                control={<Checkbox checked={risuCompat} onChange={(event) => enableRisuCompat(event.target.checked)} />}
-                                label="Add RisuAI compatibility (media macros and asset aliases)"
-                                sx={{ display: 'flex', mt: 0.5 }}
-                            />
-                            <Typography color="text.secondary" sx={{ display: 'block', ml: 4, mt: 0.25, maxWidth: 620 }} variant="caption">
-                                Changes only this download: inline <code>embeded://</code> media becomes
-                                RisuAI <code>{'{{image::name}}'}</code> macros and the referenced assets gain
-                                <code> x-risu-asset</code> aliases. The editor card and the standard export stay
-                                untouched; other apps will show those macros literally.
-                            </Typography>
-                            <FormControlLabel
-                                control={<Checkbox checked={sillyTavernCompat} onChange={(event) => enableSillyTavernCompat(event.target.checked)} />}
-                                label="Add SillyTavern compatibility (character asset paths)"
-                                sx={{ display: 'flex', mt: 0.5 }}
-                            />
-                            <Typography color="text.secondary" sx={{ display: 'block', ml: 4, mt: 0.25, maxWidth: 620 }} variant="caption">
-                                Changes only this download: inline <code>embeded://</code> images point at the
-                                files SillyTavern extracts on import (<code>/characters/&lt;name&gt;/…</code> and
-                                <code> /user/images/&lt;name&gt;/…</code>). Import the CHARX into SillyTavern before
-                                opening a chat. Audio and video stay embedded because SillyTavern ignores them.
-                            </Typography>
+                            <Box sx={{ bgcolor: 'rgba(20, 167, 108, 0.07)', border: 1, borderColor: 'rgba(20, 167, 108, 0.5)', borderRadius: 2, mt: 1.5, p: 1.5 }}>
+                                <Typography sx={{ color: 'secondary.light', fontSize: '0.7rem', fontWeight: 700, letterSpacing: '0.08em', textTransform: 'uppercase' }}>
+                                    Compatibility
+                                </Typography>
+                                <Typography color="text.secondary" sx={{ fontSize: '0.78rem', lineHeight: 1.45, mb: 1, mt: 0.25 }}>
+                                    Exporting for another app? Turn on its option so images open right after import.
+                                </Typography>
+                                <FormControlLabel
+                                    control={<Checkbox checked={risuCompat} onChange={(event) => enableRisuCompat(event.target.checked)} />}
+                                    label={<Typography sx={{ fontSize: '0.88rem', fontWeight: 600 }}>RisuAI compatibility</Typography>}
+                                    sx={{ display: 'flex' }}
+                                />
+                                <Typography color="text.secondary" sx={{ display: 'block', fontSize: '0.74rem', lineHeight: 1.45, ml: 4, maxWidth: 640, mt: -0.25 }}>
+                                    Inline <code>embeded://</code> media becomes RisuAI <code>{'{{image::name}}'}</code> macros and the
+                                    referenced assets gain <code>x-risu-asset</code> aliases. Apps without RisuAI macros show them
+                                    literally.
+                                </Typography>
+                                <FormControlLabel
+                                    control={<Checkbox checked={sillyTavernCompat} onChange={(event) => enableSillyTavernCompat(event.target.checked)} />}
+                                    label={<Typography sx={{ fontSize: '0.88rem', fontWeight: 600 }}>SillyTavern compatibility</Typography>}
+                                    sx={{ display: 'flex', mt: 1 }}
+                                />
+                                <Typography color="text.secondary" sx={{ display: 'block', fontSize: '0.74rem', lineHeight: 1.45, ml: 4, maxWidth: 640, mt: -0.25 }}>
+                                    Inline <code>embeded://</code> images point at the files SillyTavern extracts on import
+                                    (<code>/characters/&lt;name&gt;/…</code> and <code>/user/images/&lt;name&gt;/…</code>). Import the
+                                    CHARX into SillyTavern before opening a chat; audio and video stay embedded.
+                                </Typography>
+                                <Typography color="text.secondary" sx={{ borderTop: 1, borderColor: 'divider', fontSize: '0.7rem', lineHeight: 1.45, mt: 1, pt: 1 }}>
+                                    Only this download changes. The editor card and the standard export stay untouched.
+                                </Typography>
+                            </Box>
                         </>
                     )}
                     {format === 'json' && (
