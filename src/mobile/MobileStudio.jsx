@@ -75,9 +75,11 @@ function SaveIndicator({ isHydrating, saveState, statusMessage }) {
 function AppBar({ section, save, onAvatar, onExport, onMenu }) {
     return (
         <header className="m-appbar">
-            <button className="m-avatar-btn" onClick={onAvatar} aria-label="Change portrait">
-                <img alt="" src={save.portraitSource || exampleAvatar} />
-            </button>
+            {section.value !== 0 && (
+                <button className="m-avatar-btn" onClick={onAvatar} aria-label="Change portrait">
+                    <img alt="" src={save.portraitSource || exampleAvatar} />
+                </button>
+            )}
             <div className="m-titleblock">
                 <h1>{section.label}</h1>
                 <div className="m-crumb">{save.cardName || 'Untitled character'} · v{save.version}</div>
@@ -171,13 +173,15 @@ function SectionSheet({ activeSection, pins, metaFor, onClose, onSelect, onToggl
                             const atLimit = !pinned && pins.length >= 4;
                             return (
                                 <div className={`m-srow${active ? ' on' : ''}`} key={section.value}>
-                                    <button className="m-grow" onClick={() => onSelect(section.value)} style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0, textAlign: 'left' }}>
+                                    <button className="m-grow m-srow-main" onClick={() => onSelect(section.value)}>
                                         <span className="m-lead"><SectionIcon value={section.value} className="sm" /></span>
-                                        <span className="m-grow">
-                                            <span className="t">{section.label}</span>
+                                        <span className="m-srowtext">
+                                            <span className="m-srow-head">
+                                                <span className="t">{section.label}</span>
+                                                <span className="m-count">{metaFor(section.value)}</span>
+                                            </span>
                                             <span className="s">{section.hint}</span>
                                         </span>
-                                        <span className="m-count">{metaFor(section.value)}</span>
                                     </button>
                                     <button
                                         aria-label={pinned ? `Unpin ${section.label}` : `Pin ${section.label} to dock`}
@@ -401,8 +405,8 @@ export default function MobileStudio({
                 </main>
             ) : (
                 <main className="m-main" ref={mainRef}>
-                    <div className="m-screen">
-                        <div className="m-lede"><span>{section.hint}</span></div>
+                    <div className={`m-screen${activeSection === 0 ? ' no-lede' : ''}`}>
+                        {activeSection !== 0 && <div className="m-lede"><span>{section.hint}</span></div>}
                         <SectionComponent
                             onChooseFile={onChooseFile}
                             onSectionChange={goToSection}

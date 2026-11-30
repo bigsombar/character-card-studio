@@ -164,6 +164,7 @@
 }
 
 .m-screen { padding: 0 16px 22px; }
+.m-screen.no-lede { padding-top: 10px; }
 
 .m-lede {
   display: flex;
@@ -292,9 +293,9 @@
 
 .m-identity .m-avatar {
   flex: none;
-  width: 58px;
-  height: 58px;
-  border-radius: 17px;
+  width: 68px;
+  height: 90px;
+  border-radius: 16px;
   overflow: hidden;
   background: var(--m-surface-2);
 }
@@ -693,10 +694,13 @@
 .m-srow .m-lead { width: 32px; height: 32px; border-radius: 9px; }
 .m-srow.on .m-lead { background: rgba(20, 167, 108, 0.2); color: #57d8a4; }
 .m-srow .m-grow { flex: 1; min-width: 0; }
-.m-srow .t { display: flex; align-items: center; gap: 6px; font-size: 13.5px; font-weight: 570; }
-.m-srow .s { margin-top: 1px; overflow: hidden; color: var(--m-muted); font-size: 11px; white-space: nowrap; text-overflow: ellipsis; }
+.m-srow-main { display: flex; align-items: center; gap: 10px; min-width: 0; text-align: left; }
+.m-srowtext { flex: 1; min-width: 0; }
+.m-srow-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 1px 8px; }
+.m-srow .t { min-width: 0; font-size: 13.5px; font-weight: 570; white-space: nowrap; }
+.m-srow .s { display: block; margin-top: 1px; color: var(--m-muted); font-size: 11px; line-height: 1.35; overflow-wrap: anywhere; }
 .m-srow.on .t { color: #7be3b4; }
-.m-srow .m-count { flex: none; color: var(--m-dim); font-family: 'JetBrains Mono Variable', 'JetBrains Mono', monospace; font-size: 10.5px; }
+.m-srow .m-count { flex: none; margin-left: auto; color: var(--m-dim); font-family: 'JetBrains Mono Variable', 'JetBrains Mono', monospace; font-size: 10.5px; white-space: nowrap; }
 
 .m-pinbtn {
   flex: none;
