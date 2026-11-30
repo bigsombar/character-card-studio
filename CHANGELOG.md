@@ -6,12 +6,38 @@ All notable changes to Character Card Studio are documented here. The format fol
 
 ## [Unreleased]
 
+## [1.3.0] - 2026-11-30
+
 ### Added
 
-- Added an opt-in **Add SillyTavern compatibility** option to the CHARX export. Inline
-  `embeded://` images are rewritten to the paths SillyTavern 1.19+ writes on import
-  (`/characters/<name>/…` and `/user/images/<name>/…`), colliding asset names are disambiguated,
-  and referenced portraits get their own archive entry. The default export is unchanged.
+- A dedicated mobile Studio Deck: four pinnable dock sections, a searchable sheet with all nine
+  editor sections, purpose-built screens for every section, full-screen field and entry editors,
+  mobile export and asset dialogs, plus safe-area, keyboard-inset and Android back handling.
+- An opt-in **SillyTavern compatibility** option for CHARX exports. Inline `embeded://` images are
+  rewritten to the paths SillyTavern 1.19+ writes on import (`/characters/<name>/…` and
+  `/user/images/<name>/…`), colliding asset names are disambiguated, and referenced portraits get
+  their own archive entry. The default export is unchanged.
+- A dedicated **Compatibility** section in the export dialog with always-visible RisuAI and
+  SillyTavern switches, so a card can be prepared for either app without hunting through advanced
+  options.
+
+### Changed
+
+- CHARX is now the visually primary export format, with a larger highlighted card and a
+  **Recommended** badge; JSON and PNG are presented as alternatives.
+- The mobile **Character** tab uses one larger portrait (68×90) and no longer repeats the portrait in
+  the app bar or shows the redundant section hint.
+- The mobile **All sections** sheet now shows full section hints and metadata; long values wrap onto
+  their own line instead of overlapping.
+- The mobile field editor fills the space between the app bar and keyboard bar, scrolls long text
+  inside the editor, and highlights `{{char}}`, `{{user}}`, quoted spans and italic text.
+- The README now offers a full-width **Open DEV Build** button below the primary app button instead
+  of a small text link.
+
+### Fixed
+
+- Mobile macro highlighting no longer renders `**bold**` as italic.
+- Section metadata in **All sections** no longer overlaps hints on narrow screens.
 
 ## [1.2.0] - 2026-11-29
 
@@ -89,7 +115,8 @@ First stable release and baseline for future changes.
 - V2 export is intentionally not supported.
 - Browser storage is per-browser and is removed when site data is cleared.
 
-[Unreleased]: https://github.com/bigsombar/character-card-studio/compare/v1.2.0...HEAD
+[Unreleased]: https://github.com/bigsombar/character-card-studio/compare/v1.3.0...HEAD
+[1.3.0]: https://github.com/bigsombar/character-card-studio/releases/tag/v1.3.0
 [1.2.0]: https://github.com/bigsombar/character-card-studio/releases/tag/v1.2.0
 [1.1.0]: https://github.com/bigsombar/character-card-studio/releases/tag/v1.1.0
 [1.0.0]: https://github.com/bigsombar/character-card-studio/releases/tag/v1.0.0
