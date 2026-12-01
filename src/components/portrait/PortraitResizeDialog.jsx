@@ -192,7 +192,7 @@ const PortraitResizeDialog = ({ open, portraitSource, onDismiss, onCommit }) => 
                 <Stack direction="row" spacing={1} sx={{ justifyContent: "flex-end", width: "100%" }}>
                     <Button onClick={onDismiss} variant="outlined">Cancel</Button>
                     <Button
-                        disabled={isWorking || !preview}
+                        disabled={isWorking || !preview || selectedTarget === ORIGINAL_TARGET}
                         onClick={() => onCommit(preview.dataUrl)}
                         variant="contained"
                     >
