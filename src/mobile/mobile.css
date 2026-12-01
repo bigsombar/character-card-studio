@@ -685,6 +685,13 @@
   overscroll-behavior: contain;
 }
 
+/*
+ * Sections sheet: the closing hint sits at the bottom of tall screens instead of leaving a dead
+ * band under it. On shorter screens the auto margin collapses, so nothing changes there.
+ */
+.m-sheet-body.fill { display: flex; flex-direction: column; }
+.m-sheet-body.fill > .m-sheet-note { margin-top: auto; padding-top: 12px; }
+
 .m-srow {
   display: flex;
   align-items: center;

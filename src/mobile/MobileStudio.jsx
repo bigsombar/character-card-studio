@@ -151,7 +151,7 @@ function SectionSheet({ activeSection, pins, metaFor, onClose, onSelect, onToggl
                     <Close className="m-icon" />
                 </button>
             </header>
-            <div className="m-sheet-body">
+            <div className="m-sheet-body fill">
                 <label className="m-search" style={{ margin: '4px 0 12px' }}>
                     <SearchOutlined className="m-icon sm" aria-hidden="true" />
                     <input
@@ -198,7 +198,7 @@ function SectionSheet({ activeSection, pins, metaFor, onClose, onSelect, onToggl
                         })}
                     </section>
                 ))}
-                <div className="m-explain" style={{ padding: '12px 4px 0' }}>
+                <div className="m-explain m-sheet-note">
                     {pins.length >= 4
                         ? 'Four sections are pinned. Unpin one before pinning another. Import, export and card settings live in the card menu.'
                         : 'Tap a pin to change the dock. Import, export and card settings live in the card menu.'}
