@@ -1,1 +1,0 @@
-import{t as e}from"./GreetingListEditor-B7NIxPzS.js";import{Dt as t}from"./Stack-BLkBccmD.js";var n=t();function r(){return(0,n.jsx)(e,{kind:`alternate`})}export{r as default};
