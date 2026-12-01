@@ -17,8 +17,10 @@ function snapToGrid(value) {
 }
 
 /**
- * Converts a megapixel target into concrete pixel dimensions while keeping the aspect ratio and
- * rounding both sides to a multiple of 16.
+ * Converts a megapixel target into concrete pixel dimensions while rounding both sides to a
+ * multiple of 16. Rounding the sides independently means the snapped ratio can differ from the
+ * source ratio by up to half a grid step, so callers must draw a {@link centeredSourceCrop} of the
+ * source into this box instead of the whole image.
  *
  * @param {number} width Source width in pixels
  * @param {number} height Source height in pixels
@@ -34,6 +36,36 @@ export function targetDimensions(width, height, megapixels) {
         height: snapToGrid(height * scale),
         width: snapToGrid(width * scale),
     };
+}
+
+/**
+ * Largest centred source rectangle whose aspect ratio matches the snapped target exactly.
+ *
+ * Drawing the whole source into a 16 px snapped canvas would stretch it (up to ~0.7% on a 1000 px
+ * side). Drawing this rectangle instead keeps every feature in proportion and trims only a few
+ * pixels from the longer side.
+ *
+ * @param {number} width Source width in pixels
+ * @param {number} height Source height in pixels
+ * @param {number} targetWidth Snapped target width
+ * @param {number} targetHeight Snapped target height
+ * @returns {{x: number, y: number, width: number, height: number}} Sub-rectangle to draw
+ */
+export function centeredSourceCrop(width, height, targetWidth, targetHeight) {
+    const targetRatio = targetWidth / targetHeight;
+    const sourceRatio = width / height;
+
+    if (Math.abs(sourceRatio - targetRatio) < 1e-9) {
+        return { height, width, x: 0, y: 0 };
+    }
+
+    if (sourceRatio > targetRatio) {
+        const cropWidth = Math.min(width, height * targetRatio);
+        return { height, width: cropWidth, x: (width - cropWidth) / 2, y: 0 };
+    }
+
+    const cropHeight = Math.min(height, width / targetRatio);
+    return { height: cropHeight, width, x: 0, y: (height - cropHeight) / 2 };
 }
 
 /**

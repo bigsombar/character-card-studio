@@ -1,4 +1,4 @@
-import { targetDimensions } from '../../utils/imageSizing';
+import { centeredSourceCrop, targetDimensions } from '../../utils/imageSizing';
 
 export { formatMegapixels, targetDimensions } from '../../utils/imageSizing';
 
@@ -73,7 +73,8 @@ async function decodePortrait(source) {
 
 /**
  * Resizes the portrait to the requested megapixels and returns a PNG file whose dimensions are
- * both multiples of 16. Drawing into a canvas keeps the whole image; nothing is cropped.
+ * both multiples of 16. The snapped box rarely matches the source ratio exactly, so the source is
+ * centre-cropped to it instead of being stretched: nothing is squashed or widened.
  *
  * @param {string} source data:, blob: or https: URL
  * @param {number} megapixels
@@ -84,6 +85,7 @@ export async function resizePortraitToTarget(source, megapixels) {
 
     try {
         const { width, height } = targetDimensions(decoded.width, decoded.height, megapixels);
+        const crop = centeredSourceCrop(decoded.width, decoded.height, width, height);
 
         const canvas = document.createElement('canvas');
         canvas.width = width;
@@ -94,7 +96,7 @@ export async function resizePortraitToTarget(source, megapixels) {
 
         context.imageSmoothingEnabled = true;
         context.imageSmoothingQuality = 'high';
-        context.drawImage(decoded.image, 0, 0, width, height);
+        context.drawImage(decoded.image, crop.x, crop.y, crop.width, crop.height, 0, 0, width, height);
 
         const blob = await new Promise((resolve, reject) => {
             if (typeof canvas.toBlob !== 'function') {

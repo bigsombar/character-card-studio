@@ -95,6 +95,21 @@ describe('asset compression helpers', () => {
         expect(resized).toMatchObject({ height: 816, mime: 'image/png', width: 1232 });
     });
 
+    test('centre-crops the source instead of stretching it', async () => {
+        const drawImage = vi.fn();
+        HTMLCanvasElement.prototype.getContext = vi.fn(() => ({ drawImage }));
+
+        await resizeImageBlob(blob(), 1, 'png');
+
+        const [, sourceX, sourceY, sourceWidth, sourceHeight, , , canvasWidth, canvasHeight] = drawImage.mock.calls[0];
+        expect(canvasWidth).toBe(1232);
+        expect(canvasHeight).toBe(816);
+        expect(sourceWidth / sourceHeight).toBeCloseTo(canvasWidth / canvasHeight, 10);
+        expect(sourceWidth).toBe(3000);
+        expect(sourceX).toBe(0);
+        expect(sourceY).toBeCloseTo((2000 - sourceHeight) / 2, 10);
+    });
+
     test('returns null instead of upscaling or resizing by a no-op amount', async () => {
         global.createImageBitmap = vi.fn(async () => ({ close: vi.fn(), height: 896, width: 560 }));
 

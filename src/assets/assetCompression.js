@@ -1,7 +1,7 @@
 import { mediaKindForAsset, MEDIA_KIND } from './media';
 import { createThumbnail } from './thumbnails';
 import { getAsset, putAsset } from '../storage/assetStore';
-import { shrinksAt, targetDimensions } from '../utils/imageSizing';
+import { centeredSourceCrop, shrinksAt, targetDimensions } from '../utils/imageSizing';
 
 /**
  * Batch compression for image assets stored in IndexedDB.
@@ -102,6 +102,9 @@ export async function readImageDimensions(blob) {
 /**
  * Resizes an image blob to the requested megapixels in its existing format.
  *
+ * The snapped 16 px box rarely matches the source ratio, so the source is centre-cropped to it
+ * instead of being stretched.
+ *
  * @param {Blob} blob
  * @param {number} megapixels
  * @param {string} ext
@@ -114,6 +117,7 @@ export async function resizeImageBlob(blob, megapixels, ext) {
         if (!shrinksAt(drawable.width, drawable.height, megapixels)) return null;
 
         const target = targetDimensions(drawable.width, drawable.height, megapixels);
+        const crop = centeredSourceCrop(drawable.width, drawable.height, target.width, target.height);
         const canvas = document.createElement('canvas');
         canvas.width = target.width;
         canvas.height = target.height;
@@ -123,7 +127,7 @@ export async function resizeImageBlob(blob, megapixels, ext) {
 
         context.imageSmoothingEnabled = true;
         context.imageSmoothingQuality = 'high';
-        context.drawImage(drawable.source, 0, 0, target.width, target.height);
+        context.drawImage(drawable.source, crop.x, crop.y, crop.width, crop.height, 0, 0, target.width, target.height);
 
         const mime = outputMimeForExtension(ext);
         return {
