@@ -139,10 +139,11 @@ export default function EntryOutline({
     selectedIndex,
     isMobile,
     phone = false,
-    onAddSimilar,
+    onDuplicate,
     onMove,
     onReorder,
     onSelect,
+    showDuplicate = false,
     sx,
 }) {
     const [query, setQuery] = useState('');
@@ -294,18 +295,20 @@ export default function EntryOutline({
                                         </IconButton>
                                     </Tooltip>
                                 )}
-                                <Tooltip title="Add a copy of the last entry">
-                                    <span>
-                                        <IconButton
-                                            aria-label="Add a similar entry"
-                                            disabled={entries.length === 0}
-                                            onClick={onAddSimilar}
-                                            size="small"
-                                        >
-                                            <ContentCopyOutlined sx={{ fontSize: 17 }} />
-                                        </IconButton>
-                                    </span>
-                                </Tooltip>
+                                {showDuplicate && (
+                                    <Tooltip title="Duplicate the selected entry">
+                                        <span>
+                                            <IconButton
+                                                aria-label="Duplicate the selected entry"
+                                                disabled={entries.length === 0}
+                                                onClick={onDuplicate}
+                                                size="small"
+                                            >
+                                                <ContentCopyOutlined sx={{ fontSize: 17 }} />
+                                            </IconButton>
+                                        </span>
+                                    </Tooltip>
+                                )}
                             </Stack>
                         </Stack>
                         <TextField

@@ -1,5 +1,6 @@
 import { useRef } from 'react';
 import { Box, Chip, IconButton, Stack, Tab, Tabs, Tooltip, Typography } from '@mui/material';
+import ContentCopyOutlined from '@mui/icons-material/ContentCopyOutlined';
 import DeleteOutline from '@mui/icons-material/DeleteOutlineOutlined';
 
 import DeferredTextInput from '../fields/DeferredTextInput';
@@ -169,6 +170,7 @@ export default function EntryDocument({
     tab,
     onContentChange,
     onDelete,
+    onDuplicate,
     onExtensionsChange,
     onIdChange,
     onTabChange,
@@ -181,25 +183,44 @@ export default function EntryDocument({
                     <Box sx={{ flex: 1, minWidth: 0 }}>
                         <EntryTitleField entry={entry} index={index} onTitleChange={onTitleChange} />
                     </Box>
-                    <Tooltip title="Remove this entry">
-                        <IconButton
-                            aria-label="Remove entry"
-                            onClick={onDelete}
-                            size="small"
-                            sx={{
-                                backgroundColor: 'rgba(255, 101, 47, 0.08)',
-                                border: '1px solid rgba(255, 101, 47, 0.45)',
-                                color: 'error.main',
-                                mt: -0.25,
-                                '&:hover': {
-                                    backgroundColor: 'rgba(255, 101, 47, 0.18)',
-                                    borderColor: 'error.main',
-                                },
-                            }}
-                        >
-                            <DeleteOutline fontSize="small" />
-                        </IconButton>
-                    </Tooltip>
+                    <Stack direction="row" spacing={0.75} sx={{ alignItems: 'center', flexShrink: 0, mt: -0.25 }}>
+                        <Tooltip title="Duplicate this entry and keep its activation rules">
+                            <IconButton
+                                aria-label="Duplicate entry"
+                                onClick={onDuplicate}
+                                size="small"
+                                sx={{
+                                    border: '1px solid',
+                                    borderColor: 'divider',
+                                    color: 'text.secondary',
+                                    '&:hover': {
+                                        borderColor: 'text.secondary',
+                                        color: 'text.primary',
+                                    },
+                                }}
+                            >
+                                <ContentCopyOutlined fontSize="small" />
+                            </IconButton>
+                        </Tooltip>
+                        <Tooltip title="Remove this entry">
+                            <IconButton
+                                aria-label="Remove entry"
+                                onClick={onDelete}
+                                size="small"
+                                sx={{
+                                    backgroundColor: 'rgba(255, 101, 47, 0.08)',
+                                    border: '1px solid rgba(255, 101, 47, 0.45)',
+                                    color: 'error.main',
+                                    '&:hover': {
+                                        backgroundColor: 'rgba(255, 101, 47, 0.18)',
+                                        borderColor: 'error.main',
+                                    },
+                                }}
+                            >
+                                <DeleteOutline fontSize="small" />
+                            </IconButton>
+                        </Tooltip>
+                    </Stack>
                 </Stack>
                 <Stack direction="row" spacing={0.75} sx={{ alignItems: 'center', flexWrap: 'wrap', mt: 0.75 }}>
                     <Box

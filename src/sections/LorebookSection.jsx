@@ -159,27 +159,25 @@ export default function LorebookSection({ onImportFile, phone = false }) {
         if (isCompact) openMobileEntry(newIndex);
     };
 
-    const addSimilarEntry = () => {
-        const source = entries[entries.length - 1];
+    // A partial copy of the selected entry: the activation rules travel with the copy, while the
+    // identity and the text stay empty so the new entry starts as a template.
+    const duplicateSelectedEntry = () => {
+        const source = entries[selectedIndexSafe];
         if (!source) return;
-        const newIndex = entries.length;
+        const newIndex = selectedIndexSafe + 1;
         updateBook((previous) => {
             const currentEntries = previous?.entries ?? [];
-            return {
-                ...previous,
-                entries: [
-                    ...currentEntries,
-                    {
-                        ...source,
-                        comment: undefined,
-                        content: '',
-                        id: nextEntryId(currentEntries),
-                        keys: [],
-                        name: undefined,
-                        secondary_keys: undefined,
-                    },
-                ],
-            };
+            const nextEntries = [...currentEntries];
+            nextEntries.splice(newIndex, 0, {
+                ...source,
+                comment: undefined,
+                content: '',
+                id: nextEntryId(currentEntries),
+                keys: [],
+                name: undefined,
+                secondary_keys: undefined,
+            });
+            return { ...previous, entries: nextEntries };
         });
         setSelectedIndex(newIndex);
         if (isCompact) openMobileEntry(newIndex);
@@ -629,7 +627,6 @@ export default function LorebookSection({ onImportFile, phone = false }) {
                 <EntryOutline
                     entries={entries}
                     isMobile
-                    onAddSimilar={addSimilarEntry}
                     onMove={moveEntry}
                     onReorder={reorderEntry}
                     onSelect={openMobileEntry}
@@ -665,9 +662,38 @@ export default function LorebookSection({ onImportFile, phone = false }) {
                     </Stack>
                 )}
                 description="World info and lorebook entries"
-                sx={{ flexShrink: 0, flexWrap: 'wrap', mb: 2, rowGap: 1 }}
+                sx={{ flexShrink: 0, flexWrap: 'wrap', mb: 1.25, rowGap: 1 }}
                 title="Lorebook"
             />
+
+            {/* The book exists even with zero entries, so its name stays visible outside Book settings. */}
+            <Box sx={{ alignItems: 'center', display: 'flex', flexShrink: 0, gap: 1, mb: 2, minWidth: 0 }}>
+                <Tooltip title="Lorebook name — edit it in Book settings">
+                    <Box
+                        sx={{
+                            alignItems: 'center',
+                            border: '1px solid rgba(20, 167, 108, 0.45)',
+                            borderRadius: 1,
+                            color: '#7be3b4',
+                            display: 'inline-flex',
+                            gap: 0.75,
+                            maxWidth: '100%',
+                            minWidth: 0,
+                            px: 1,
+                            py: 0.25,
+                        }}
+                    >
+                        <MenuBookOutlined sx={{ flexShrink: 0, fontSize: 15 }} />
+                        <Typography
+                            noWrap
+                            sx={{ fontSize: '0.75rem', fontWeight: 600, lineHeight: 1.5 }}
+                            variant="caption"
+                        >
+                            {book.name?.trim() || 'Untitled lorebook'}
+                        </Typography>
+                    </Box>
+                </Tooltip>
+            </Box>
 
             {labelConflicts.length > 0 && (
                 <Alert
@@ -684,11 +710,12 @@ export default function LorebookSection({ onImportFile, phone = false }) {
                 <EntryOutline
                     entries={entries}
                     isMobile
-                    onAddSimilar={addSimilarEntry}
+                    onDuplicate={duplicateSelectedEntry}
                     onMove={moveEntry}
                     onReorder={reorderEntry}
                     onSelect={openMobileEntry}
                     selectedIndex={selectedIndexSafe}
+                    showDuplicate
                     sx={{ flex: 1, height: 'auto', minHeight: 0 }}
                 />
             ) : (
@@ -708,7 +735,6 @@ export default function LorebookSection({ onImportFile, phone = false }) {
                     <EntryOutline
                         entries={entries}
                         isMobile={false}
-                        onAddSimilar={addSimilarEntry}
                         onMove={moveEntry}
                         onReorder={reorderEntry}
                         onSelect={setSelectedIndex}
@@ -724,6 +750,7 @@ export default function LorebookSection({ onImportFile, phone = false }) {
                                 key={`entry-document-${selectedEntry.id ?? selectedIndexSafe}`}
                                 onContentChange={(value) => onEntryContentChange(selectedIndexSafe, value)}
                                 onDelete={() => setPendingDeleteEntry(selectedIndexSafe)}
+                                onDuplicate={duplicateSelectedEntry}
                                 onExtensionsChange={(extensions) => onEntryExtensionsChange(selectedIndexSafe, extensions)}
                                 onIdChange={(value) => onEntryIdChange(selectedIndexSafe, value)}
                                 onTabChange={setEntryTab}
