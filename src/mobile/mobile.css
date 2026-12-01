@@ -687,10 +687,15 @@
 
 /*
  * Sections sheet: the closing hint sits at the bottom of tall screens instead of leaving a dead
- * band under it. On shorter screens the auto margin collapses, so nothing changes there.
+ * band under it. Children never shrink, so an overflowing list still scrolls at its normal size;
+ * on shorter screens the auto margin collapses and nothing changes.
  */
+.m-sheet-note { padding-top: 12px; }
 .m-sheet-body.fill { display: flex; flex-direction: column; }
-.m-sheet-body.fill > .m-sheet-note { margin-top: auto; padding-top: 12px; }
+.m-sheet-body.fill > * { flex-shrink: 0; }
+/* Flex containers do not collapse margins, so keep the gap under the search at its block value. */
+.m-sheet-body.fill > .m-group:first-of-type { margin-top: 0; }
+.m-sheet-body.fill > .m-sheet-note { margin-top: auto; }
 
 .m-srow {
   display: flex;
