@@ -166,6 +166,13 @@
 .m-screen { padding: 0 16px 22px; }
 .m-screen.no-lede { padding-top: 10px; }
 
+/* Product Hunt launch badge: scrolls away with the home screen content. */
+.m-badge-row {
+  display: flex;
+  justify-content: center;
+  padding: 4px 16px 0;
+}
+
 .m-lede {
   display: flex;
   align-items: center;
