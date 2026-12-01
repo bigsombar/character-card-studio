@@ -6,6 +6,29 @@ All notable changes to Character Card Studio are documented here. The format fol
 
 ## [Unreleased]
 
+## [1.3.1] - 2026-12-01
+
+### Added
+
+- A Product Hunt launch badge in the desktop top bar and at the top of the mobile
+  **Character** screen; it opens the launch page in a new tab.
+- The lorebook duplicate action now lives next to the selected entry's remove button and copies the
+  selected entry instead of the last one. The copy keeps the activation rules and starts with an
+  empty name, keys and text, inserted directly below the source entry.
+- The lorebook name is shown under the Lorebook header in a small outlined label, so a book with
+  zero entries is still visible. Editing the name stays in **Book settings**.
+
+### Fixed
+
+- The portrait **Resize portrait** dialog no longer fails with "The portrait could not be opened":
+  portraits are decoded by the browser instead of a helper the image library does not export.
+  **Use this size** is also disabled while the untouched **Original** target is selected, which
+  previously wrote a dead `blob:` URL into the cached portrait.
+- Portrait and asset resizing now centre-crop the source to the 16 px target grid instead of
+  stretching it, so the aspect ratio is never changed (up to ~0.7% distortion before).
+- The mobile **All sections** sheet keeps its search field height on short screens and pins the
+  closing hint to the bottom on tall screens.
+
 ## [1.3.0] - 2026-11-30
 
 ### Added
