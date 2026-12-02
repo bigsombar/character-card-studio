@@ -4,7 +4,9 @@ import {
     DeleteOutlineOutlined,
     GridViewOutlined,
     IosShareOutlined,
+    ArticleOutlined,
     MoreHoriz,
+    OpenInNewOutlined,
     PhotoCameraOutlined,
     PinDropOutlined,
     SearchOutlined,
@@ -198,10 +200,29 @@ function SectionSheet({ activeSection, pins, metaFor, onClose, onSelect, onToggl
                         })}
                     </section>
                 ))}
-                <div className="m-explain m-sheet-note">
-                    {pins.length >= 4
-                        ? 'Four sections are pinned. Unpin one before pinning another. Import, export and card settings live in the card menu.'
-                        : 'Tap a pin to change the dock. Import, export and card settings live in the card menu.'}
+                <div className="m-sheet-footer">
+                    <section className="m-group">
+                        <div className="m-label">Help</div>
+                        <a
+                            className="m-srow m-wiki-row"
+                            href="https://github.com/bigsombar/character-card-studio/wiki"
+                            onClick={onClose}
+                            rel="noopener noreferrer"
+                            target="_blank"
+                        >
+                            <span className="m-lead"><ArticleOutlined className="m-icon sm" aria-hidden="true" /></span>
+                            <span className="m-srowtext">
+                                <span className="m-srow-head"><span className="t">Wiki</span></span>
+                                <span className="s">Guides, field reference and troubleshooting</span>
+                            </span>
+                            <OpenInNewOutlined className="m-icon sm" aria-hidden="true" />
+                        </a>
+                    </section>
+                    <div className="m-explain m-sheet-note">
+                        {pins.length >= 4
+                            ? 'Four sections are pinned. Unpin one before pinning another. Import, export and card settings live in the card menu.'
+                            : 'Tap a pin to change the dock. Import, export and card settings live in the card menu.'}
+                    </div>
                 </div>
             </div>
         </div>

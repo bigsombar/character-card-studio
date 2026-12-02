@@ -1,5 +1,6 @@
 import { Box, ButtonBase, IconButton, Tooltip, Typography } from '@mui/material';
 import GitHubIcon from '@mui/icons-material/GitHub';
+import ArticleOutlined from '@mui/icons-material/ArticleOutlined';
 
 import brandIcon from '../../assets/brand-icon.svg';
 import { EDITOR_SECTIONS } from '../../app/editorSections';
@@ -93,6 +94,29 @@ export default function SideRail({ activeSection, onSectionChange }) {
             })}
 
             <Box sx={{ flex: 1 }} />
+            <Tooltip arrow placement="right" title="Open the wiki">
+                <IconButton
+                    aria-label="Open the wiki"
+                    component="a"
+                    href="https://github.com/bigsombar/character-card-studio/wiki"
+                    rel="noopener noreferrer"
+                    size="small"
+                    sx={{
+                        color: 'text.secondary',
+                        mb: 0.5,
+                        '&:hover': {
+                            color: 'primary.main',
+                        },
+                        '&:focus-visible': {
+                            outline: '2px solid #FFE400',
+                            outlineOffset: 2,
+                        },
+                    }}
+                    target="_blank"
+                >
+                    <ArticleOutlined sx={{ fontSize: 21 }} />
+                </IconButton>
+            </Tooltip>
             <Tooltip arrow placement="right" title="Open the GitHub repository">
                 <IconButton
                     aria-label="Open the GitHub repository"
