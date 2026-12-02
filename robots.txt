@@ -2,4 +2,4 @@
 User-agent: *
 Disallow:
 
-Sitemap: https://character-card-studio.bigsombar.workers.dev/sitemap.xml
+Sitemap: https://character-card-studio.cc/sitemap.xml
