@@ -78,7 +78,7 @@ export default function AppShell({ activeSection, onSectionChange, children }) {
                         >
                             DEV build ·{' '}
                             <Link
-                                href="https://character-card-studio.bigsombar.workers.dev/"
+                                href="https://character-card-studio.cc/"
                                 rel="noopener noreferrer"
                                 sx={{ color: 'inherit', '&:hover': { color: 'text.primary' } }}
                                 target="_blank"

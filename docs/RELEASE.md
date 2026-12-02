@@ -109,7 +109,7 @@ Re-run the import/export measurements after changing the archive, PNG or asset p
 - `.github/workflows/deploy-cloudflare.yml` deploys on a published GitHub release or manually;
   pushes to `main` only update the Pages playground.
 - Worker `character-card-studio` is served at
-  `https://character-card-studio.bigsombar.workers.dev` and is the canonical indexed site.
+  `https://character-card-studio.cc` and is the canonical indexed site.
 - The build uses `DEPLOY_TARGET=cloudflare` so Vite serves from `/`. `index.html` points canonical,
   OG, Twitter and JSON-LD URLs at the Workers host.
 - The Pages build keeps `noindex, nofollow`; the Workers build flips it to

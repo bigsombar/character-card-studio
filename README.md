@@ -1,5 +1,5 @@
 <p align="center">
-  <a href="https://character-card-studio.bigsombar.workers.dev/">
+  <a href="https://character-card-studio.cc/">
     <img src="screenshots/open-app-button.svg" width="100%" alt="Open Character Card Studio">
   </a>
 </p>
@@ -158,7 +158,7 @@ The Studio Deck replaces the desktop rail below 900 px: four pinnable sections, 
 
 ## Quickstart
 
-1. **Open the app.** No install, account or setup. The second button above opens the `noindex` DEV build for unreleased changes.
+1. **Open the app** at [character-card-studio.cc](https://character-card-studio.cc). No install, account or setup. The second button above opens the `noindex` DEV build for unreleased changes.
 2. **Import.** **Choose card file** accepts `.png`, `.json` and `.charx`. V2 cards are converted to V3; warnings are listed without blocking the load. For a lorebook on its own, use **Lorebook → Import existing**.
 3. **Edit.** Manage portraits and media in **Assets**; scan card and lorebook text for remote media in **Tools → Linked media**.
 4. **Export.** **Export → CHARX** keeps all media. Turn on a compatibility mode only when the target app needs it. Read the warnings before sharing.
