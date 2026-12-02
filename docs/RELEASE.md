@@ -113,7 +113,7 @@ Re-run the import/export measurements after changing the archive, PNG or asset p
 - The build uses `DEPLOY_TARGET=cloudflare` so Vite serves from `/`. `index.html` points canonical,
   OG, Twitter and JSON-LD URLs at the Workers host.
 - The Pages build keeps `noindex, nofollow`; the Workers build flips it to
-  `index, follow, max-image-preview:large` and swaps the Google/Yandex verification codes.
+  `index, follow, max-image-preview:large`.
 - `public/robots.txt` and `public/sitemap.xml` point at the Workers host.
 - The Pages footer shows a DEV-build notice linking to the release build.
 - `CLOUDFLARE_API_TOKEN` is a repository secret with `Workers Scripts: Edit`;
