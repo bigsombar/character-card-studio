@@ -4,7 +4,7 @@ import {
     DeleteOutlineOutlined,
     GridViewOutlined,
     IosShareOutlined,
-    ArticleOutlined,
+    AutoStoriesOutlined,
     MoreHoriz,
     OpenInNewOutlined,
     PhotoCameraOutlined,
@@ -210,7 +210,7 @@ function SectionSheet({ activeSection, pins, metaFor, onClose, onSelect, onToggl
                             rel="noopener noreferrer"
                             target="_blank"
                         >
-                            <span className="m-lead"><ArticleOutlined className="m-icon sm" aria-hidden="true" /></span>
+                            <span className="m-lead"><AutoStoriesOutlined className="m-icon sm" aria-hidden="true" /></span>
                             <span className="m-srowtext">
                                 <span className="m-srow-head"><span className="t">Wiki</span></span>
                                 <span className="s">Guides, field reference and troubleshooting</span>

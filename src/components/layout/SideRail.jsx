@@ -1,6 +1,6 @@
 import { Box, ButtonBase, IconButton, Tooltip, Typography } from '@mui/material';
+import AutoStoriesOutlined from '@mui/icons-material/AutoStoriesOutlined';
 import GitHubIcon from '@mui/icons-material/GitHub';
-import ArticleOutlined from '@mui/icons-material/ArticleOutlined';
 
 import brandIcon from '../../assets/brand-icon.svg';
 import { EDITOR_SECTIONS } from '../../app/editorSections';
@@ -94,17 +94,25 @@ export default function SideRail({ activeSection, onSectionChange }) {
             })}
 
             <Box sx={{ flex: 1 }} />
-            <Tooltip arrow placement="right" title="Open the wiki">
-                <IconButton
-                    aria-label="Open the wiki"
+            <Tooltip arrow placement="right" title="Wiki — user guide and reference">
+                <ButtonBase
+                    aria-label="Wiki — user guide and reference"
                     component="a"
                     href="https://github.com/bigsombar/character-card-studio/wiki"
                     rel="noopener noreferrer"
-                    size="small"
                     sx={{
+                        alignItems: 'center',
+                        borderRadius: 2,
                         color: 'text.secondary',
-                        mb: 0.5,
+                        display: 'flex',
+                        flexDirection: 'column',
+                        gap: 0.4,
+                        mb: 0.75,
+                        minHeight: 48,
+                        py: 0.75,
+                        width: { xs: 60, sm: 68, lg: 76 },
                         '&:hover': {
+                            backgroundColor: 'action.hover',
                             color: 'primary.main',
                         },
                         '&:focus-visible': {
@@ -114,8 +122,20 @@ export default function SideRail({ activeSection, onSectionChange }) {
                     }}
                     target="_blank"
                 >
-                    <ArticleOutlined sx={{ fontSize: 21 }} />
-                </IconButton>
+                    <AutoStoriesOutlined sx={{ fontSize: 21 }} />
+                    <Typography
+                        component="span"
+                        sx={{
+                            fontSize: '0.58rem',
+                            fontWeight: 600,
+                            letterSpacing: '0.04em',
+                            lineHeight: 1,
+                            textTransform: 'uppercase',
+                        }}
+                    >
+                        Wiki
+                    </Typography>
+                </ButtonBase>
             </Tooltip>
             <Tooltip arrow placement="right" title="Open the GitHub repository">
                 <IconButton
