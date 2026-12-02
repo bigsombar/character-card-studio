@@ -6,6 +6,29 @@ All notable changes to Character Card Studio are documented here. The format fol
 
 ## [Unreleased]
 
+## [1.3.2] - 2026-12-02
+
+### Changed
+
+- The canonical production site moved to **https://character-card-studio.cc**. Canonical, Open
+  Graph, Twitter and JSON-LD URLs, `robots.txt`, `sitemap.xml`, the package homepage, the release
+  footer and the README app button now use the new domain. The legacy
+  `character-card-studio.bigsombar.workers.dev` hostname stays online for now.
+- Browser storage is origin-scoped: projects saved on the legacy host do not appear on the new
+  domain. Export a CHARX or JSON from the old address and import it on
+  `https://character-card-studio.cc` before the legacy host is retired.
+- The README was rewritten around the current product: a shorter hero, a six-point feature
+  summary, refreshed screenshots, compatibility and local-first sections, and links to the wiki.
+- The project license metadata now matches the repository license (`AGPL-3.0`) in both
+  `package.json` and the README.
+
+### Added
+
+- A wiki link in the desktop section rail, labelled **Wiki**, and a **Help → Wiki** row in the
+  mobile **All sections** sheet. Both open the user wiki in a new tab.
+- A user wiki at https://github.com/bigsombar/character-card-studio/wiki with a quickstart,
+  interface tour, field references, compatibility notes, privacy details and an FAQ.
+
 ## [1.3.1] - 2026-12-01
 
 ### Added
@@ -99,8 +122,8 @@ All notable changes to Character Card Studio are documented here. The format fol
 
 ### Changed
 
-- Canonical, Open Graph, Twitter and JSON-LD URLs now point to
-  `https://character-card-studio.bigsombar.workers.dev/`.
+- Canonical, Open Graph, Twitter and JSON-LD URLs moved to the Cloudflare Workers host (now
+  `https://character-card-studio.cc/`).
 - Search verification codes are hostname-specific; page titles are brand-only.
 - GitHub Pages shows a DEV-build footer linking to the release build.
 
@@ -138,7 +161,9 @@ First stable release and baseline for future changes.
 - V2 export is intentionally not supported.
 - Browser storage is per-browser and is removed when site data is cleared.
 
-[Unreleased]: https://github.com/bigsombar/character-card-studio/compare/v1.3.0...HEAD
+[Unreleased]: https://github.com/bigsombar/character-card-studio/compare/v1.3.2...HEAD
+[1.3.2]: https://github.com/bigsombar/character-card-studio/releases/tag/v1.3.2
+[1.3.1]: https://github.com/bigsombar/character-card-studio/releases/tag/v1.3.1
 [1.3.0]: https://github.com/bigsombar/character-card-studio/releases/tag/v1.3.0
 [1.2.0]: https://github.com/bigsombar/character-card-studio/releases/tag/v1.2.0
 [1.1.0]: https://github.com/bigsombar/character-card-studio/releases/tag/v1.1.0
