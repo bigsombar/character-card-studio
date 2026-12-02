@@ -36,7 +36,7 @@
   <a href="https://github.com/bigsombar/character-card-studio/actions/workflows/ci.yml"><img src="https://github.com/bigsombar/character-card-studio/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI status"></a>
   <img src="https://img.shields.io/badge/local--first-14A76C?style=flat-square" alt="Local-first: data stays in your browser">
   <img src="https://img.shields.io/badge/CCv3-3.0-FF652F?style=flat-square" alt="Character Card V3, spec 3.0">
-  <a href="LICENSE"><img src="https://img.shields.io/badge/license-AGPL--3.0-555555?style=flat-square" alt="AGPL-3.0-or-later"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-AGPL--3.0-555555?style=flat-square" alt="AGPL-3.0"></a>
 </p>
 
 <p align="center">
@@ -55,19 +55,14 @@
   <sub><i>The editor with the CC0 Nora Bennett example card. Every CCv3 field in one place, with help, live counts and macro highlighting.</i></sub>
 </p>
 
-Character Card Studio is built for card creators, writers and developers building characters and lorebooks for AI storytelling and roleplay. It covers the whole card — character details, greetings, prompts, tags, creator notes, a full lorebook editor and the media that belongs with them — and validates the structure before every export.
-
-New here? The **[Wiki](https://github.com/bigsombar/character-card-studio/wiki)** has a 60-second quickstart, an interface tour, field references, compatibility notes and an FAQ. This README covers the essentials only.
-
 ## Why it is different
 
-- **CCv3 in, CCv3 out, without dropping fields.** Edit the full V3 set, including group greetings, multilingual creator notes, `nickname`, `source` and `character_version`. Lorebook entries keep `use_regex`, priorities, insertion order and V3 decorators. Unknown `extensions` on the card, the book and each entry survive a round-trip. V2 PNG and JSON are upcast on import and are never written back as V2.
-- **A real lorebook workspace, not a JSON textarea.** Searchable outline, entry document and an activation rail that reads rules back as sentences. Edit keys and secondary keys, regex patterns, scan depth, token budget, insertion order and priority without hand-writing JSON. Drag to reorder; **Duplicate entry** copies the selected entry and its activation rules directly below it.
-- **Media is part of the card.** Asset metadata lives in the card, bytes live in IndexedDB. Add, preview, replace, retype, copy-link and delete images, audio and video. Compress PNG/JPEG/WebP to 2, 1.5, 1 or 0.5 MP on a 16 px grid without stretching the image. CHARX export writes the original files into `assets/{type}/...`; JSON inlines them as data URLs.
-- **Exports for every workflow.** CHARX is the recommended, lossless format. V3 JSON is one portable file with media inlined by default. V3 PNG embeds the card and portrait in the image itself, and warns clearly about what it leaves out. Structural errors block export; everything else is reported as a warning.
-- **Compatibility modes that rewrite only the exported copy.** SillyTavern mode points inline images at the files SillyTavern 1.19+ extracts on import and disambiguates colliding names. RisuAI mode turns inline media into CBS macros with `x-risu-asset` aliases. Your project and the standard export stay untouched.
-- **Mobile is a separate shell, not a squeezed desktop.** The Studio Deck has four pinnable dock sections, a searchable **All sections** sheet for all nine editors, full-screen field and entry editors, mobile import/export dialogs, safe-area and keyboard handling, and Android back support.
-- **Local-first, and hardened like it.** No account, backend or analytics. External URIs are never fetched on page load. CHARX import rejects zip-slip paths, zip bombs and encrypted archives, and enforces 1 GB / 1000 entries / 10 MB `card.json`. PNG card chunks are checked for signature, length and CRC-32.
+- **Complete CCv3 editing without dropped fields.** Group greetings, multilingual notes, `nickname`, `source`, lorebook flags and unknown `extensions` all survive a round-trip. V2 PNG/JSON is upcast on import and never written back as V2.
+- **A real lorebook workspace.** Searchable outline, entry document and an activation rail for keys, regex, scan depth, ordering and priority — no hand-written JSON. **Duplicate entry** copies the selected entry and its rules directly below it.
+- **Media belongs to the card.** Add, replace, retype and compress images, audio and video; copy asset links; scan card text for remote media. CHARX bundles the files, JSON inlines them.
+- **Exports and compatibility.** CHARX is the lossless default; JSON and PNG cover tools that cannot read archives. Optional SillyTavern and RisuAI modes rewrite only the downloaded copy. Structural errors block export.
+- **Mobile is a separate shell.** The Studio Deck has four pinnable sections, a searchable sheet for all nine editors, and full-screen field and entry editors.
+- **Local-first and hardened.** No account, backend or analytics. CHARX import rejects zip-slip, zip bombs and encrypted archives, and enforces 1 GB / 1000 entries / 10 MB `card.json`.
 
 ## Supported formats
 
@@ -165,7 +160,7 @@ The Studio Deck replaces the desktop rail below 900 px: four pinnable sections, 
 
 1. **Open the app.** No install, account or setup. The second button above opens the `noindex` DEV build for unreleased changes.
 2. **Import.** **Choose card file** accepts `.png`, `.json` and `.charx`. V2 cards are converted to V3; warnings are listed without blocking the load. For a lorebook on its own, use **Lorebook → Import existing**.
-3. **Edit.** Switch sections with `Alt`+`1`–`9` on desktop. Manage portraits and media in **Assets**; scan card and lorebook text for remote media in **Tools → Linked media**.
+3. **Edit.** Manage portraits and media in **Assets**; scan card and lorebook text for remote media in **Tools → Linked media**.
 4. **Export.** **Export → CHARX** keeps all media. Turn on a compatibility mode only when the target app needs it. Read the warnings before sharing.
 
 ## Run locally
@@ -203,7 +198,7 @@ The `preview` script serves the production build under `/character-card-studio/`
 
 ## License
 
-Character Card Studio is licensed under the [GNU Affero General Public License v3.0 or later](LICENSE) (`AGPL-3.0-or-later`). Third-party material is listed in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+Character Card Studio is licensed under the [GNU Affero General Public License v3.0](LICENSE) (`AGPL-3.0`). Third-party material is listed in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
 ## Credits
 
