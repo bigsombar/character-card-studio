@@ -4,7 +4,17 @@ import reactHooks from 'eslint-plugin-react-hooks';
 
 export default [
     {
-        ignores: ['dist/**', 'build/**', 'coverage/**', 'node_modules/**', '.playwright-mcp/**', 'design/**'],
+        ignores: [
+            'dist/**',
+            'build/**',
+            'coverage/**',
+            'node_modules/**',
+            '.playwright-mcp/**',
+            'design/**',
+            '.opencode/**',
+            'promo/**',
+            'promo-refresh/**',
+        ],
     },
     js.configs.recommended,
     {
