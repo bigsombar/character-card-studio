@@ -6,6 +6,10 @@ All notable changes to Character Card Studio are documented here. The format fol
 
 ## [Unreleased]
 
+### Removed
+
+- The Product Hunt launch badge from the desktop top bar and the mobile home screen.
+
 ## [1.3.2] - 2026-12-02
 
 ### Changed

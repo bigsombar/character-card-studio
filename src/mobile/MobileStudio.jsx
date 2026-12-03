@@ -17,7 +17,6 @@ import { EDITOR_SECTIONS } from '../app/editorSections';
 import { useCardStore } from '../context/cardStoreContext';
 import { useExport } from '../context/ExportContext';
 import exampleAvatar from '../assets/example_avatar.png';
-import ProductHuntBadge from '../components/layout/ProductHuntBadge';
 import { SectionIcon, Chevron } from './MobilePrimitives';
 import useBackClose, { skipNextHistoryBack } from './useBackClose';
 import { CharacterSection, GreetingsSection, CreatorSection, PromptsSection, LorebookSection, AssetsSection, GroupsSection, ToolsSection, AdvancedSection } from './MobileSections';
@@ -427,11 +426,6 @@ export default function MobileStudio({
                 </main>
             ) : (
                 <main className="m-main" ref={mainRef}>
-                    {activeSection === 0 && (
-                        <div className="m-badge-row">
-                            <ProductHuntBadge height={34} />
-                        </div>
-                    )}
                     <div className={`m-screen${activeSection === 0 ? ' no-lede' : ''}`}>
                         {activeSection !== 0 && <div className="m-lede"><span>{section.hint}</span></div>}
                         <SectionComponent

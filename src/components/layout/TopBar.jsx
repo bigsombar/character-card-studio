@@ -5,7 +5,6 @@ import IosShareOutlined from '@mui/icons-material/IosShareOutlined';
 
 import { useCardStore } from '../../context/cardStoreContext';
 import { useExport } from '../../context/ExportContext';
-import ProductHuntBadge from './ProductHuntBadge';
 
 function SaveState() {
     const { isHydrating, saveState } = useCardStore();
@@ -91,7 +90,6 @@ export default function TopBar() {
             </Box>
 
             <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center', flexShrink: 0 }}>
-                <ProductHuntBadge height={44} sx={{ display: { xs: 'none', md: 'inline-flex' } }} />
                 <Box sx={{ display: { xs: 'none', sm: 'block' } }}>
                     <SaveState />
                 </Box>
