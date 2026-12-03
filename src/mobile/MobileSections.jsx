@@ -523,6 +523,7 @@ function GreetingList({ kind, onSectionChange }) {
     const promote = () => {
         const next = [...items];
         const [promoted] = next.splice(pendingPromote, 1);
+        next.unshift(cardData.data.first_mes);
         patchCardData({
             first_mes: promoted,
             [fieldKey]: next,
