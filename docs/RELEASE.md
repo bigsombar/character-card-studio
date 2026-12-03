@@ -135,6 +135,23 @@ The editable master lives in `docs/brand/icon-master.svg`.
 Rasterize the SVG with any SVG renderer at the target size; keep the glyph at 80% of the tile and the
 palette from `src/theme/tokens.js`.
 
+### DEV install identity (Pages only)
+
+The Pages playground is installable as a separate app so it can be told apart from production:
+
+- `branding/icon-dev.svg`, `branding/icon-dev-maskable.svg` — editable masters; inverted palette
+  (`#272727` field, `#FFE400` art) with the "DEV" wordmark outlined from JetBrains Mono ExtraBold.
+- `public/icon-dev-192.png`, `public/icon-dev-512.png` — rounded `any` icons.
+- `public/icon-dev-maskable-192.png`, `public/icon-dev-maskable-512.png` — full-bleed `maskable`
+  icons; all art stays inside the 0.4 × 512 safe circle.
+- `public/favicon-dev.svg`, `public/favicon-dev.ico`, `public/apple-touch-icon-dev.png` — DEV tab and
+  iOS icons (inverted artwork, no wordmark).
+- `branding/manifest.dev.json` — copied over `dist/manifest.json` by the `dev-branding` Vite plugin
+  on Pages builds only. `short_name` is `Card DEV` because launchers truncate labels past ~12 chars.
+
+Chrome only re-mints an installed WebAPK icon when the icon URL changes, so rename the DEV icon files
+when the artwork changes again. The Cloudflare build keeps the production icon and manifest.
+
 ## Release
 
 The Pages site is rebuilt on every push to `main`, independent of releases. A release is a curated,

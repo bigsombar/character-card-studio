@@ -1,4 +1,4 @@
-import { copyFileSync, existsSync } from 'node:fs';
+import { copyFileSync, existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -44,14 +44,55 @@ function cloudflareSeo() {
   };
 }
 
-export default defineConfig(({ command }) => ({
-  base: command === 'build' && !isCloudflareBuild ? '/character-card-studio/' : '/',
-  plugins: [react(), copySiteConfig(), cloudflareSeo()],
-  build: {
-    outDir: 'dist',
-    sourcemap: false,
-  },
-  server: {
-    port: 3000,
-  },
-}));
+// The Pages deployment is the public DEV playground. It gets its own install identity
+// (grey/yellow icon and a "Card DEV" label) so the installed app can be told apart from
+// the production PWA. The manifest keeps its URL because Chrome tracks that URL for
+// WebAPK updates; only its contents and the favicon links change, and only for Pages.
+const DEV_ASSET_REWRITES = [
+  ['favicon.ico', 'favicon-dev.ico'],
+  ['favicon.svg', 'favicon-dev.svg'],
+  ['apple-touch-icon.png', 'apple-touch-icon-dev.png'],
+];
+
+function devBranding(base) {
+  return {
+    name: 'dev-branding',
+    apply: 'build',
+    closeBundle() {
+      if (isCloudflareBuild) return;
+
+      const distDir = resolve(rootDir, 'dist');
+      const htmlPath = resolve(distDir, 'index.html');
+      let html = readFileSync(htmlPath, 'utf8');
+
+      for (const [from, to] of DEV_ASSET_REWRITES) {
+        const needle = `${base}${from}`;
+        if (!html.includes(needle)) {
+          throw new Error(`dev-branding: ${needle} is missing from dist/index.html`);
+        }
+        html = html.replaceAll(needle, `${base}${to}`);
+      }
+      writeFileSync(htmlPath, html);
+
+      const manifest = readFileSync(resolve(rootDir, 'branding/manifest.dev.json'), 'utf8');
+      JSON.parse(manifest);
+      writeFileSync(resolve(distDir, 'manifest.json'), manifest);
+    },
+  };
+}
+
+export default defineConfig(({ command }) => {
+  const base = command === 'build' && !isCloudflareBuild ? '/character-card-studio/' : '/';
+
+  return {
+    base,
+    plugins: [react(), copySiteConfig(), cloudflareSeo(), devBranding(base)],
+    build: {
+      outDir: 'dist',
+      sourcemap: false,
+    },
+    server: {
+      port: 3000,
+    },
+  };
+});
