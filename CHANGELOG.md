@@ -13,10 +13,12 @@ All notable changes to Character Card Studio are documented here. The format fol
 - The canonical production site moved to **https://character-card-studio.cc**. Canonical, Open
   Graph, Twitter and JSON-LD URLs, `robots.txt`, `sitemap.xml`, the package homepage, the release
   footer and the README app button now use the new domain. The legacy
-  `character-card-studio.bigsombar.workers.dev` hostname stays online for now.
+  `character-card-studio.bigsombar.workers.dev` hostname stayed online during the migration window
+  and has now been retired.
 - Browser storage is origin-scoped: projects saved on the legacy host do not appear on the new
   domain. Export a CHARX or JSON from the old address and import it on
-  `https://character-card-studio.cc` before the legacy host is retired.
+  `https://character-card-studio.cc` before the legacy host is retired. The legacy host has since
+  been retired.
 - The README was rewritten around the current product: a shorter hero, a six-point feature
   summary, refreshed screenshots, compatibility and local-first sections, and links to the wiki.
 - The project license metadata now matches the repository license (`AGPL-3.0`) in both
