@@ -6,9 +6,30 @@ All notable changes to Character Card Studio are documented here. The format fol
 
 ## [Unreleased]
 
+## [1.3.3] - 2026-12-03
+
+### Added
+
+- The GitHub Pages playground now installs as a separate app identity: an inverted grey/yellow icon
+  with an outlined JetBrains Mono "DEV" wordmark, a DEV favicon and a **Card DEV** launcher label, so
+  it is easy to tell apart from the production install.
+- The Pages install ships `any` and `maskable` PNG icons, so Android masks the DEV icon edge to edge
+  instead of letterboxing it on a white background.
+
+### Changed
+
+- The DEV manifest is written only into the Pages build; the Cloudflare build keeps the production
+  manifest and icon links unchanged.
+
 ### Removed
 
 - The Product Hunt launch badge from the desktop top bar and the mobile home screen.
+- The search-console verification meta tags and the unused replacement logic behind them.
+
+### Fixed
+
+- Promoting a greeting to the first message on mobile no longer drops the previous first message; it
+  returns to the greetings list.
 
 ## [1.3.2] - 2026-12-02
 
@@ -167,7 +188,8 @@ First stable release and baseline for future changes.
 - V2 export is intentionally not supported.
 - Browser storage is per-browser and is removed when site data is cleared.
 
-[Unreleased]: https://github.com/bigsombar/character-card-studio/compare/v1.3.2...HEAD
+[Unreleased]: https://github.com/bigsombar/character-card-studio/compare/v1.3.3...HEAD
+[1.3.3]: https://github.com/bigsombar/character-card-studio/releases/tag/v1.3.3
 [1.3.2]: https://github.com/bigsombar/character-card-studio/releases/tag/v1.3.2
 [1.3.1]: https://github.com/bigsombar/character-card-studio/releases/tag/v1.3.1
 [1.3.0]: https://github.com/bigsombar/character-card-studio/releases/tag/v1.3.0
