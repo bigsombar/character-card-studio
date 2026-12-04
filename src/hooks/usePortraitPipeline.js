@@ -151,7 +151,8 @@ export default function usePortraitPipeline({ file, mainIconUrl }) {
 
         if (selectedFile.type.startsWith('image/') && selectedFile.type !== 'image/png') {
             const img = new Image();
-            img.src = URL.createObjectURL(selectedFile);
+            const objectUrl = URL.createObjectURL(selectedFile);
+            img.onerror = () => URL.revokeObjectURL(objectUrl);
             img.onload = async () => {
                 try {
                     const canvas = document.createElement('canvas');
@@ -163,8 +164,11 @@ export default function usePortraitPipeline({ file, mainIconUrl }) {
                     await rememberPortrait(await normalizePngBlob(pngBlob));
                 } catch (error) {
                     console.error('Could not convert the portrait to PNG:', error);
+                } finally {
+                    URL.revokeObjectURL(objectUrl);
                 }
             };
+            img.src = objectUrl;
             return;
         }
 

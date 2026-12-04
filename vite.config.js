@@ -30,6 +30,37 @@ const isCloudflareBuild = process.env.DEPLOY_TARGET === 'cloudflare';
 // and marks the Pages copy as noindex; the Workers build flips robots to index.
 const CLOUDFLARE_ROBOTS = 'index, follow, max-image-preview:large';
 
+// Same policy as public/_headers, injected as a meta tag for GitHub Pages, which cannot
+// send response headers. `frame-ancestors` is header-only and stays in _headers.
+const CSP_META = [
+  "default-src 'self'",
+  "script-src 'self'",
+  "style-src 'self' 'unsafe-inline'",
+  "img-src 'self' data: blob: https:",
+  "media-src 'self' data: blob: https:",
+  "font-src 'self' data:",
+  "connect-src 'self' data: blob: https:",
+  "worker-src 'self' blob:",
+  "manifest-src 'self'",
+  "object-src 'none'",
+  "base-uri 'none'",
+  "form-action 'none'",
+  "upgrade-insecure-requests",
+].join('; ');
+
+function securityMeta() {
+  return {
+    name: 'security-meta',
+    apply: 'build',
+    transformIndexHtml(html) {
+      return html.replace(
+        '</head>',
+        `    <meta http-equiv="Content-Security-Policy" content="${CSP_META}" />\n  </head>`,
+      );
+    },
+  };
+}
+
 function cloudflareSeo() {
   return {
     name: 'cloudflare-seo',
@@ -86,7 +117,7 @@ export default defineConfig(({ command }) => {
 
   return {
     base,
-    plugins: [react(), copySiteConfig(), cloudflareSeo(), devBranding(base)],
+    plugins: [react(), copySiteConfig(), cloudflareSeo(), devBranding(base), securityMeta()],
     build: {
       outDir: 'dist',
       sourcemap: false,

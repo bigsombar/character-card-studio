@@ -59,7 +59,7 @@ For every asset:
 |---|---|
 | `embeded://path` | The blob is read from IndexedDB and written to the same path. Missing blobs are omitted with a warning. |
 | `data:` | Decoded and written as a file; the URI is rewritten to `embeded://`. |
-| `https://` | Downloaded and embedded when “Download HTTPS assets and include them in the archive” is enabled (default). CORS failures keep the HTTPS URL and add a warning. |
+| `https://` | Never downloaded unless “Download HTTPS assets and include them in the archive” is enabled (off by default). When enabled, CORS failures keep the HTTPS URL and add a warning. |
 | `http://` | Never downloaded. The metadata is kept and a warning is shown. |
 | `ccdefault:` | No file is written; the frontend chooses its built-in asset. |
 | Unknown scheme | Metadata is kept and a warning is shown. |
@@ -150,7 +150,9 @@ same inline media. The regular export is unchanged.
 | Maximum single image | 20 MB |
 | Maximum single audio | 50 MB |
 | Maximum single video | 250 MB |
-| Recommended total asset budget (`MAX_TOTAL_ASSET_BYTES`) | 500 MB |
+| Maximum total asset budget (`MAX_TOTAL_ASSET_BYTES`) | 500 MB |
+
+Per-asset and total budgets are enforced while importing, not only when adding files manually.
 
 The importer rejects:
 
@@ -158,7 +160,11 @@ The importer rejects:
 - encrypted entries and encrypted central directories;
 - archives without a root `card.json`;
 - archives that exceed the limits above;
-- corrupt ZIP data.
+- corrupt ZIP data;
+- asset entries whose declared or actual size exceeds the per-kind limit or the 500 MB budget.
+
+Asset extensions are reduced to a plain `[a-z0-9]{1,16}` value on import and export, so a crafted
+`ext` field cannot inject `..` segments into `embeded://` URIs or archive entry names.
 
 ZIP parsing errors are rewritten as `CHARX archive could not be read: …` so the UI never exposes a
 raw library stack trace.

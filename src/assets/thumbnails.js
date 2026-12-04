@@ -1,5 +1,8 @@
 import { MEDIA_KIND } from './media';
 
+// A 40 MP budget keeps a crafted image from allocating a multi-gigabyte canvas.
+const MAX_IMAGE_PIXELS = 40_000_000;
+
 function canvasToBlob(canvas) {
     return new Promise((resolve) => {
         if (typeof canvas.toBlob !== 'function') {
@@ -36,6 +39,9 @@ async function imageThumbnail(file) {
     }
 
     try {
+        if (width * height > MAX_IMAGE_PIXELS) {
+            throw new Error(`Image is too large to preview (${width}×${height}).`);
+        }
         const largestSide = 360;
         const scale = Math.min(1, largestSide / Math.max(width, height));
         const canvas = document.createElement('canvas');

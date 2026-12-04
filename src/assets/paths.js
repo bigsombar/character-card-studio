@@ -1,4 +1,4 @@
-import { mediaKindForExtension, normalizeExtension } from './media';
+import { mediaKindForExtension, safeExtension } from './media';
 
 const MEDIA_DIRECTORY = {
     image: 'images',
@@ -44,7 +44,7 @@ export function mediaDirectoryForExt(ext) {
 }
 
 export function createAssetUri({ type, name, ext, slug }) {
-    const safeExt = normalizeExtension(ext);
+    const safeExt = safeExtension(ext) || 'bin';
     const safeName = safeSlug(slug || name);
     const directory = mediaDirectoryForExt(safeExt);
     return `embeded://assets/${safeType(type)}/${directory}/${safeName}.${safeExt}`;

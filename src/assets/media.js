@@ -52,6 +52,18 @@ export function normalizeExtension(value) {
         .toLowerCase();
 }
 
+const SAFE_EXTENSION = /^[a-z0-9]{1,16}$/;
+
+/**
+ * Extension safe to use in an archive entry name. Anything with separators, dots or
+ * percent-encoding is rejected instead of being normalised, so a crafted `ext` field cannot
+ * inject path segments into `embeded://` URIs or CHARX exports.
+ */
+export function safeExtension(value) {
+    const normalized = normalizeExtension(value);
+    return SAFE_EXTENSION.test(normalized) ? normalized : '';
+}
+
 export function extensionFromFilename(filename) {
     const base = String(filename ?? '').split(/[\\/]/).pop() ?? '';
     const dot = base.lastIndexOf('.');

@@ -62,7 +62,7 @@ function formatDescription(format) {
 export default function ExportDialog({ cardData, exporting, onClose, onExport, open, progress }) {
     const isMobile = useIsMobile();
     const [format, setFormat] = useState('charx');
-    const [embedRemote, setEmbedRemote] = useState(true);
+    const [embedRemote, setEmbedRemote] = useState(false);
     const [inlineAssets, setInlineAssets] = useState(true);
     const [risuCompat, setRisuCompat] = useState(false);
     const [sillyTavernCompat, setSillyTavernCompat] = useState(false);

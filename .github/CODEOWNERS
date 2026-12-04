@@ -1,0 +1,8 @@
+# Review-sensitive files. With a single maintainer these entries document ownership;
+# they do not add a required reviewer.
+/.github/workflows/ @bigsombar
+/package.json @bigsombar
+/package-lock.json @bigsombar
+/vite.config.js @bigsombar
+/wrangler.jsonc @bigsombar
+/public/_headers @bigsombar

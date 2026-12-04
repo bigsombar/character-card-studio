@@ -1,3 +1,4 @@
+import { safeExtension } from '../assets/media';
 import { SPEC_NAME, SPEC_VERSION } from './constants';
 import { normalizeUnixSeconds } from './dates';
 
@@ -152,13 +153,22 @@ function normalizeAsset(asset, index, warnings) {
 
     const ext = coerceOptionalString(asset.ext, `${path}.ext`, warnings);
     const normalizedExt = ext === undefined ? undefined : ext.trim().replace(/^\./, '').toLowerCase();
+    const safeExt = normalizedExt === undefined ? '' : safeExtension(normalizedExt);
+    if (normalizedExt !== undefined && normalizedExt !== safeExt) {
+        pushWarning(
+            warnings,
+            'ASSET_EXT_SANITIZED',
+            `${path}.ext is not a plain lowercase extension and was replaced with "${safeExt || 'bin'}".`,
+            `${path}.ext`,
+        );
+    }
 
     return {
         ...asset,
         type: coerceString(asset.type, `${path}.type`, warnings),
         uri: coerceString(asset.uri, `${path}.uri`, warnings),
         name: coerceString(asset.name, `${path}.name`, warnings),
-        ext: normalizedExt ?? '',
+        ext: safeExt,
     };
 }
 

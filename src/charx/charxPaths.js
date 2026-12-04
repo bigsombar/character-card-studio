@@ -1,5 +1,5 @@
 import { createAssetUri, makeUniqueUri, mediaDirectoryForExt, safeSlug, safeType } from '../assets/paths';
-import { normalizeExtension } from '../assets/media';
+import { safeExtension } from '../assets/media';
 
 export const CHARX_CARD_PATH = 'card.json';
 export const MAX_CHARX_BYTES = 1024 * 1024 * 1024;
@@ -32,7 +32,7 @@ export function pathToEmbededUri(path) {
 }
 
 export function defaultCharxPath(asset) {
-    const ext = normalizeExtension(asset?.ext) || 'bin';
+    const ext = safeExtension(asset?.ext) || 'bin';
     const uri = createAssetUri({
         type: asset?.type,
         name: asset?.name,
@@ -48,7 +48,7 @@ export function makeUniqueCharxPath(path, reserved) {
 }
 
 export function assetPathInfo(asset) {
-    const ext = normalizeExtension(asset?.ext) || 'bin';
+    const ext = safeExtension(asset?.ext) || 'bin';
     return {
         type: safeType(asset?.type),
         mediaDirectory: mediaDirectoryForExt(ext),
@@ -59,8 +59,10 @@ export function assetPathInfo(asset) {
 
 export function sanitizeExportPath(asset, reserved) {
     const existing = embededUriToPath(asset?.uri);
-    const path = existing && isAsciiZipPath(existing) && existing.startsWith('assets/')
+    const candidate = existing && isAsciiZipPath(existing) && existing.startsWith('assets/')
         ? existing
         : defaultCharxPath(asset);
+    // Never write a path that could escape assets/ even if a caller passed an unsanitised ext.
+    const path = isSafeZipPath(candidate) ? candidate : defaultCharxPath({...asset, ext: 'bin'});
     return makeUniqueCharxPath(path, reserved);
 }

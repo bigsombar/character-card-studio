@@ -21,7 +21,7 @@ Each entry follows the CCv3 asset shape:
 | `type` | Image: `icon`, `background`, `emotion`, `user_icon`, `other`. Audio: `x_audio`, `x_voice`, `x_sfx`, `x_bgm`, `other`. Video: `x_video`, `x_background`, `other`. Custom `x_` types are preserved. |
 | `uri` | `embeded://path` for local files, `data:` for self-contained JSON, `https://` for remote files, `ccdefault:` for a frontend-provided asset, or another scheme that is preserved but not loaded. |
 | `name` | Identifier used by the card. The selected icon or background is named `main`; other assets can use any name. |
-| `ext` | Lowercase extension without a dot. It must match the file contents. |
+| `ext` | Lowercase extension without a dot. It must match the file contents. Only `[a-z0-9]`, up to 16 characters; any other value is replaced on import so it cannot inject path segments. |
 
 Unknown asset fields are preserved verbatim during editing and export.
 
@@ -73,7 +73,8 @@ move the media elsewhere.
 | Other schemes | Metadata is kept, no network access, and the preview reports an error. |
 
 Remote media is never fetched automatically when a card is loaded. Connected-media imports and
-CHARX export require an explicit action.
+CHARX export require an explicit action. A `https://` asset in the panel shows a placeholder with
+the host and a **Load** button; until it is pressed, no request leaves the browser.
 
 ## UI operations
 
@@ -139,4 +140,5 @@ CHARX export require an explicit action.
 - The editor defines a 500 MB total asset budget constant (`MAX_TOTAL_ASSET_BYTES`). Browsers may
   enforce smaller quotas; the Assets panel shows `navigator.storage.estimate()` when available.
 - Remote assets depend on CORS; failures are surfaced as warnings during CHARX export and linked
-  media import.
+  media import. The CHARX export only contacts remote hosts when **Download HTTPS assets** is
+  enabled, and it is off by default.

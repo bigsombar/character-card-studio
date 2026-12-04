@@ -1,11 +1,23 @@
+import { downloadRemoteMedia } from '../assets/downloadMedia';
+
+const MAX_IMAGE_BYTES = 20 * 1024 * 1024;
+const MAX_IMAGE_PIXELS = 40_000_000;
+
 /**
  * Convert an image URL/blob into a PNG ArrayBuffer. The PNG exporter needs actual PNG image
  * data because it strips and embeds tEXt chunks; icon assets may be JPEG, WebP, AVIF or GIF.
  */
 export async function imageSourceToPngArrayBuffer(source) {
-    const response = await fetch(source);
-    if (!response.ok) throw new Error('Could not read the image source.');
-    const blob = await response.blob();
+    let blob;
+    if (typeof source === 'string' && /^https:\/\//i.test(source)) {
+        // Reuse the capped downloader so a remote icon cannot buffer an unbounded body.
+        ({ blob } = await downloadRemoteMedia(source, { expectedKind: 'image' }));
+    } else {
+        const response = await fetch(source);
+        if (!response.ok) throw new Error('Could not read the image source.');
+        blob = await response.blob();
+    }
+    if (blob.size > MAX_IMAGE_BYTES) throw new Error('Image is too large for PNG export.');
 
     if (blob.type === 'image/png') return blob.arrayBuffer();
 
@@ -26,6 +38,9 @@ export async function imageSourceToPngArrayBuffer(source) {
         const canvas = document.createElement('canvas');
         canvas.width = image.naturalWidth || image.width;
         canvas.height = image.naturalHeight || image.height;
+        if (canvas.width * canvas.height > MAX_IMAGE_PIXELS) {
+            throw new Error('Image is too large for PNG export.');
+        }
         const context = canvas.getContext('2d');
         context.drawImage(image, 0, 0, canvas.width, canvas.height);
 

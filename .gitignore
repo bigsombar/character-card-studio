@@ -16,6 +16,8 @@ RequiredToMeetV3.md
 # Local environment and editor files
 .env
 .env*.local
+.env.*
+!.env.example
 .dev.vars
 .wrangler/
 .DS_Store
@@ -25,3 +27,11 @@ yarn-error.log*
 
 # Playwright MCP artifacts
 .playwright-mcp/
+
+# Local tooling and agent context (never publish auto-starting MCP configs)
+AGENTS.md
+opencode.json
+.opencode/
+promo/
+promo-refresh/
+tmp-preview/

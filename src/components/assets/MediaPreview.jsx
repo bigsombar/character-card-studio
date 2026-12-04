@@ -1,4 +1,6 @@
-import { Box, Skeleton, Typography } from '@mui/material';
+import { useState } from 'react';
+
+import { Box, Button, Skeleton, Typography } from '@mui/material';
 import AudiotrackOutlined from '@mui/icons-material/AudiotrackOutlined';
 import ImageOutlined from '@mui/icons-material/ImageOutlined';
 import PlayArrow from '@mui/icons-material/PlayArrow';
@@ -8,7 +10,7 @@ import useAssetUrl from '../../hooks/useAssetUrl';
 import { mediaKindForAsset, MEDIA_KIND } from '../../assets/media';
 import AudioPlayer from './AudioPlayer';
 
-function Placeholder({kind, message}) {
+function Placeholder({kind, message, action}) {
     const Icon = kind === MEDIA_KIND.audio ? AudiotrackOutlined
         : kind === MEDIA_KIND.video ? VideocamOutlined
             : ImageOutlined;
@@ -29,8 +31,17 @@ function Placeholder({kind, message}) {
         }}>
             <Icon sx={{fontSize: 30}} />
             {message && <Typography sx={{fontSize: '0.65rem'}}>{message}</Typography>}
+            {action}
         </Box>
     );
+}
+
+function remoteHost(uri) {
+    try {
+        return new URL(uri).host;
+    } catch {
+        return 'a remote host';
+    }
 }
 
 /**
@@ -40,12 +51,35 @@ function Placeholder({kind, message}) {
 export default function MediaPreview({asset, variant = 'card', onOpen, maxHeight}) {
     const kind = mediaKindForAsset(asset);
     const isCard = variant === 'card';
-    const {url, loading, error} = useAssetUrl(asset?.uri, {
+    const [remoteAllowed, setRemoteAllowed] = useState(false);
+    const {url, loading, error, remote} = useAssetUrl(asset?.uri, {
         thumb: isCard && kind !== MEDIA_KIND.audio,
         fallbackToFull: isCard && kind === MEDIA_KIND.image,
+        allowRemote: remoteAllowed,
     });
 
     if (!asset) return <Placeholder kind={MEDIA_KIND.other} message="No asset" />;
+    if (remote && !remoteAllowed) {
+        return (
+            <Placeholder
+                action={(
+                    <Button
+                        onClick={(event) => {
+                            event.stopPropagation();
+                            setRemoteAllowed(true);
+                        }}
+                        size="small"
+                        sx={{mt: 0.5, textTransform: 'none'}}
+                        variant="outlined"
+                    >
+                        Load
+                    </Button>
+                )}
+                kind={kind}
+                message={`Remote media on ${remoteHost(asset.uri)} — not loaded.`}
+            />
+        );
+    }
     if (loading) return <Skeleton height={isCard ? 160 : 260} variant="rectangular" />;
     if (error || !url) return <Placeholder kind={kind} message={error || 'Preview unavailable'} />;
 
@@ -70,6 +104,7 @@ export default function MediaPreview({asset, variant = 'card', onOpen, maxHeight
                     <Box
                         alt={asset.name}
                         component="img"
+                        referrerPolicy="no-referrer"
                         src={url}
                         sx={{display: 'block', height: '100%', objectFit: 'cover', width: '100%'}}
                     />
@@ -99,6 +134,7 @@ export default function MediaPreview({asset, variant = 'card', onOpen, maxHeight
                 controls
                 playsInline
                 preload="metadata"
+                referrerPolicy="no-referrer"
                 src={url}
                 sx={{bgcolor: 'black', borderRadius: 1, display: 'block', maxHeight: maxHeight ?? '60vh', width: '100%'}}
             />
@@ -110,6 +146,7 @@ export default function MediaPreview({asset, variant = 'card', onOpen, maxHeight
             alt={asset.name}
             component="img"
             onClick={onOpen}
+            referrerPolicy="no-referrer"
             src={url}
             sx={{
                 bgcolor: 'background.default',

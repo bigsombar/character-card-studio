@@ -5,11 +5,13 @@ import { useAssets } from '../context/AssetContext';
 
 /**
  * Resolves data:/https:/ccdefault:/embeded:// asset URIs to a URL usable by <img>/<audio>/<video>.
+ * Remote HTTPS assets are opt-in: a card must not trigger an outbound request just by being opened.
  * Object URLs are created lazily and revoked on cleanup.
  */
-export default function useAssetUrl(uri, {thumb = false, fallbackToFull = false} = {}) {
+export default function useAssetUrl(uri, {thumb = false, fallbackToFull = false, allowRemote = false} = {}) {
     const assets = useAssets();
     const version = assets?.assetVersion ?? 0;
+    const remote = typeof uri === 'string' && /^https:\/\//i.test(uri);
     const [state, setState] = useState({url: null, record: null, loading: Boolean(uri), error: null});
 
     useEffect(() => {
@@ -32,8 +34,13 @@ export default function useAssetUrl(uri, {thumb = false, fallbackToFull = false}
             return undefined;
         }
 
-        if (/^https:\/\//i.test(uri)) {
-            setState({url: uri, record: null, loading: false, error: null});
+        if (remote) {
+            setState({
+                url: allowRemote ? uri : null,
+                record: null,
+                loading: false,
+                error: allowRemote ? null : 'Remote asset — not loaded.',
+            });
             return undefined;
         }
 
@@ -77,7 +84,7 @@ export default function useAssetUrl(uri, {thumb = false, fallbackToFull = false}
             cancelled = true;
             if (objectUrl) URL.revokeObjectURL(objectUrl);
         };
-    }, [uri, thumb, fallbackToFull, version]);
+    }, [uri, thumb, fallbackToFull, version, remote, allowRemote]);
 
-    return state;
+    return {...state, remote};
 }

@@ -53,16 +53,36 @@ Use both a fresh project and an imported card.
 22. Run Lighthouse on Character, Assets, Advanced and the export dialog.
 23. Test at 1280, 1024, 899 and 375 px widths.
 
-## Security checks
+## Security checks (automated)
 
-- CHARX with `../` entry paths is rejected.
-- Encrypted CHARX is rejected.
-- Corrupt CHARX shows a readable error.
-- HTTP asset URIs are not rendered or downloaded.
-- `data:text/html` asset URIs are rejected.
-- Unknown asset URI schemes are preserved but never loaded.
-- Oversized archives and entry counts are rejected before extraction.
-- ZIP-slip, zip-bomb and encrypted-archive protections remain enabled.
+These run in CI and in the release flow; there is no manual approval step. A security check that
+needs a human click on every release is a check that will be skipped.
+
+- `npm ci --ignore-scripts` → `npm run lint` → `npm run test:run` → `npm run build`.
+- `npm audit --omit=dev --audit-level=high` runs as an advisory job. A critical/high **production**
+  advisory is a release blocker and gets a follow-up commit; a dev-only or transitive advisory must
+  not block development.
+- The unit suite already covers the invariants: zip-slip rejection, encrypted archives, zip-bomb
+  limits, HTTP asset rejection, `data:text/html` rejection, unknown URI schemes and export
+  validation.
+- Export paths are validated after normalisation, and `ext` is reduced to `[a-z0-9]{1,16}`, so a
+  crafted card cannot write `..` or percent-encoded segments into a CHARX. Tests cover this.
+- Remote `https://` assets render a click-to-load placeholder and are never requested when a card
+  is opened; only the explicit **Load** action and an explicit export may fetch them.
+- After a Cloudflare deploy, check the response headers. Missing CSP or `X-Content-Type-Options` is a
+  rollback signal, not something to approve:
+
+  ```powershell
+  curl.exe -sI https://character-card-studio.cc/ | Select-String `
+    "content-security-policy|x-frame-options|x-content-type-options|referrer-policy|strict-transport-security"
+  ```
+
+- One-time repository settings, verifiable with `gh api` instead of a manual pass:
+  `sha_pinning_required: true`, Dependabot alerts and security updates enabled, private
+  vulnerability reporting enabled.
+
+Manual testing is only needed when a change touches an importer/exporter, `public/_headers` or
+`wrangler.jsonc`; the smoke test above already covers those paths.
 
 ## Performance checks
 
@@ -96,9 +116,13 @@ Re-run the import/export measurements after changing the archive, PNG or asset p
 ## CI and deployment
 
 - Repository Actions are enabled.
-- GitHub Pages is enabled with **Source: Deploy from a branch → `gh-pages`**.
-- GitHub Actions `CI` is green on `main`.
-- GitHub Actions `Deploy to GitHub Pages` succeeds.
+- GitHub Actions `CI` is green on `main`; `Deploy to GitHub Pages` succeeds.
+- Pages deploys without a long-lived write token: the build job runs with `contents: read`, and the
+  publish job uses `pages: write` + `id-token: write` (`actions/deploy-pages`). Until the OIDC
+  migration lands, the `gh-pages` branch deploy must at least use `persist-credentials: false`,
+  `npm ci --ignore-scripts` and `npm exec --no-install gh-pages`.
+- All `uses:` are pinned to commit SHAs and kept up to date by Dependabot; `wranglerVersion` is an
+  exact version, not `'4'`.
 - Open `https://bigsombar.github.io/character-card-studio/` directly (playground, `noindex`).
 - Confirm favicon, manifest, theme color `#272727`, and that all lazy chunks load from the
   `/character-card-studio/` base path.
@@ -106,8 +130,8 @@ Re-run the import/export measurements after changing the archive, PNG or asset p
 
 ### Cloudflare Workers (production)
 
-- `.github/workflows/deploy-cloudflare.yml` deploys on a published GitHub release or manually;
-  pushes to `main` only update the Pages playground.
+- `.github/workflows/deploy-cloudflare.yml` deploys on a published GitHub release, or manually
+  against a tag; pushes to `main` only update the Pages playground.
 - Worker `character-card-studio` is served at
   `https://character-card-studio.cc` and is the canonical indexed site.
 - The build uses `DEPLOY_TARGET=cloudflare` so Vite serves from `/`. `index.html` points canonical,
@@ -116,10 +140,20 @@ Re-run the import/export measurements after changing the archive, PNG or asset p
   `index, follow, max-image-preview:large`.
 - `public/robots.txt` and `public/sitemap.xml` point at the Workers host.
 - The Pages footer shows a DEV-build notice linking to the release build.
-- `CLOUDFLARE_API_TOKEN` is a repository secret with `Workers Scripts: Edit`;
-  `CLOUDFLARE_ACCOUNT_ID` is a repository variable.
-- Emergency manual deploy, only with explicit user approval:
-  `$env:DEPLOY_TARGET='cloudflare'; npm run build; npx wrangler deploy`.
+- `CLOUDFLARE_API_TOKEN` is an **environment** secret on `cloudflare-production`
+  (`Workers Scripts: Edit`), not a repository secret; `CLOUDFLARE_ACCOUNT_ID` stays a repository
+  variable. Migration note: until the environment is created, the token may still live as a
+  repository secret — do not add any workflow that reads it, and complete the migration before the
+  next release.
+- The `cloudflare-production` environment allows **only tags `v*`** and has **no required
+  reviewers**: releases deploy automatically, while any workflow running on `main` or another branch
+  cannot read the token even if it declares the environment.
+- The deploy job verifies that the release tag is an ancestor of `main` before deploying.
+- `workflow_dispatch` is allowed only against a tag: `gh workflow run deploy-cloudflare.yml --ref
+  vX.Y.Z`. Never dispatch it against a branch.
+- Emergency manual deploy, no approval needed: the tag dispatch above, or locally
+  `$env:DEPLOY_TARGET='cloudflare'; npm run build; npx wrangler deploy`. Rotate the token if the
+  local wrangler OAuth session was used.
 - Keep GitHub Pages out of the index; it is a development playground only.
 
 ## Icon
@@ -174,7 +208,15 @@ versioned snapshot for the Releases tab and for users who follow the changelog.
 3. Move the `Unreleased` entries in `CHANGELOG.md` under the new version heading, with the date.
 4. Commit as `chore(release): vX.Y.Z` and push to `main` (this updates the Pages playground).
 5. Create and push an annotated tag.
-6. Publish the GitHub release with 3–5 curated highlights, supported formats, breaking changes and
+6. Confirm the tag is on `main` and CI is green for that commit (the agent does this; it is not a
+   human approval step):
+
+   ```powershell
+   git merge-base --is-ancestor vX.Y.Z origin/main
+   gh run list --commit (git rev-parse vX.Y.Z) --limit 3
+   ```
+
+7. Publish the GitHub release with 3–5 curated highlights, supported formats, breaking changes and
    known limitations. Publishing also deploys the tag to Cloudflare Workers.
 
 ```powershell

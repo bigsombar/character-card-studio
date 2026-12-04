@@ -59,6 +59,8 @@ const SECTION_COMPONENTS = {
 // These views are data-heavy and benefit from the full editor width; the portrait column adds
 // no value there and is hidden regardless of the "Show portrait" preference.
 const PORTRAITLESS_SECTIONS = new Set([4, 5]);
+const MAX_JSON_IMPORT_BYTES = 25 * 1024 * 1024;
+const MAX_PNG_IMPORT_BYTES = 50 * 1024 * 1024;
 
 const CardWorkspace = ({ activeSection = 0, onSectionChange }) => {
     const isMobile = useIsMobile();
@@ -154,6 +156,14 @@ const CardWorkspace = ({ activeSection = 0, onSectionChange }) => {
         setCardData(cardDataToLoad);
         maybePromptForLinkedMedia(cardDataToLoad);
 
+        // A new card must not inherit the previous card's cached portrait. The cache is only a
+        // rehydration fallback; a remote main icon is intentionally not loaded automatically.
+        const mainIcon = (cardDataToLoad.data.assets ?? [])
+            .find((asset) => asset.type === 'icon' && asset.name === 'main');
+        if (!importMeta.portraitFile && (!mainIcon || /^https:\/\//i.test(mainIcon.uri))) {
+            resetPortrait();
+        }
+
         const warnings = [...(importMeta.warnings ?? []), ...(check.warnings ?? [])];
         if (warnings.length > 0) {
             notify({
@@ -218,9 +228,29 @@ const CardWorkspace = ({ activeSection = 0, onSectionChange }) => {
     async function handleCardFile(event, lorebookOnly = false) {
         const pickedFile = event.target.files?.[0];
         if (!pickedFile) return;
+
+        const isPng = /.+\.png$/i.test(pickedFile.name);
+        const isJson = /.+\.json$/i.test(pickedFile.name);
+        if (isPng && pickedFile.size > MAX_PNG_IMPORT_BYTES) {
+            notify({
+                title: 'PNG import failed',
+                severity: 'error',
+                message: `PNG is larger than ${Math.round(MAX_PNG_IMPORT_BYTES / 1024 / 1024)} MB and was not read.`,
+            });
+            return;
+        }
+        if (isJson && pickedFile.size > MAX_JSON_IMPORT_BYTES) {
+            notify({
+                title: 'JSON import failed',
+                severity: 'error',
+                message: `JSON is larger than ${Math.round(MAX_JSON_IMPORT_BYTES / 1024 / 1024)} MB and was not read.`,
+            });
+            return;
+        }
+
         if (!lorebookOnly) setFile(pickedFile);
 
-        if (/.+\.png$/i.test(pickedFile.name)) {
+        if (isPng) {
             let parsed;
             try {
                 parsed = await extractPngTextPayloads(pickedFile, ['ccv3', 'chara']);

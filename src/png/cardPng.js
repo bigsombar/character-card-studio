@@ -16,6 +16,8 @@ const SIGNATURE_LENGTH = PNG_SIGNATURE.length;
 const CHUNK_OVERHEAD = 12; // 4 bytes length + 4 bytes type + 4 bytes CRC
 const CARD_KEYWORDS = Object.freeze(['ccv3', 'chara']);
 const TYPE_CODE = Object.freeze({ tEXt: [0x74, 0x45, 0x58, 0x74] });
+// A card's JSON is tiny compared to this; a larger tEXt chunk is a memory-exhaustion attempt.
+const MAX_TEXT_CHUNK_BYTES = 10 * 1024 * 1024;
 
 const crcTable = (() => {
     const table = new Uint32Array(256);
@@ -185,6 +187,14 @@ export async function extractPngTextPayloads(source, keywords) {
         }
 
         if (range.type !== 'tEXt') continue;
+
+        if (range.length > MAX_TEXT_CHUNK_BYTES) {
+            warnings.push({
+                code: 'PNG_TEXT_CHUNK_TOO_LARGE',
+                message: `The ${range.type} chunk at byte ${range.start} is larger than the card payload limit and was ignored.`,
+            });
+            continue;
+        }
 
         const payload = bytes.subarray(range.dataStart, range.dataStart + range.length);
         const separator = payload.indexOf(0);

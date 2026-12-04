@@ -1,6 +1,6 @@
 import { BlobReader, BlobWriter, TextWriter, ZipReader } from '@zip.js/zip.js';
 
-import { extensionFromFilename, mediaKindForExtension, mimeForExtension, normalizeExtension } from '../assets/media';
+import { extensionFromFilename, mediaKindForExtension, mimeForExtension, safeExtension, MAX_FILE_BYTES, MAX_TOTAL_ASSET_BYTES } from '../assets/media';
 import { createThumbnail } from '../assets/thumbnails';
 import normalizeImportedCard from '../spec/normalizeImportedCard';
 import { putAsset } from '../storage/assetStore';
@@ -90,6 +90,7 @@ export default async function importCharx(file, options = {}) {
         const entriesByPath = new Map(entries.map((entry) => [entry.filename, entry]));
         const assets = normalized.cardData.data.assets ?? [];
         const nextAssets = [];
+        let importedBytes = 0;
 
         for (let index = 0; index < assets.length; index++) {
             const asset = assets[index];
@@ -117,12 +118,23 @@ export default async function importCharx(file, options = {}) {
             }
 
             try {
-                const ext = normalizeExtension(asset.ext)
-                    || extensionFromFilename(path)
+                const ext = safeExtension(asset.ext)
+                    || safeExtension(extensionFromFilename(path))
                     || 'bin';
                 const mediaKind = mediaKindForExtension(ext);
+                const perAssetLimit = MAX_FILE_BYTES[mediaKind] ?? MAX_FILE_BYTES.other;
+                if (!entry.directory && entry.uncompressedSize > perAssetLimit) {
+                    throw new Error(`asset exceeds the ${Math.round(perAssetLimit / 1024 / 1024)} MB limit`);
+                }
                 const mime = mimeForExtension(ext);
                 const blob = await entry.getData(new BlobWriter(mime));
+                if (blob.size > perAssetLimit) {
+                    throw new Error(`asset exceeds the ${Math.round(perAssetLimit / 1024 / 1024)} MB limit`);
+                }
+                if (importedBytes + blob.size > MAX_TOTAL_ASSET_BYTES) {
+                    throw new Error('asset exceeds the total CHARX asset budget');
+                }
+                importedBytes += blob.size;
                 const thumb = await createThumbnail(blob, mediaKind).catch(() => null);
 
                 await putAsset({

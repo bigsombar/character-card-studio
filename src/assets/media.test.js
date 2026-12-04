@@ -2,6 +2,7 @@ import {
     MEDIA_KIND,
     extensionFromFilename,
     mediaKindForExtension,
+    safeExtension,
     typeOptionsForMedia,
     validateAssetFile,
 } from './media';
@@ -18,6 +19,16 @@ describe('media helpers', () => {
         expect(mediaKindForExtension('webm')).toBe(MEDIA_KIND.video);
         expect(mediaKindForExtension('ogg')).toBe(MEDIA_KIND.audio);
         expect(mediaKindForExtension('exe')).toBe(MEDIA_KIND.other);
+    });
+
+    test('only accepts plain lowercase extensions', () => {
+        expect(safeExtension('PNG')).toBe('png');
+        expect(safeExtension('.jpeg')).toBe('jpeg');
+        expect(safeExtension('png/../../card.json')).toBe('');
+        expect(safeExtension('png/%2e%2e/evil')).toBe('');
+        expect(safeExtension('a.b')).toBe('');
+        expect(safeExtension('x'.repeat(17))).toBe('');
+        expect(safeExtension('')).toBe('');
     });
 
     test('offers media-appropriate type options', () => {

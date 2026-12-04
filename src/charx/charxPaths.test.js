@@ -8,6 +8,7 @@ import {
     isSafeZipPath,
     makeUniqueCharxPath,
     pathToEmbededUri,
+    sanitizeExportPath,
 } from './charxPaths';
 
 describe('charxPaths', () => {
@@ -38,5 +39,25 @@ describe('charxPaths', () => {
         expect(makeUniqueCharxPath('assets/icon/images/main.png', new Set(['assets/icon/images/main.png']))).toBe(
             'assets/icon/images/main-2.png',
         );
+    });
+
+    test('sanitises a hostile asset extension instead of writing traversal segments', () => {
+        const cases = [
+            '../../../../card.json',
+            'png/%2e%2e/%2e%2e/%2e%2e/%2e%2e/evil',
+            'png/../../../evil',
+            'a/b',
+        ];
+        for (const ext of cases) {
+            const path = sanitizeExportPath({type: 'other', name: 'pic', uri: '', ext}, new Set());
+            expect(isSafeZipPath(path)).toBe(true);
+            expect(path.includes('..')).toBe(false);
+            expect(path.includes('%')).toBe(false);
+        }
+    });
+
+    test('sanitises the ext in a generated default path', () => {
+        expect(defaultCharxPath({type: 'other', name: 'pic', ext: '../../card.json'}))
+            .toBe('assets/other/other/pic.bin');
     });
 });

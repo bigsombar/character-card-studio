@@ -2,11 +2,13 @@ import { BlobReader, BlobWriter, TextReader, ZipWriter } from '@zip.js/zip.js';
 
 import { createExportSnapshot } from '../png/cardPng';
 import { dataUrlToBlob } from '../utils/blob';
-import { extensionFromFilename, mediaKindForExtension, mimeForExtension, normalizeExtension } from '../assets/media';
+import { extensionFromFilename, mediaKindForExtension, mimeForExtension, safeExtension } from '../assets/media';
+import { downloadRemoteMedia } from '../assets/downloadMedia';
 import { getAsset } from '../storage/assetStore';
 import {
     CHARX_CARD_PATH,
     embededUriToPath,
+    isSafeZipPath,
     pathToEmbededUri,
     sanitizeExportPath,
 } from './charxPaths';
@@ -31,7 +33,7 @@ function extensionFromMime(mime) {
 }
 
 function assetExtension(asset, path, blob) {
-    return normalizeExtension(asset?.ext)
+    return safeExtension(asset?.ext)
         || extensionFromFilename(path)
         || extensionFromMime(blob?.type)
         || 'bin';
@@ -90,9 +92,8 @@ async function materializeAsset(asset, {embedRemote, reserved, warnings}) {
         if (!embedRemote) return {asset, entry: null};
 
         try {
-            const response = await fetch(asset.uri);
-            if (!response.ok) throw new Error(`HTTP ${response.status}`);
-            const blob = await response.blob();
+            const kind = mediaKindForExtension(asset.ext);
+            const { blob } = await downloadRemoteMedia(asset.uri, { expectedKind: kind });
             if (!blob.size) throw new Error('downloaded file is empty');
             const ext = assetExtension(asset, '', blob);
             const path = sanitizeExportPath({...asset, ext}, reserved);
@@ -142,7 +143,7 @@ async function materializeAsset(asset, {embedRemote, reserved, warnings}) {
 export default async function exportCharx(card, options = {}) {
     const {
         onProgress = () => {},
-        embedRemote = true,
+        embedRemote = false,
         useWebWorkers = true,
         risuCompat = false,
         sillyTavernCompat = false,
@@ -210,6 +211,9 @@ export default async function exportCharx(card, options = {}) {
     try {
         await writer.add(CHARX_CARD_PATH, new TextReader(cardJson), {level: 6});
         for (const entry of entries) {
+            if (!isSafeZipPath(entry.path)) {
+                throw new Error(`Refusing to write an unsafe CHARX entry path: ${entry.path}`);
+            }
             // Media is already compressed; storing it avoids wasting CPU and memory.
             await writer.add(entry.path, new BlobReader(entry.blob), {level: 0});
         }

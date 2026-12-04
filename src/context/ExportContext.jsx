@@ -38,8 +38,10 @@ export function ExportProvider({ children }) {
 
     const mainIconAsset = (cardData?.data?.assets ?? [])
         .find((asset) => asset.type === 'icon' && asset.name === 'main');
-    const { url: mainIconUrl } = useAssetUrl(mainIconAsset?.uri);
-    const pngPortrait = mainIconUrl || storedPortrait();
+    const { url: mainIconUrl } = useAssetUrl(mainIconAsset?.uri, { allowRemote: true });
+    // Export is an explicit action, so a remote icon may be fetched. Without a main icon, never
+    // fall back to the cached portrait of a previously opened card.
+    const pngPortrait = mainIconUrl || (mainIconAsset ? storedPortrait() : exampleAvatar);
 
     const exportCard = useCallback(async (format, options = {}) => {
         if (busyRef.current) return { ok: false, reason: 'busy' };
@@ -66,7 +68,7 @@ export function ExportProvider({ children }) {
             if (format === 'charx') {
                 const { default: exportCharx } = await import('../charx/charxExport');
                 result = await exportCharx(outgoing, {
-                    embedRemote: options.embedRemote ?? true,
+                    embedRemote: options.embedRemote ?? false,
                     risuCompat: options.risuCompat ?? false,
                     sillyTavernCompat: options.sillyTavernCompat ?? false,
                     onProgress: setProgress,
