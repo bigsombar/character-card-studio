@@ -60,7 +60,14 @@ function replaceUriInValue(value, oldUri, newUri) {
     if (value && typeof value === 'object') {
         const next = {};
         for (const [key, item] of Object.entries(value)) {
-            next[key] = replaceUriInValue(item, oldUri, newUri);
+            // defineProperty preserves a literal "__proto__" extension key without invoking
+            // the prototype setter, so custom fields survive the round-trip unchanged.
+            Object.defineProperty(next, key, {
+                configurable: true,
+                enumerable: true,
+                value: replaceUriInValue(item, oldUri, newUri),
+                writable: true,
+            });
         }
         return next;
     }

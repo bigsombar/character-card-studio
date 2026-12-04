@@ -26,6 +26,10 @@ export default function useAssetUrl(uri, {thumb = false, fallbackToFull = false,
         }
 
         if (uri.startsWith('data:')) {
+            if (/^data:image\/svg\+xml/i.test(uri)) {
+                setState({url: null, record: null, loading: false, error: 'SVG data assets are not rendered.'});
+                return undefined;
+            }
             if (!/^data:(image|audio|video)\//i.test(uri)) {
                 setState({url: null, record: null, loading: false, error: 'Unsupported data URI type.'});
                 return undefined;

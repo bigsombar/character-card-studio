@@ -120,7 +120,7 @@ function normalizeMultilingualNotes(value, warnings) {
         return undefined;
     }
 
-    const result = {};
+    const result = Object.create(null);
     for (const [rawKey, rawValue] of Object.entries(value)) {
         const code = rawKey.trim().toLowerCase();
         if (!LANGUAGE_CODE.test(code)) {
