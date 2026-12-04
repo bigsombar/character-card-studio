@@ -43,6 +43,10 @@ export default function TopBar() {
     const { cardData } = useCardStore();
     const { exporting, openExportDialog } = useExport();
     const name = cardData?.data?.name?.trim() || 'Untitled character';
+    const buildTarget = import.meta.env.VITE_APP_TARGET ?? 'pages';
+    const appVersion = import.meta.env.VITE_APP_VERSION ?? '';
+    const isRelease = buildTarget === 'cloudflare';
+    const buildBadge = isRelease ? `v${appVersion}` : 'DEV';
 
     return (
         <Box
@@ -93,13 +97,15 @@ export default function TopBar() {
                 <Box sx={{ display: { xs: 'none', sm: 'block' } }}>
                     <SaveState />
                 </Box>
-                <Chip
-                    color="secondary"
-                    label={cardData?.spec_version ? `v${cardData.spec_version}` : 'v3.0'}
-                    size="small"
-                    sx={{ display: { xs: 'none', sm: 'flex' }, fontWeight: 700, letterSpacing: '0.04em' }}
-                    variant="outlined"
-                />
+                <Tooltip title={isRelease ? `Production release ${appVersion}` : 'Development playground build'}>
+                    <Chip
+                        color="secondary"
+                        label={buildBadge}
+                        size="small"
+                        sx={{ display: { xs: 'none', sm: 'flex' }, fontWeight: 700, letterSpacing: '0.04em' }}
+                        variant="outlined"
+                    />
+                </Tooltip>
                 <Button
                     disabled={exporting}
                     onClick={openExportDialog}

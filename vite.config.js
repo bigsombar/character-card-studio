@@ -7,6 +7,9 @@ import react from '@vitejs/plugin-react';
 
 const rootDir = fileURLToPath(new URL('.', import.meta.url));
 
+// Build identity: the Pages playground shows DEV, production shows the package version.
+const appVersion = JSON.parse(readFileSync(resolve(rootDir, 'package.json'), 'utf8')).version;
+
 // GitHub Pages reads _config.yml from the deployed branch. Vite does not normally copy
 // repository-root files, so mirror it into dist after the bundle is written.
 function copySiteConfig() {
@@ -117,6 +120,10 @@ export default defineConfig(({ command }) => {
 
   return {
     base,
+    define: {
+      'import.meta.env.VITE_APP_TARGET': JSON.stringify(isCloudflareBuild ? 'cloudflare' : 'pages'),
+      'import.meta.env.VITE_APP_VERSION': JSON.stringify(appVersion),
+    },
     plugins: [react(), copySiteConfig(), cloudflareSeo(), devBranding(base), securityMeta()],
     build: {
       outDir: 'dist',

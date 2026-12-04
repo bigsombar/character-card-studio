@@ -6,6 +6,12 @@ All notable changes to Character Card Studio are documented here. The format fol
 
 ## [Unreleased]
 
+### Changed
+
+- The top-bar badge is now a build identity: the Pages playground shows **DEV**, while the
+  Cloudflare production build shows the release version (for example **v1.3.4**). The CCv3 spec
+  version remains visible in Advanced.
+
 ## [1.3.4] - 2026-12-04
 
 ### Security
