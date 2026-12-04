@@ -141,10 +141,16 @@ Re-run the import/export measurements after changing the archive, PNG or asset p
 - `public/robots.txt` and `public/sitemap.xml` point at the Workers host.
 - The Pages footer shows a DEV-build notice linking to the release build.
 - `CLOUDFLARE_API_TOKEN` is an **environment** secret on `cloudflare-production`
-  (`Workers Scripts: Edit`), not a repository secret; `CLOUDFLARE_ACCOUNT_ID` stays a repository
-  variable. Migration note: until the environment is created, the token may still live as a
-  repository secret — do not add any workflow that reads it, and complete the migration before the
-  next release.
+  (worker-scoped: `Individual Workers Editor` on `character-card-studio` plus `Workers Routes
+  Write`), not a repository secret; `CLOUDFLARE_ACCOUNT_ID` stays a repository variable. Migration
+  note: until the environment is created, the token may still live as a repository secret — do not
+  add any workflow that reads it, and complete the migration before the next release.
+- The token is created from Workers → Settings → Builds → "API token for external CI/CD". Keep it
+  worker-scoped; do not replace it with an account-wide `Workers Scripts: Edit` token.
+- Zone hardening: Minimum TLS 1.2, HSTS 12 months (`includeSubDomains` off, `preload` off),
+  Cloudflare Web Analytics **disabled** (the app has no telemetry and the beacon violates the CSP).
+- After a deploy, `curl -sI https://character-card-studio.cc/` must show the CSP and the other
+  headers from `public/_headers`; a missing header is a rollback signal.
 - The `cloudflare-production` environment allows **only tags `v*`** and has **no required
   reviewers**: releases deploy automatically, while any workflow running on `main` or another branch
   cannot read the token even if it declares the environment.
