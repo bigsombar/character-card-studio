@@ -6,6 +6,43 @@ All notable changes to Character Card Studio are documented here. The format fol
 
 ## [Unreleased]
 
+## [1.3.4] - 2026-12-04
+
+### Security
+
+- Cloudflare production deploys now run through the `cloudflare-production` environment, which only
+  accepts tags `v*` and needs no manual approval. The deploy job verifies that the release tag is an
+  ancestor of `main` and runs with an exact Wrangler version.
+- The Cloudflare API token is a worker-scoped environment secret instead of an account-wide
+  repository secret, so a leak can only touch this Worker.
+- Every GitHub Action is pinned to a commit SHA, and `sha_pinning_required` is enabled.
+- GitHub Pages deploys with OIDC (`actions/deploy-pages`). The build job runs with `contents: read`
+  and `npm ci --ignore-scripts`, so dependency install scripts never see a write token.
+- Added `Content-Security-Policy`, `X-Frame-Options`, `X-Content-Type-Options`, `Referrer-Policy`,
+  `Permissions-Policy` and COOP for Cloudflare, plus a meta CSP for the Pages build.
+- Remote `https://` assets now require an explicit **Load** click; opening a card no longer triggers
+  outbound requests. The CHARX "download remote assets" option is off by default.
+- Asset extensions are reduced to `[a-z0-9]{1,16}`, export paths are validated after normalisation,
+  CHARX imports enforce per-asset and 500 MB total budgets, and PNG/JSON imports and image decoding
+  have size limits.
+- Download filenames strip control characters and Windows reserved names; JSON merges no longer
+  touch object prototypes; SVG data URIs are not rendered.
+- Enabled Dependabot alerts and security updates, CodeQL default setup, and private vulnerability
+  reporting; added `SECURITY.md`, `CODEOWNERS` and `.github/dependabot.yml`.
+
+### Changed
+
+- CI and the release build use Node 26, with `.nvmrc` and an `engines` floor.
+- Updated MUI, Vite, Vitest, zip.js, ESLint and related packages; `npm audit` reports no known
+  vulnerabilities.
+- The CSP made `style-src 'unsafe-inline'` necessary for MUI/Emotion runtime styles.
+
+### Fixed
+
+- An imported card without a usable main icon no longer inherits the previous card's cached portrait
+  in the editor or in PNG export.
+- Asset thumbnails and PNG export reject images above 40 megapixels instead of exhausting memory.
+
 ## [1.3.3] - 2026-12-03
 
 ### Added
