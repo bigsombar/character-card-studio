@@ -137,6 +137,7 @@ Limits worth knowing:
 - SillyTavern skips audio and video, needs a folder-safe character name, and has no CHARX export. Import the archive before opening a chat.
 - RisuAI lists aliased assets twice, and other apps show the CBS macros literally. Keep the canonical CHARX as the primary file.
 - The modes are mutually exclusive and never modify your project.
+- Compatibility exports can be imported back. New exports store the original references in `data.extensions.character_card_studio.compat` and restore exactly; older exports are detected by their markers and restored on a best-effort basis.
 
 More detail: [Compatibility](https://github.com/bigsombar/character-card-studio/wiki/Compatibility) and [CHARX](docs/CHARX.md#sillytavern-compatibility-optional).
 

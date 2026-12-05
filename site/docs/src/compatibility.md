@@ -61,6 +61,21 @@ Trade-offs:
 
 RisuAI requires `card.json` to declare `spec: "chara_card_v3"`; the editor always does. A V2 payload inside a CHARX is not accepted by RisuAI.
 
+## Importing a compatibility export back
+
+Compatibility modes change only the downloaded CHARX, so the archive itself is enough to return to a normal card. Importing a CHARX that was exported with either mode automatically restores standard `embeded://` references:
+
+- **SillyTavern** paths are mapped back to the asset they point at; the extra portrait mirror is removed and collision-renamed assets get their original names back.
+- **RisuAI** macros are resolved through their `x-risu-asset` aliases (or the emotion asset name), and the aliases added by the export are removed.
+
+New compatibility exports also store the original reference text in `data.extensions.character_card_studio.compat`. The block is ignored by SillyTavern, RisuAI and other CCv3 apps, and it lets the editor restore the exported text exactly, including alt text, markdown/BBCode/HTML wrappers and titles.
+
+Archives created before this metadata existed are still detected by their markers. SillyTavern paths are restored exactly; RisuAI macros are restored from the asset behind each macro, but the original alt text and markup wrapper cannot be recovered. Unresolved references are left untouched and reported in the import warnings.
+
+> **Note**
+>
+> This applies to CHARX imports only. V3 JSON and PNG exports do not have compatibility modes and are imported as standard cards.
+
 ## Why the modes are mutually exclusive
 
 Both modes rewrite the same inline media references, in incompatible ways. The export dialog therefore allows one at a time. The **standard export** — and your editor card — remain canonical CCv3 either way.

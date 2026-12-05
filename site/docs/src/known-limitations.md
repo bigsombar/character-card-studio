@@ -44,6 +44,7 @@
 | **SillyTavern mode needs a folder-safe character name** | Asset URLs include the name | Avoid reserved filename characters and trailing dots/spaces |
 | **RisuAI macros are literal elsewhere** | `{{image::…}}` is RisuAI syntax | Use the standard CHARX as the primary file |
 | **RisuAI lists aliased assets twice** | Aliases point at the same files | Accept it, or skip the RisuAI variant |
+| **Older compatibility exports lose presentation details on re-import** | Macros store the asset, not the original alt text or markup wrapper | Re-export with the current version; new exports store provenance and round-trip exactly |
 | **Group greetings are often ignored** | No shared group-chat behaviour | Make the first message self-sufficient |
 | **Remote `https://` assets may be ignored** | Frontends may refuse remote assets for safety | Download them into the card with [Linked media](/docs/linked-media) |
 | **Some apps only read V2 JSON** | Format support varies | Ship CHARX or a PNG, or keep a V2 copy |

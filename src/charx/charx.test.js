@@ -116,6 +116,7 @@ describe('CHARX export/import', () => {
         const exported = await exportCharx(charxCard(), {useWebWorkers: false});
         expect(exported.blob.size).toBeGreaterThan(0);
         expect(exported.card.data.assets[0].uri).toMatch(/^embeded:\/\/assets\/icon\/images\//);
+        expect(exported.card.data.extensions.character_card_studio).toBeUndefined();
         expect(exported.warnings).toEqual([]);
 
         const imported = await importCharx(
@@ -224,6 +225,76 @@ describe('CHARX export/import', () => {
             'assets/icon/images/main.png',
             'assets/other/images/main.png',
         ]);
+    });
+
+    test('restores a RisuAI compatibility export on import and re-exports without duplicates', async () => {
+        const deskUri = 'embeded://assets/background/images/desk.png';
+        const happyUri = 'embeded://assets/emotion/images/happy.png';
+        const dataUri = `data:image/png;base64,${BLANK_PNG}`;
+        const card = sampleCard({
+            name: 'Risu return',
+            first_mes: `![Desk](${deskUri}) and ![Happy](${happyUri})`,
+            assets: [
+                {type: 'background', name: 'desk', ext: 'png', uri: dataUri},
+                {type: 'emotion', name: 'happy', ext: 'png', uri: dataUri},
+            ],
+        });
+
+        const exported = await exportCharx(card, {useWebWorkers: false, risuCompat: true});
+        expect(exported.card.data.first_mes).toBe('{{image::desk}} and {{emotion::happy}}');
+        expect(exported.entries).toHaveLength(2);
+
+        const imported = await importCharx(
+            await asFile(exported.blob, 'risu-return.charx'),
+            {useWebWorkers: false},
+        );
+
+        expect(imported.card.data.first_mes).toBe(card.data.first_mes);
+        expect(imported.card.data.assets).toHaveLength(2);
+        expect(imported.card.data.assets.some((asset) => asset.type === 'x-risu-asset')).toBe(false);
+        expect(imported.card.data.extensions.character_card_studio).toBeUndefined();
+        expect(imported.warnings).toEqual([]);
+
+        const again = await exportCharx(imported.card, {useWebWorkers: false, risuCompat: true});
+        expect(again.card.data.first_mes).toBe(exported.card.data.first_mes);
+        expect(again.entries).toHaveLength(2);
+    });
+
+    test('restores a SillyTavern compatibility export and drops the portrait mirror', async () => {
+        const happyUri = 'embeded://assets/emotion/images/happy.png';
+        const iconUri = 'embeded://assets/icon/images/main.png';
+        const dataUri = `data:image/png;base64,${BLANK_PNG}`;
+        const card = sampleCard({
+            name: 'Nora Bennett',
+            first_mes: `![Happy](${happyUri}) and ![Portrait](${iconUri})`,
+            assets: [
+                {type: 'emotion', name: 'happy', ext: 'png', uri: dataUri},
+                {type: 'icon', name: 'main', ext: 'png', uri: dataUri},
+            ],
+        });
+
+        const exported = await exportCharx(card, {useWebWorkers: false, sillyTavernCompat: true});
+        expect(exported.card.data.first_mes).toBe(
+            '![Happy](/characters/Nora%20Bennett/happy.png) and ![Portrait](/user/images/Nora%20Bennett/main.png)',
+        );
+        expect(exported.card.data.assets).toHaveLength(3);
+        expect(exported.entries).toHaveLength(3);
+
+        const imported = await importCharx(
+            await asFile(exported.blob, 'st-return.charx'),
+            {useWebWorkers: false},
+        );
+
+        expect(imported.card.data.first_mes).toBe(card.data.first_mes);
+        expect(imported.card.data.assets).toHaveLength(2);
+        expect(imported.card.data.assets.some((asset) => asset.type === 'other')).toBe(false);
+        expect(imported.card.data.extensions.character_card_studio).toBeUndefined();
+        expect(imported.warnings).toEqual([]);
+
+        const again = await exportCharx(imported.card, {useWebWorkers: false, sillyTavernCompat: true});
+        expect(again.card.data.first_mes).toBe(exported.card.data.first_mes);
+        expect(again.card.data.assets).toHaveLength(3);
+        expect(again.entries).toHaveLength(3);
     });
 
     test('rejects an archive without card.json', async () => {

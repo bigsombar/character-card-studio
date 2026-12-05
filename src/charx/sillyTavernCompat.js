@@ -2,6 +2,13 @@ import { extensionFromFilename, mediaKindForExtension, normalizeExtension } from
 import { createAssetUri, makeUniqueUri } from '../assets/paths';
 import { visitTextFields } from '../assets/remoteMedia';
 import { embededUriToPath } from './charxPaths';
+import {
+    attachProvenance,
+    createProvenance,
+    createReferenceRecorder,
+    recordAddedAsset,
+    recordRenamedAsset,
+} from './compatProvenance';
 
 /**
  * SillyTavern compatibility layer for CHARX exports.
@@ -29,7 +36,7 @@ import { embededUriToPath } from './charxPaths';
  */
 
 /** Extensions SillyTavern persists from a CHARX import. Mirrors `CHARX_IMAGE_EXTENSIONS`. */
-const ST_IMAGE_EXTENSIONS = new Set(['png', 'jpg', 'jpeg', 'webp', 'gif', 'apng', 'avif', 'bmp', 'jfif']);
+export const ST_IMAGE_EXTENSIONS = new Set(['png', 'jpg', 'jpeg', 'webp', 'gif', 'apng', 'avif', 'bmp', 'jfif']);
 const SPRITE_TYPES = new Set(['emotion', 'expression']);
 const BACKGROUND_TYPES = new Set(['background']);
 const ICON_TYPES = new Set(['icon', 'user_icon']);
@@ -83,7 +90,7 @@ export function sillyTavernFolderName(name) {
 }
 
 /** Storage category SillyTavern assigns to an asset type. */
-function storageCategory(type) {
+export function sillyTavernStorageCategory(type) {
     const normalized = String(type ?? '').toLowerCase();
     if (SPRITE_TYPES.has(normalized)) return 'sprite';
     if (BACKGROUND_TYPES.has(normalized)) return 'background';
@@ -95,7 +102,7 @@ function storageCategory(type) {
  * Strips a trailing image extension from an asset name, matching SillyTavern's
  * `stripTrailingImageExtension` so `happy.png` does not become `happy.png.png`.
  */
-function stripImageExtension(name, ext) {
+export function stripImageExtension(name, ext) {
     if (!name) return name;
     const lower = name.toLowerCase();
     if (ext && lower.endsWith(`.${ext}`)) return name.slice(0, -(ext.length + 1));
@@ -103,6 +110,17 @@ function stripImageExtension(name, ext) {
         if (lower.endsWith(`.${known}`)) return name.slice(0, -(known.length + 1));
     }
     return name;
+}
+
+/** Image extension SillyTavern uses for an asset, from `ext` or the URI filename. */
+export function sillyTavernImageExtension(asset) {
+    return normalizeExtension(asset?.ext) || extensionFromFilename(asset?.uri ?? '') || '';
+}
+
+/** True when SillyTavern persists the asset as an image from a CHARX archive. */
+export function isSillyTavernImportableImage(asset) {
+    const ext = sillyTavernImageExtension(asset);
+    return ST_IMAGE_EXTENSIONS.has(ext) && mediaKindForExtension(ext) === 'image';
 }
 
 /**
@@ -182,16 +200,11 @@ export function convertCardForSillyTavern(card, options = {}) {
     const usedUris = new Set(assets.map((item) => item?.uri).filter((uri) => typeof uri === 'string'));
     const mirrors = [];
     const copies = [];
+    const provenance = createProvenance('sillytavern');
     let renamed = 0;
 
-    const imageExtension = (asset) => (
-        normalizeExtension(asset?.ext) || extensionFromFilename(asset?.uri ?? '') || ''
-    );
-
-    const isImportableImage = (asset) => {
-        const ext = imageExtension(asset);
-        return ST_IMAGE_EXTENSIONS.has(ext) && mediaKindForExtension(ext) === 'image';
-    };
+    const imageExtension = sillyTavernImageExtension;
+    const isImportableImage = isSillyTavernImportableImage;
 
     // Reserves a file name in a SillyTavern folder, adding -2, -3, … on collisions the way
     // SillyTavern's own imports would otherwise overwrite each other.
@@ -218,7 +231,7 @@ export function convertCardForSillyTavern(card, options = {}) {
         if (!indexByUri.has(asset.uri)) indexByUri.set(asset.uri, asset);
         if (!isImportableImage(asset)) return;
 
-        const category = storageCategory(asset.type);
+        const category = sillyTavernStorageCategory(asset.type);
         const ext = imageExtension(asset);
         // Icons become the avatar, which has no stable URL. They are mirrored only when the
         // text references them (see mirrorIcon below).
@@ -231,8 +244,14 @@ export function convertCardForSillyTavern(card, options = {}) {
         );
         const reserved = reservePath(category, base, ext);
         if (reserved.candidate !== base) {
+            const previousName = typeof asset.name === 'string' ? asset.name : '';
             asset.name = reserved.candidate;
             renamed += 1;
+            recordRenamedAsset(provenance, {
+                uri: asset.uri,
+                from: previousName,
+                to: reserved.candidate,
+            });
         }
         targets.set(asset.uri, reserved.url);
     });
@@ -252,7 +271,9 @@ export function convertCardForSillyTavern(card, options = {}) {
         const reserved = reservePath('misc', base, ext);
         const uri = makeUniqueUri(createAssetUri({ type: 'other', name: reserved.candidate, ext }), usedUris);
         usedUris.add(uri);
-        mirrors.push({ type: 'other', name: reserved.candidate, ext, uri });
+        const mirror = { type: 'other', name: reserved.candidate, ext, uri };
+        mirrors.push(mirror);
+        recordAddedAsset(provenance, mirror);
         copies.push({ from: asset.uri, uri });
         targets.set(asset.uri, reserved.url);
         return reserved.url;
@@ -286,28 +307,30 @@ export function convertCardForSillyTavern(card, options = {}) {
         return mirrored;
     };
 
-    const convertText = (value) => {
+    const convertText = (value, path) => {
         if (typeof value !== 'string' || !value.includes('embeded://')) return value;
+
+        const recorder = createReferenceRecorder(value);
 
         let text = value.replace(MARKDOWN_MEDIA, (full, before, uri, after) => {
             const url = resolve(uri);
             if (!url) return full;
             converted += 1;
-            return `${before}${url}${after}`;
+            return recorder.placeholder(full, `${before}${url}${after}`);
         });
 
         text = text.replace(BBCODE_MEDIA, (full, before, uri, after) => {
             const url = resolve(uri);
             if (!url) return full;
             converted += 1;
-            return `${before}${url}${after}`;
+            return recorder.placeholder(full, `${before}${url}${after}`);
         });
 
         text = text.replace(HTML_IMG, (full, before, _quote, uri, after) => {
             const url = resolve(uri);
             if (!url) return full;
             converted += 1;
-            return `${before}${url}${after}`;
+            return recorder.placeholder(full, `${before}${url}${after}`);
         });
 
         // Resolving registers the warning; the markup itself stays untouched.
@@ -316,7 +339,7 @@ export function convertCardForSillyTavern(card, options = {}) {
             return full;
         });
 
-        return text;
+        return recorder.finalize(text, path, provenance);
     };
 
     visitTextFields(data, convertText);
@@ -337,6 +360,8 @@ export function convertCardForSillyTavern(card, options = {}) {
     if (mirrors.length > 0) {
         data.assets = [...assets, ...mirrors];
     }
+
+    attachProvenance(next, provenance);
 
     return { card: next, converted, renamed, mirrors: mirrors.length, copies, folder, warnings };
 }

@@ -54,6 +54,7 @@ A `.charx` is a ZIP with `card.json` at the root and assets under `assets/…`. 
 
 - `card.json` must be at the archive root; `./card.json` is accepted with a warning.
 - Every `embeded://` file is read, stored in IndexedDB and thumbnailed when possible.
+- A CHARX exported with **SillyTavern compatibility** or **RisuAI compatibility** is detected and converted back to standard `embeded://` references. New exports restore the original text exactly; older exports are restored from their markers, with a warning when a reference cannot be matched.
 - A missing or undecodable asset is a warning; the rest of the card still loads.
 - Files that `data.assets` does not reference are ignored. Run **Assets → Clean orphans** afterwards.
 

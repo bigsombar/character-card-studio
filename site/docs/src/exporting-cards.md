@@ -38,6 +38,8 @@ Missing blobs are omitted with a warning. Paths are sanitized, collisions get `-
 
 The two options are mutually exclusive because they rewrite the same references. The editor card and the standard export stay untouched.
 
+Compatibility exports also write a `character_card_studio.compat` block into `data.extensions`. It records the original references so importing the same CHARX back into the editor restores the card exactly. Standard exports never include it. Older compatibility exports without the block are still detected and restored on a best-effort basis.
+
 ## V3 JSON
 
 - **Inline embeded:// media as data URLs** (default) makes the JSON self-contained, at the cost of size.

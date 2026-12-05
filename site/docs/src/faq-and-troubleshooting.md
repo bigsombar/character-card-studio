@@ -149,6 +149,10 @@ RisuAI compatibility macros are only understood by RisuAI.
 
 **Fix:** keep the standard CHARX as the primary file; use the RisuAI variant only for RisuAI.
 
+### Can I import a CHARX exported with SillyTavern or RisuAI compatibility?
+
+Yes. The importer recognizes the compatibility markers and restores standard `embeded://` references, removes the compatibility aliases and portrait mirrors, and restores asset names. New exports carry exact provenance, so the original text comes back unchanged. Older exports are restored from their markers; unresolved references stay as-is and appear in the import warnings. See [Compatibility](/docs/compatibility).
+
 ### SillyTavern compatibility left my text unchanged and warned
 
 The character name is not a valid folder name, or the references point at audio/video/non-image files that SillyTavern's importer skips.

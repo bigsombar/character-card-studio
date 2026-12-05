@@ -4,6 +4,7 @@ import { extensionFromFilename, mediaKindForExtension, mimeForExtension, safeExt
 import { createThumbnail } from '../assets/thumbnails';
 import normalizeImportedCard from '../spec/normalizeImportedCard';
 import { putAsset } from '../storage/assetStore';
+import restoreCompatCard from './compatReverse';
 import {
     CHARX_CARD_PATH,
     MAX_CARD_JSON_BYTES,
@@ -87,8 +88,14 @@ export default async function importCharx(file, options = {}) {
         if (!normalized.ok) throw new Error(normalized.error);
         warnings.push(...(normalized.warnings ?? []));
 
+        // Compatibility exports rewrite media references for another frontend. Restore them before
+        // assets are persisted so aliases and portrait mirrors never reach IndexedDB.
+        const compat = restoreCompatCard(normalized.cardData);
+        const cardData = compat.card;
+        warnings.push(...compat.warnings);
+
         const entriesByPath = new Map(entries.map((entry) => [entry.filename, entry]));
-        const assets = normalized.cardData.data.assets ?? [];
+        const assets = cardData.data.assets ?? [];
         const nextAssets = [];
         let importedBytes = 0;
 
@@ -162,9 +169,9 @@ export default async function importCharx(file, options = {}) {
 
         return {
             card: {
-                ...normalized.cardData,
+                ...cardData,
                 data: {
-                    ...normalized.cardData.data,
+                    ...cardData.data,
                     assets: nextAssets.length > 0 ? nextAssets : undefined,
                 },
             },

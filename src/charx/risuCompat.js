@@ -2,6 +2,12 @@ import { extensionFromFilename, mediaKindForExtension, normalizeExtension } from
 import { safeSlug } from '../assets/paths';
 import { visitTextFields } from '../assets/remoteMedia';
 import { embededUriToPath } from './charxPaths';
+import {
+    attachProvenance,
+    createProvenance,
+    createReferenceRecorder,
+    recordAddedAsset,
+} from './compatProvenance';
 
 /**
  * RisuAI compatibility layer for CHARX exports.
@@ -33,7 +39,7 @@ function cloneCard(card) {
     return JSON.parse(JSON.stringify(card));
 }
 
-function assetStem(asset) {
+export function assetStem(asset) {
     const path = embededUriToPath(asset?.uri);
     const filename = path ? path.split('/').pop() : '';
     const basename = filename ? filename.replace(/\.[^.]+$/, '') : '';
@@ -91,6 +97,7 @@ export function convertCardForRisuAI(card, options = {}) {
     const mirrors = [];
     const missing = new Set();
     const unsupported = new Set();
+    const provenance = createProvenance('risu');
     let converted = 0;
 
     const takeName = (base, uri) => {
@@ -143,38 +150,40 @@ export function convertCardForRisuAI(card, options = {}) {
         return macroFor(kind, name);
     };
 
-    const convertText = (value) => {
+    const convertText = (value, path) => {
         if (typeof value !== 'string' || !value.includes('embeded://')) return value;
+
+        const recorder = createReferenceRecorder(value);
 
         let text = value.replace(MARKDOWN_MEDIA, (full, uri) => {
             const macro = resolve(uri, 'image');
             if (!macro) return full;
             converted += 1;
-            return macro;
+            return recorder.placeholder(full, macro);
         });
 
         text = text.replace(BBCODE_MEDIA, (full, uri) => {
             const macro = resolve(uri, 'image');
             if (!macro) return full;
             converted += 1;
-            return macro;
+            return recorder.placeholder(full, macro);
         });
 
         text = text.replace(HTML_IMG, (full, _quote, uri) => {
             const macro = resolve(uri, 'image');
             if (!macro) return full;
             converted += 1;
-            return macro;
+            return recorder.placeholder(full, macro);
         });
 
         text = text.replace(HTML_MEDIA, (full, tag, _quote, uri) => {
             const macro = resolve(uri, tag.toLowerCase());
             if (!macro) return full;
             converted += 1;
-            return macro;
+            return recorder.placeholder(full, macro);
         });
 
-        return text;
+        return recorder.finalize(text, path, provenance);
     };
 
     visitTextFields(data, convertText);
@@ -182,6 +191,11 @@ export function convertCardForRisuAI(card, options = {}) {
     if (mirrors.length > 0) {
         data.assets = [...assets, ...mirrors];
     }
+
+    for (const mirror of mirrors) {
+        recordAddedAsset(provenance, mirror);
+    }
+    attachProvenance(next, provenance);
 
     for (const uri of missing) {
         warnings.push({

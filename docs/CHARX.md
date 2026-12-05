@@ -128,6 +128,22 @@ the extracted files.
 The dialog keeps RisuAI and SillyTavern compatibility mutually exclusive because both rewrite the
 same inline media. The regular export is unchanged.
 
+## Re-importing a compatibility export
+
+A compatibility export is still a normal CHARX, so it can be imported back into the editor. New
+exports write a `character_card_studio.compat` block into `data.extensions` that records every
+original reference next to its rewritten form, the aliases or portrait mirrors that were appended,
+and any asset names changed to avoid collisions. The importer uses that block to restore the card
+exactly: text becomes canonical `![alt](embeded://…)` again, compatibility aliases and mirrors are
+removed, renamed assets get their old names back, and the provenance block itself is dropped.
+SillyTavern, RisuAI and other CCv3 apps preserve unknown extensions but ignore the block.
+
+Older compatibility exports have no provenance block. They are still detected by their markers:
+SillyTavern paths and RisuAI macros are mapped back to the assets they point at. SillyTavern paths
+restore exactly; RisuAI macros restore the media reference, but the original alt text and
+markdown/BBCode/HTML wrapper cannot be recovered from the macro alone. Unresolved references are
+left untouched and reported as import warnings.
+
 ## Import
 
 - The archive is opened with `@zip.js/zip.js` using a Web Worker when available.
