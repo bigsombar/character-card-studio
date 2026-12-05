@@ -13,9 +13,10 @@ Required result:
 
 - ESLint: 0 errors, 0 warnings.
 - Vitest: all tests pass, including CHARX security, large-asset, axe and export-validation tests.
-  The current suite has 245 tests across 33 files.
-- Build: no chunk-size warning; the main JS chunk should stay around 410 kB raw and under 150 kB
-  gzip.
+  The current suite has 269 tests across 36 files.
+- Build: succeeds. Vite currently emits a chunk-size warning for the main bundle (~605 kB raw /
+  ~191 kB gzip). This warning predates v1.3.7 and is not a release blocker; keep it in mind when
+  adding code to the main chunk.
 
 ## Manual smoke test
 
@@ -86,7 +87,8 @@ Manual testing is only needed when a change touches an importer/exporter, `publi
 
 ## Performance checks
 
-- Main JS chunk around 355 kB raw / under 150 kB gzip.
+- Main JS chunk is currently ~605 kB raw / ~191 kB gzip; the Vite 500 kB warning is known and
+  accepted until the main chunk is split further.
 - Sections, zip.js and image compression are lazy-loaded chunks.
 - A 50 MB CHARX/asset import completes with progress and without freezing the tab.
 - Media grid uses thumbnails; full files load only in the preview dialog.

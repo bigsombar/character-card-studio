@@ -6,6 +6,27 @@ All notable changes to Character Card Studio are documented here. The format fol
 
 ## [Unreleased]
 
+## [1.3.7] - 2026-12-05
+
+### Added
+
+- Re-importing a CHARX exported with **SillyTavern compatibility** or **RisuAI compatibility** now
+  restores a standard CCv3 card: canonical `embeded://` references, original asset names and no
+  compatibility aliases or portrait mirrors. New compatibility exports store the exact original
+  references in `data.extensions.character_card_studio.compat`, so media-rich cards round-trip
+  without losing alt text, markdown/BBCode/HTML wrappers or titles. Older compatibility exports are
+  detected and restored on a best-effort basis, with warnings for unresolved references.
+
+### Changed
+
+- The compatibility, import, export, limitations and troubleshooting documentation pages now explain
+  compatibility re-import and the provenance block.
+
+### Security
+
+- Documentation HTML is sanitized with an explicit tag and attribute allowlist instead of regular
+  expressions, closing an incomplete multi-character sanitization issue reported by CodeQL.
+
 ## [1.3.6] - 2026-12-05
 
 ### Fixed
