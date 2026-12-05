@@ -6,6 +6,14 @@ All notable changes to Character Card Studio are documented here. The format fol
 
 ## [Unreleased]
 
+### Fixed
+
+- The documentation header uses the app icon instead of a "V3" placeholder box.
+- Scrollbars in docs tables, code blocks and the mobile navigation follow the dark theme on Windows
+  and Chromium.
+- The docs brand link keeps an accessible name at mobile widths, restoring a 1.0 agentic-browsing
+  score.
+
 ## [1.3.5] - 2026-12-05
 
 ### Added

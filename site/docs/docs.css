@@ -1,6 +1,7 @@
 /* Character Card Studio documentation — static, no JavaScript. */
 
 :root {
+    color-scheme: dark;
     --bg: #1c1c1c;
     --panel: #272727;
     --panel-2: #2f2f2f;
@@ -19,6 +20,17 @@
 *::before,
 *::after {
     box-sizing: border-box;
+}
+
+/* Firefox: standard scrollbar colors. Chromium/Safari use the webkit rules below,
+   because scrollbar-color makes Chromium draw the OS scrollbar with arrow buttons. */
+@supports (-moz-appearance: none) {
+    *,
+    *::before,
+    *::after {
+        scrollbar-color: #565656 var(--panel);
+        scrollbar-width: thin;
+    }
 }
 
 html {
@@ -98,15 +110,9 @@ summary:focus-visible {
 }
 
 .brand__mark {
-    background: var(--accent);
     border-radius: 6px;
-    color: #1c1c1c;
-    display: grid;
-    font-family: var(--mono);
-    font-size: 0.72rem;
-    font-weight: 700;
+    display: block;
     height: 28px;
-    place-items: center;
     width: 28px;
 }
 
@@ -398,6 +404,48 @@ summary:focus-visible {
     border: 0;
     padding: 0;
     word-break: normal;
+}
+
+/* Scrollbars inside the content area (tables, code blocks, mobile nav). */
+
+.prose table::-webkit-scrollbar,
+.prose pre::-webkit-scrollbar,
+.nav-body::-webkit-scrollbar {
+    height: 10px;
+    width: 10px;
+}
+
+.prose table::-webkit-scrollbar-track,
+.prose pre::-webkit-scrollbar-track,
+.nav-body::-webkit-scrollbar-track {
+    background: var(--panel);
+    border-radius: 999px;
+}
+
+.prose table::-webkit-scrollbar-thumb,
+.prose pre::-webkit-scrollbar-thumb,
+.nav-body::-webkit-scrollbar-thumb {
+    background: #565656;
+    border: 2px solid var(--panel);
+    border-radius: 999px;
+}
+
+.prose table::-webkit-scrollbar-thumb:hover,
+.prose pre::-webkit-scrollbar-thumb:hover,
+.nav-body::-webkit-scrollbar-thumb:hover {
+    background: #6b6b6b;
+}
+
+.prose table::-webkit-scrollbar-button,
+.prose pre::-webkit-scrollbar-button,
+.nav-body::-webkit-scrollbar-button {
+    display: none;
+}
+
+.prose table::-webkit-scrollbar-corner,
+.prose pre::-webkit-scrollbar-corner,
+.nav-body::-webkit-scrollbar-corner {
+    background: var(--panel);
 }
 
 /* Callouts (GitHub admonitions converted by the sync script) */
