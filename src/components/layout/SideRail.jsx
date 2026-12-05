@@ -94,11 +94,11 @@ export default function SideRail({ activeSection, onSectionChange }) {
             })}
 
             <Box sx={{ flex: 1 }} />
-            <Tooltip arrow placement="right" title="Wiki — user guide and reference">
+            <Tooltip arrow placement="right" title="Docs — user guide and reference">
                 <ButtonBase
-                    aria-label="Wiki — user guide and reference"
+                    aria-label="Docs — user guide and reference"
                     component="a"
-                    href="https://github.com/bigsombar/character-card-studio/wiki"
+                    href="https://character-card-studio.cc/docs/"
                     rel="noopener noreferrer"
                     sx={{
                         alignItems: 'center',
@@ -133,7 +133,7 @@ export default function SideRail({ activeSection, onSectionChange }) {
                             textTransform: 'uppercase',
                         }}
                     >
-                        Wiki
+                        Docs
                     </Typography>
                 </ButtonBase>
             </Tooltip>

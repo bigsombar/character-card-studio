@@ -4,6 +4,12 @@ dist/
 build/
 coverage/
 
+# Generated documentation site, sitemap and agent files
+public/docs/
+public/llms.txt
+public/sitemap.xml
+public/.well-known/
+
 # Local test cards and media; curated examples stay tracked
 test-cards/
 *.charx

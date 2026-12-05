@@ -18,6 +18,12 @@
       content="Character Card V3, CCv3, SillyTavern, character card editor, lorebook editor, CHARX, PNG, JSON, AI character cards"
     />
     <link rel="canonical" href="https://character-card-studio.cc/" />
+    <link rel="describedby" href="https://character-card-studio.cc/llms.txt" />
+    <link
+      rel="ard"
+      type="application/ard+json"
+      href="https://character-card-studio.cc/.well-known/ard.json"
+    />
 
     <meta property="og:title" content="Character Card Studio" />
     <meta
@@ -103,18 +109,52 @@
     <script type="application/ld+json">
       {
         "@context": "https://schema.org",
-        "@type": "WebApplication",
-        "name": "Character Card Studio",
-        "url": "https://character-card-studio.cc/",
-        "description": "Online editor for Character Card V3 (CCv3) cards and lorebooks with PNG, JSON and CHARX import and export.",
-        "applicationCategory": "DesignApplication",
-        "operatingSystem": "Any web browser",
-        "offers": {
-          "@type": "Offer",
-          "price": "0",
-          "priceCurrency": "USD"
-        },
-        "license": "https://www.gnu.org/licenses/agpl-3.0.html"
+        "@graph": [
+          {
+            "@type": "Organization",
+            "@id": "https://character-card-studio.cc/#organization",
+            "name": "Character Card Studio",
+            "url": "https://character-card-studio.cc/",
+            "logo": "https://character-card-studio.cc/logo512.png",
+            "sameAs": ["https://github.com/bigsombar/character-card-studio"]
+          },
+          {
+            "@type": "WebSite",
+            "@id": "https://character-card-studio.cc/#website",
+            "name": "Character Card Studio",
+            "url": "https://character-card-studio.cc/"
+          },
+          {
+            "@type": "WebApplication",
+            "@id": "https://character-card-studio.cc/#app",
+            "name": "Character Card Studio",
+            "url": "https://character-card-studio.cc/",
+            "description": "Free, local-first browser editor for Character Card V3 (CCv3) cards and lorebooks with PNG, JSON and CHARX import and export.",
+            "applicationCategory": "DesignApplication",
+            "applicationSubCategory": "Character card editor",
+            "operatingSystem": "Any modern web browser",
+            "browserRequirements": "Requires JavaScript and IndexedDB",
+            "isAccessibleForFree": true,
+            "softwareVersion": "__APP_VERSION__",
+            "license": "https://www.gnu.org/licenses/agpl-3.0.html",
+            "featureList": [
+              "Edit every Character Card V3 field, including alternate and group greetings",
+              "Edit lorebooks with keys, regex triggers, priorities and insertion order",
+              "Import PNG, JSON and CHARX cards, including V2 cards upcast to V3",
+              "Export CHARX, V3 JSON and V3 PNG with validation before export",
+              "Embed images, audio and video without a server upload",
+              "Runs entirely in the browser and stores data in IndexedDB",
+              "SillyTavern and RisuAI compatibility modes"
+            ],
+            "offers": {
+              "@type": "Offer",
+              "price": "0",
+              "priceCurrency": "USD"
+            },
+            "publisher": { "@id": "https://character-card-studio.cc/#organization" },
+            "sameAs": ["https://github.com/bigsombar/character-card-studio"]
+          }
+        ]
       }
     </script>
   </head>
@@ -160,6 +200,7 @@
           <p>
             <a href="./">Open Character Card Studio</a>
             (JavaScript required) ·
+            <a href="./docs/">Documentation</a> ·
             <a href="https://github.com/bigsombar/character-card-studio">Source code on GitHub</a> ·
             <a href="https://github.com/bigsombar/character-card-studio/blob/main/docs/CHARX.md">CHARX guide</a>
           </p>

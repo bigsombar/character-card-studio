@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#272727" />
+    <title>{{TITLE}}</title>
+    <meta name="description" content="{{DESCRIPTION}}" />
+    <meta name="robots" content="{{ROBOTS}}" />
+    <link rel="canonical" href="{{CANONICAL}}" />
+    <link rel="icon" href="{{BASE}}favicon.svg" type="image/svg+xml" />
+    <link rel="alternate" type="text/markdown" href="{{MD_PATH}}" />
+    <link rel="describedby" href="{{BASE}}llms.txt" />
+    <link rel="stylesheet" href="{{BASE}}docs/docs.css" />
+
+    <meta property="og:type" content="article" />
+    <meta property="og:site_name" content="Character Card Studio" />
+    <meta property="og:title" content="{{TITLE}}" />
+    <meta property="og:description" content="{{DESCRIPTION}}" />
+    <meta property="og:url" content="{{CANONICAL}}" />
+    <meta property="og:image" content="https://character-card-studio.cc/logo512.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="{{TITLE}}" />
+    <meta name="twitter:description" content="{{DESCRIPTION}}" />
+    <meta name="twitter:image" content="https://character-card-studio.cc/logo512.png" />
+
+    <script type="application/ld+json">{{JSON_LD}}</script>
+  </head>
+  <body>
+    <a class="skip-link" href="#content">Skip to content</a>
+
+    <header class="topbar">
+      <a class="brand" href="{{BASE}}">
+        <span class="brand__mark" aria-hidden="true">V3</span>
+        <span class="brand__label">Character Card Studio</span>
+      </a>
+      <nav class="topbar__links" aria-label="Project">
+        <a class="topbar__link" href="https://github.com/bigsombar/character-card-studio">GitHub</a>
+        <a class="topbar__link" href="https://github.com/bigsombar/character-card-studio/releases">Releases</a>
+        <a class="cta" href="{{BASE}}">Open the editor</a>
+      </nav>
+    </header>
+
+    <div class="shell">
+      <nav class="sidebar sidebar--desktop" aria-label="Documentation">{{NAV}}</nav>
+      <details class="sidebar sidebar--mobile nav-disclosure">
+        <summary>Documentation</summary>
+        <div class="nav-body">{{NAV}}</div>
+      </details>
+
+      <main class="content" id="content">
+        <nav class="breadcrumbs" aria-label="Breadcrumb">{{BREADCRUMBS}}</nav>
+        <article class="prose">{{CONTENT}}</article>
+        <nav class="page-nav" aria-label="Previous and next page">{{PAGE_NAV}}</nav>
+      </main>
+    </div>
+
+    <footer class="footer">
+      <div class="footer__inner">
+        <p>Character Card Studio documentation · free and open source under AGPL-3.0.</p>
+        <div class="footer__links">
+          <a href="{{BASE}}">App</a>
+          <a href="{{BASE}}llms.txt">llms.txt</a>
+          <a href="https://github.com/bigsombar/character-card-studio">Source</a>
+          <a href="https://github.com/bigsombar/character-card-studio/releases">Releases</a>
+          <a href="https://github.com/bigsombar/character-card-studio/issues">Report an issue</a>
+        </div>
+      </div>
+    </footer>
+  </body>
+</html>

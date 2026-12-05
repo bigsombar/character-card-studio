@@ -203,15 +203,15 @@ function SectionSheet({ activeSection, pins, metaFor, onClose, onSelect, onToggl
                     <section className="m-group">
                         <div className="m-label">Help</div>
                         <a
-                            className="m-srow m-wiki-row"
-                            href="https://github.com/bigsombar/character-card-studio/wiki"
+                            className="m-srow m-docs-row"
+                            href="https://character-card-studio.cc/docs/"
                             onClick={onClose}
                             rel="noopener noreferrer"
                             target="_blank"
                         >
                             <span className="m-lead"><AutoStoriesOutlined className="m-icon sm" aria-hidden="true" /></span>
                             <span className="m-srowtext">
-                                <span className="m-srow-head"><span className="t">Wiki</span></span>
+                                <span className="m-srow-head"><span className="t">Docs</span></span>
                                 <span className="s">Guides, field reference and troubleshooting</span>
                             </span>
                             <OpenInNewOutlined className="m-icon sm" aria-hidden="true" />

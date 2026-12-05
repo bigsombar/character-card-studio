@@ -110,8 +110,33 @@ Re-run the import/export measurements after changing the archive, PNG or asset p
 
 - `README.md` links to `docs/CHARX.md`, `docs/ASSETS.md`, `docs/DESIGN.md`, `docs/RELEASE.md` and
   the CCv3 specification.
+- The public documentation at `https://character-card-studio.cc/docs/` is generated from
+  `site/docs/src`; `site/docs/manifest.js` is the page list.
+- `site/docs/src` is a snapshot of the GitHub wiki: `npm run docs:pull` refreshes it, and
+  `.github/workflows/sync-docs.yml` reruns the sync daily. Production picks changes up on the next
+  release.
 - Known limitations are listed honestly.
 - Example cards are SFW and contain no copyrighted characters.
+
+### Agent-facing files
+
+`llms.txt`, `/.well-known/ard.json`, `/.well-known/character-card-studio.json`, `sitemap.xml` and
+`/docs/**` are generated at build time (`npm run docs:build && npm run agent:build`, wired into
+`predev`/`prebuild`) and are gitignored. They must never fall through to the SPA fallback.
+
+After a release, verify:
+
+```bash
+curl -sI https://character-card-studio.cc/llms.txt                 # text/plain; charset=utf-8
+curl -s  https://character-card-studio.cc/.well-known/ard.json | jq .
+curl -sI https://character-card-studio.cc/.well-known/ard.json     # application/json
+curl -sI https://character-card-studio.cc/docs/quickstart          # text/html, 200
+```
+
+- `scripts/docs.test.js` checks the `llms.txt` shape, the ARD entry schema, the descriptor version
+  and the sitemap.
+- The ARD manifest can be validated with the upstream conformance suite:
+  `python conformance/bin/conformance-test manifest public/.well-known/ard.json`.
 
 ## CI and deployment
 
@@ -138,7 +163,8 @@ Re-run the import/export measurements after changing the archive, PNG or asset p
   OG, Twitter and JSON-LD URLs at the Workers host.
 - The Pages build keeps `noindex, nofollow`; the Workers build flips it to
   `index, follow, max-image-preview:large`.
-- `public/robots.txt` and `public/sitemap.xml` point at the Workers host.
+- `public/robots.txt` points at the generated `sitemap.xml`; both target the Workers host.
+- `index.html` links `llms.txt` (`rel="describedby"`) and the ARD manifest (`rel="ard"`).
 - The Pages footer shows a DEV-build notice linking to the release build.
 - `CLOUDFLARE_API_TOKEN` is an **environment** secret on `cloudflare-production`
   (worker-scoped: `Individual Workers Editor` on `character-card-studio` plus `Workers Routes

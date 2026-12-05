@@ -6,11 +6,30 @@ All notable changes to Character Card Studio are documented here. The format fol
 
 ## [Unreleased]
 
+### Added
+
+- Public documentation at `/docs/`: 22 user guides plus an overview, generated from the GitHub wiki
+  snapshot in `site/docs`. Every page has a Markdown twin, canonical URL, breadcrumbs, article
+  structured data and a no-JavaScript layout. A scheduled workflow syncs wiki edits and validates
+  the generated site before committing.
+- `llms.txt` generated from a hand-written introduction plus the documentation manifest, with
+  absolute links to every Markdown page.
+- `/.well-known/ard.json` (Agentic Resource Discovery v0.91) and
+  `/.well-known/character-card-studio.json`, a machine-readable app passport. The manifest points at
+  a real JSON resource instead of the SPA HTML.
+- `WebApplication` JSON-LD now carries `featureList`, `softwareVersion`, `publisher` and
+  `isAccessibleForFree`; `Organization` and `WebSite` nodes were added.
+- `sitemap.xml` is generated from the documentation manifest instead of being maintained by hand.
+
 ### Changed
 
 - The top-bar badge is now a build identity: the Pages playground shows **DEV**, while the
   Cloudflare production build shows the release version (for example **v1.3.4**). The CCv3 spec
   version remains visible in Advanced.
+- `index.html` advertises `llms.txt` with `rel="describedby"` and the ARD manifest with `rel="ard"`.
+- The no-JavaScript landing page links to the documentation.
+- The in-app Help entry now opens `https://character-card-studio.cc/docs/` instead of the GitHub
+  wiki, in both the desktop rail and the mobile sheet.
 
 ## [1.3.4] - 2026-12-04
 

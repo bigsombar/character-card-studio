@@ -1,5 +1,5 @@
-import { copyFileSync, existsSync, readFileSync, writeFileSync } from 'node:fs';
-import { resolve } from 'node:path';
+import { copyFileSync, existsSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { extname, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { defineConfig } from 'vite';
@@ -78,6 +78,67 @@ function cloudflareSeo() {
   };
 }
 
+// The JSON-LD block carries the build version so softwareVersion cannot drift from package.json.
+function appVersionNode() {
+  return {
+    name: 'app-version-node',
+    apply: 'build',
+    transformIndexHtml(html) {
+      return html.replaceAll('__APP_VERSION__', appVersion);
+    },
+  };
+}
+
+// Workers serves /docs/quickstart from docs/quickstart.html (HTML handling) and real files
+// for /docs/*.md. Vite's dev server would send those paths to the SPA fallback, so mirror the
+// production routing locally.
+const DOCS_TYPES = {
+  '.html': 'text/html; charset=utf-8',
+  '.md': 'text/markdown; charset=utf-8',
+  '.css': 'text/css; charset=utf-8',
+  '.json': 'application/json; charset=utf-8',
+  '.svg': 'image/svg+xml',
+  '.png': 'image/png',
+  '.jpg': 'image/jpeg',
+  '.jpeg': 'image/jpeg',
+  '.webp': 'image/webp',
+  '.gif': 'image/gif',
+};
+
+function docsDevServer() {
+  return {
+    name: 'docs-dev-server',
+    apply: 'serve',
+    configureServer(server) {
+      server.middlewares.use((req, res, next) => {
+        const pathname = decodeURIComponent(new URL(req.url ?? '/', 'http://localhost').pathname);
+        if (!pathname.startsWith('/docs/')) return next();
+
+        const docsRoot = resolve(rootDir, 'public', 'docs');
+        const relative = pathname.slice('/docs/'.length);
+        const candidates = relative.endsWith('/') || relative === ''
+          ? [resolve(docsRoot, relative, 'index.html')]
+          : [
+              resolve(docsRoot, relative),
+              resolve(docsRoot, `${relative}.html`),
+              resolve(docsRoot, relative, 'index.html'),
+            ];
+
+        const file = candidates.find(
+          (candidate) =>
+            candidate.startsWith(`${docsRoot}${sep}`) &&
+            existsSync(candidate) &&
+            statSync(candidate).isFile(),
+        );
+        if (!file) return next();
+
+        res.setHeader('Content-Type', DOCS_TYPES[extname(file)] ?? 'application/octet-stream');
+        res.end(readFileSync(file));
+      });
+    },
+  };
+}
+
 // The Pages deployment is the public DEV playground. It gets its own install identity
 // (grey/yellow icon and a "Card DEV" label) so the installed app can be told apart from
 // the production PWA. The manifest keeps its URL because Chrome tracks that URL for
@@ -124,7 +185,7 @@ export default defineConfig(({ command }) => {
       'import.meta.env.VITE_APP_TARGET': JSON.stringify(isCloudflareBuild ? 'cloudflare' : 'pages'),
       'import.meta.env.VITE_APP_VERSION': JSON.stringify(appVersion),
     },
-    plugins: [react(), copySiteConfig(), cloudflareSeo(), devBranding(base), securityMeta()],
+    plugins: [react(), copySiteConfig(), cloudflareSeo(), appVersionNode(), devBranding(base), securityMeta(), docsDevServer()],
     build: {
       outDir: 'dist',
       sourcemap: false,

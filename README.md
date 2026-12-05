@@ -41,6 +41,7 @@
 
 <p align="center">
   <a href="https://github.com/bigsombar/character-card-studio">GitHub</a> ·
+  <a href="https://character-card-studio.cc/docs/">Documentation</a> ·
   <a href="https://github.com/bigsombar/character-card-studio/wiki">Wiki</a> ·
   <a href="https://github.com/bigsombar/character-card-studio/releases">Releases</a> ·
   <a href="CHANGELOG.md">Changelog</a> ·

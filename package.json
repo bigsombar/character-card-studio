@@ -33,6 +33,11 @@
   "scripts": {
     "dev": "vite",
     "start": "vite",
+    "docs:pull": "node scripts/sync-docs.js",
+    "docs:build": "node scripts/build-docs.js",
+    "agent:build": "node scripts/build-agent-files.js",
+    "predev": "npm run docs:build && npm run agent:build",
+    "prebuild": "npm run docs:build && npm run agent:build",
     "build": "vite build",
     "preview": "vite preview --base /character-card-studio/",
     "test": "vitest",
@@ -54,6 +59,7 @@
     "gh-pages": "^6.3.0",
     "globals": "^17.15.0",
     "jsdom": "^31.0.1",
+    "marked": "^18.4.0",
     "vite": "^8.4.1",
     "vitest": "^5.1.2"
   }
