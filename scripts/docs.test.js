@@ -6,7 +6,7 @@ import { beforeAll, describe, expect, test } from 'vitest';
 
 import { ardManifest, appDescriptor } from '../site/agent-files.js';
 import { SITE_URL, docs } from '../site/docs/manifest.js';
-import { buildDocs } from './build-docs.js';
+import { buildDocs, sanitizeDocumentHtml } from './build-docs.js';
 import { buildAgentFiles } from './build-agent-files.js';
 
 const URN = /^urn:air:[a-zA-Z0-9.-]+:(?:[a-zA-Z0-9._~!$&'()*+,;=@/-]|%[0-9a-fA-F]{2})+(:(?:[a-zA-Z0-9._~!$&'()*+,;=@/-]|%[0-9a-fA-F]{2})+)?$/;
@@ -82,6 +82,39 @@ describe('documentation build', () => {
         const html = readFileSync(join(root, 'docs', 'quickstart.html'), 'utf8');
         expect(html).toContain('<meta name="robots" content="noindex, nofollow" />');
         expect(html).toContain('href="/character-card-studio/docs/quickstart"');
+    });
+});
+
+describe('documentation sanitizer', () => {
+    test('removes scripts, event handlers and javascript: URLs', () => {
+        const dirty = [
+            '<p>ok</p>',
+            '<script>alert(1)</script>',
+            '<img src="/docs/media/x.png" onerror="alert(1)" width="860" alt="x">',
+            '<a href="javascript:alert(1)">bad</a>',
+            '<iframe src="https://evil.example"></iframe>',
+            '<div onclick="alert(1)">text</div>',
+        ].join('');
+        const clean = sanitizeDocumentHtml(dirty);
+        expect(clean).toContain('<p>ok</p>');
+        expect(clean).not.toContain('<script');
+        expect(clean).not.toContain('onerror');
+        expect(clean).not.toContain('onclick');
+        expect(clean).not.toContain('javascript:');
+        expect(clean).not.toContain('<iframe');
+        expect(clean).toContain('src="/docs/media/x.png"');
+        expect(clean).toContain('width="860"');
+    });
+
+    test('keeps the markup the documentation actually uses', () => {
+        const markup =
+            '<a href="/docs/quickstart"><img src="/docs/media/x.png" width="860" alt="x"></a>' +
+            '<sub>caption</sub><table><tr><td colspan="2">x</td></tr></table>';
+        const clean = sanitizeDocumentHtml(markup);
+        expect(clean).toContain('href="/docs/quickstart"');
+        expect(clean).toContain('<sub>caption</sub>');
+        expect(clean).toContain('<table>');
+        expect(clean).toContain('colspan="2"');
     });
 });
 

@@ -22,6 +22,7 @@ import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
 import { marked } from 'marked';
+import sanitizeHtml from 'sanitize-html';
 
 import { SITE_URL, docs, pagePath, pageUrl, sections } from '../site/docs/manifest.js';
 
@@ -30,10 +31,31 @@ const OUT_DIR = resolve('public/docs');
 const PUBLIC_DIR = resolve('public');
 
 const CALLOUTS = /<blockquote>\s*<p><strong>(Note|Tip|Important|Warning|Caution)<\/strong><\/p>/g;
-const DANGEROUS_BLOCKS = /<(script|style|iframe|object|embed|form|base|link|meta)\b[^>]*>[\s\S]*?<\/\1>/gi;
-const DANGEROUS_TAGS = /<(script|style|iframe|object|embed|form|base|link|meta)\b[^>]*\/?>/gi;
-const EVENT_HANDLERS = /\son[a-z]+\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)/gi;
-const JAVASCRIPT_URLS = /\s(href|src)\s*=\s*("|')\s*javascript:[^"']*\2/gi;
+
+// Documentation content is maintainer-authored, but the wiki is a separate trust boundary:
+// anything that reaches the published page must pass an allowlist, not a regex "cleaner".
+const SANITIZE_OPTIONS = {
+    allowedTags: [
+        'h1', 'h2', 'h3', 'h4', 'h5', 'h6',
+        'p', 'br', 'hr', 'blockquote', 'pre', 'code',
+        'ul', 'ol', 'li', 'dl', 'dt', 'dd',
+        'table', 'thead', 'tbody', 'tfoot', 'tr', 'th', 'td', 'caption',
+        'strong', 'em', 'b', 'i', 'u', 's', 'del', 'ins', 'sup', 'sub', 'small', 'mark',
+        'a', 'img', 'div', 'span', 'details', 'summary', 'figure', 'figcaption',
+    ],
+    allowedAttributes: {
+        a: ['href', 'title', 'target', 'rel'],
+        img: ['src', 'alt', 'title', 'width', 'height'],
+        ol: ['start'],
+        th: ['scope', 'colspan', 'rowspan'],
+        td: ['colspan', 'rowspan'],
+        '*': ['class', 'id'],
+    },
+    allowedSchemes: ['http', 'https', 'mailto'],
+    allowedSchemesByTag: { img: ['http', 'https'] },
+    allowProtocolRelative: false,
+    disallowedTagsMode: 'discard',
+};
 
 export function currentBase(env = process.env) {
     if (env.DOCS_BASE) return env.DOCS_BASE;
@@ -67,12 +89,8 @@ function canonicalUrl(doc) {
     return doc.slug ? `${SITE_URL}/docs/${doc.slug}` : `${SITE_URL}/docs/`;
 }
 
-function sanitize(html) {
-    return html
-        .replace(DANGEROUS_BLOCKS, '')
-        .replace(DANGEROUS_TAGS, '')
-        .replace(EVENT_HANDLERS, '')
-        .replace(JAVASCRIPT_URLS, ' $1="#"');
+export function sanitizeDocumentHtml(html) {
+    return sanitizeHtml(html, SANITIZE_OPTIONS);
 }
 
 function decorateCallouts(html) {
@@ -371,7 +389,7 @@ export function buildDocs({
     docs.forEach((doc, index) => {
         const markdown = readSource(doc);
         let html = marked.parse(markdown);
-        html = sanitize(html);
+        html = sanitizeDocumentHtml(html);
         html = decorateCallouts(html);
         collected.push(...collectLinks(html));
         html = localize(html, base);
