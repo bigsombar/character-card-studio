@@ -6,6 +6,8 @@ All notable changes to Character Card Studio are documented here. The format fol
 
 ## [Unreleased]
 
+## [1.3.6] - 2026-12-05
+
 ### Fixed
 
 - The documentation header uses the app icon instead of a "V3" placeholder box.
@@ -262,7 +264,8 @@ First stable release and baseline for future changes.
 - V2 export is intentionally not supported.
 - Browser storage is per-browser and is removed when site data is cleared.
 
-[Unreleased]: https://github.com/bigsombar/character-card-studio/compare/v1.3.5...HEAD
+[Unreleased]: https://github.com/bigsombar/character-card-studio/compare/v1.3.6...HEAD
+[1.3.6]: https://github.com/bigsombar/character-card-studio/releases/tag/v1.3.6
 [1.3.5]: https://github.com/bigsombar/character-card-studio/releases/tag/v1.3.5
 [1.3.4]: https://github.com/bigsombar/character-card-studio/releases/tag/v1.3.4
 [1.3.3]: https://github.com/bigsombar/character-card-studio/releases/tag/v1.3.3
