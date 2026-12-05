@@ -110,19 +110,14 @@ Re-run the import/export measurements after changing the archive, PNG or asset p
 
 - `README.md` links to `docs/CHARX.md`, `docs/ASSETS.md`, `docs/DESIGN.md`, `docs/RELEASE.md` and
   the CCv3 specification.
-- The public documentation at `https://character-card-studio.cc/docs/` is generated from
-  `site/docs/src`; `site/docs/manifest.js` is the page list.
-- `site/docs/src` is a snapshot of the GitHub wiki: `npm run docs:pull` refreshes it, and
-  `.github/workflows/sync-docs.yml` reruns the sync daily. Production picks changes up on the next
-  release.
 - Known limitations are listed honestly.
 - Example cards are SFW and contain no copyrighted characters.
 
 ### Agent-facing files
 
-`llms.txt`, `llms-full.txt`, `/.well-known/ard.json`, `/.well-known/character-card-studio.json`,
-`sitemap.xml` and `/docs/**` are generated at build time (`npm run docs:build && npm run agent:build`,
-wired into `predev`/`prebuild`) and are gitignored. They must never fall through to the SPA fallback.
+`llms.txt`, `llms-full.txt`, `sitemap.xml`, `/.well-known/*.json` and `/docs/**` are generated at
+build time and gitignored. They must never fall through to the SPA fallback. The project context
+(`AGENTS.md`) explains how the wiki snapshot, the generator and the daily sync work.
 
 After a release, verify:
 
