@@ -244,6 +244,12 @@ function buildLlms() {
     }
 
     blocks.push(
+        '## Full documentation\n\n' +
+            `- [Full documentation](${SITE_URL}/llms-full.txt): Every guide concatenated into one ` +
+            'Markdown file, for agents that prefer a single request.',
+    );
+
+    blocks.push(
         [
             '## Project',
             '',
@@ -256,6 +262,46 @@ function buildLlms() {
     );
 
     return `${blocks.join('\n\n')}\n`;
+}
+
+/** Demote headings by one level outside fenced code blocks. */
+function demoteHeadings(markdown) {
+    let fenced = false;
+    return markdown
+        .split('\n')
+        .map((line) => {
+            if (/^\s*(```|~~~)/.test(line)) {
+                fenced = !fenced;
+                return line;
+            }
+            if (fenced) return line;
+            return line.replace(/^(#{1,5})(\s)/, '#$1$2');
+        })
+        .join('\n');
+}
+
+function stripTitle(markdown) {
+    return markdown.replace(/^#\s+[^\n]*\n+/, '');
+}
+
+function buildLlmsFull() {
+    const header = [
+        '# Character Card Studio — full documentation',
+        '',
+        '> Complete user documentation for Character Card Studio, concatenated from ' +
+            'https://character-card-studio.cc/docs/ for agents that prefer a single request. ' +
+            'For a short index, see https://character-card-studio.cc/llms.txt.',
+        '',
+    ].join('\n');
+
+    const parts = docs.map((doc) => {
+        const body = demoteHeadings(stripTitle(readSource(doc)))
+            .replaceAll('](/docs/', `](${SITE_URL}/docs/`)
+            .replaceAll('href="/docs/', `href="${SITE_URL}/docs/`);
+        return `## ${doc.title}\n\nSource: ${markdownUrl(doc)}\n\n${body.trim()}`;
+    });
+
+    return `${header}\n${parts.join('\n\n---\n\n')}\n`;
 }
 
 function resolveDocLink(link) {
@@ -356,6 +402,7 @@ export function buildDocs({
     mkdirSync(publicDir, { recursive: true });
     writeFileSync(join(publicDir, 'sitemap.xml'), buildSitemap());
     writeFileSync(join(publicDir, 'llms.txt'), buildLlms());
+    writeFileSync(join(publicDir, 'llms-full.txt'), buildLlmsFull());
 
     return { pages: docs.length, outDir };
 }

@@ -7,6 +7,7 @@ coverage/
 # Generated documentation site, sitemap and agent files
 public/docs/
 public/llms.txt
+public/llms-full.txt
 public/sitemap.xml
 public/.well-known/
 

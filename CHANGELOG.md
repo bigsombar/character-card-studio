@@ -14,6 +14,8 @@ All notable changes to Character Card Studio are documented here. The format fol
   the generated site before committing.
 - `llms.txt` generated from a hand-written introduction plus the documentation manifest, with
   absolute links to every Markdown page.
+- `llms-full.txt`, a single Markdown file with the complete user documentation for agents that prefer
+  one request.
 - `/.well-known/ard.json` (Agentic Resource Discovery v0.91) and
   `/.well-known/character-card-studio.json`, a machine-readable app passport. The manifest points at
   a real JSON resource instead of the SPA HTML.

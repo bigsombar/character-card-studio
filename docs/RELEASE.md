@@ -13,7 +13,7 @@ Required result:
 
 - ESLint: 0 errors, 0 warnings.
 - Vitest: all tests pass, including CHARX security, large-asset, axe and export-validation tests.
-  The current suite has 224 tests across 31 files.
+  The current suite has 245 tests across 33 files.
 - Build: no chunk-size warning; the main JS chunk should stay around 410 kB raw and under 150 kB
   gzip.
 
@@ -120,14 +120,15 @@ Re-run the import/export measurements after changing the archive, PNG or asset p
 
 ### Agent-facing files
 
-`llms.txt`, `/.well-known/ard.json`, `/.well-known/character-card-studio.json`, `sitemap.xml` and
-`/docs/**` are generated at build time (`npm run docs:build && npm run agent:build`, wired into
-`predev`/`prebuild`) and are gitignored. They must never fall through to the SPA fallback.
+`llms.txt`, `llms-full.txt`, `/.well-known/ard.json`, `/.well-known/character-card-studio.json`,
+`sitemap.xml` and `/docs/**` are generated at build time (`npm run docs:build && npm run agent:build`,
+wired into `predev`/`prebuild`) and are gitignored. They must never fall through to the SPA fallback.
 
 After a release, verify:
 
 ```bash
 curl -sI https://character-card-studio.cc/llms.txt                 # text/plain; charset=utf-8
+curl -sI https://character-card-studio.cc/llms-full.txt            # text/plain; charset=utf-8
 curl -s  https://character-card-studio.cc/.well-known/ard.json | jq .
 curl -sI https://character-card-studio.cc/.well-known/ard.json     # application/json
 curl -sI https://character-card-studio.cc/docs/quickstart          # text/html, 200

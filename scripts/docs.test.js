@@ -102,6 +102,20 @@ describe('llms.txt', () => {
         const links = [...text.matchAll(/\]\(([^)]+)\)/g)].map((match) => match[1]);
         expect(links.length).toBeGreaterThan(docs.length);
         for (const link of links) expect(link.startsWith('https://')).toBe(true);
+        expect(text).toContain(`(${SITE_URL}/llms-full.txt)`);
+    });
+
+    test('llms-full.txt concatenates every page under a single H1', () => {
+        const text = readFileSync(join(output.root, 'public', 'llms-full.txt'), 'utf8');
+        expect(text.length).toBeLessThan(400_000);
+        expect(text).toMatch(/^# Character Card Studio/m);
+        expect(text.match(/^# /gm)).toHaveLength(1);
+        expect(text).not.toContain('[!');
+
+        for (const doc of docs) {
+            expect(text).toContain(`## ${doc.title}`);
+            expect(text).toContain(`Source: ${SITE_URL}/docs/${doc.slug || 'index'}.md`);
+        }
     });
 });
 
