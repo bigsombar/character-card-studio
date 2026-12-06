@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { lazy, Suspense, useMemo, useState } from 'react';
 import {
     Add,
     MoreHoriz,
@@ -32,12 +32,7 @@ import { createExportSnapshot } from '../png/cardPng';
 import normalizeImportedCard from '../spec/normalizeImportedCard';
 import validateCardV3 from '../spec/validateCardV3';
 import removeEmphasisMarkup from '../utils/emphasis';
-import AssetsPanel from '../components/assets/AssetsPanel';
 import ConfirmActionDialog from '../components/dialogs/ConfirmActionDialog';
-import JsonObjectField from '../components/fields/JsonObjectField';
-import LinkedMediaPanel from '../components/linkedMedia/LinkedMediaPanel';
-import ValidationPanel from '../components/feedback/ValidationPanel';
-import LorebookSectionImpl from '../sections/LorebookSection';
 import MobileFieldEditor from './MobileFieldEditor';
 import useBackClose from './useBackClose';
 import {
@@ -51,6 +46,23 @@ import {
     estimateTokens,
     previewText,
 } from './MobilePrimitives';
+
+// Surfaces that are only reachable from their own tab or a nested overlay. Keeping them
+// out of the static graph stops the first mobile screen from pulling the lorebook, dnd,
+// assets and media panels (~300 kB) before the user asks for them.
+const AssetsPanel = lazy(() => import('../components/assets/AssetsPanel'));
+const JsonObjectField = lazy(() => import('../components/fields/JsonObjectField'));
+const LinkedMediaPanel = lazy(() => import('../components/linkedMedia/LinkedMediaPanel'));
+const LorebookSectionImpl = lazy(() => import('../sections/LorebookSection'));
+const ValidationPanel = lazy(() => import('../components/feedback/ValidationPanel'));
+
+function SectionLoading() {
+    return (
+        <div className="m-explain" role="status" style={{ fontSize: 12, padding: '24px 4px' }}>
+            Loading…
+        </div>
+    );
+}
 
 const LANG_LABELS = {
     en: 'English', ru: 'Русский', ja: '日本語', zh: '中文', de: 'Deutsch',
@@ -690,11 +702,19 @@ export function GroupsSection({ onSectionChange }) {
 /* ------------------------------------------------------------------ */
 
 export function LorebookSection(props) {
-    return <LorebookSectionImpl phone {...props} />;
+    return (
+        <Suspense fallback={<SectionLoading />}>
+            <LorebookSectionImpl phone {...props} />
+        </Suspense>
+    );
 }
 
 export function AssetsSection() {
-    return <AssetsPanel phone />;
+    return (
+        <Suspense fallback={<SectionLoading />}>
+            <AssetsPanel phone />
+        </Suspense>
+    );
 }
 
 /* ------------------------------------------------------------------ */
@@ -833,7 +853,9 @@ export function ToolsSection({ onSectionChange }) {
                         </button>
                     </header>
                     <div className="m-sheet-body" style={{ paddingLeft: 12, paddingRight: 12 }}>
-                        <LinkedMediaPanel compact />
+                        <Suspense fallback={<SectionLoading />}>
+                            <LinkedMediaPanel compact />
+                        </Suspense>
                     </div>
                 </div>
             )}
@@ -1040,22 +1062,26 @@ export function AdvancedSection({ onApplyCard }) {
 
             {extensionsOpen && (
                 <Overlay onClose={() => setExtensionsOpen(false)} title="Card extensions">
-                    <JsonObjectField
-                        label="data.extensions"
-                        onApply={(extensions) => {
-                            patchCardData({ extensions });
-                            setExtensionsOpen(false);
-                            notify({ title: 'Extensions updated', severity: 'success', message: 'The custom extension object was applied.' });
-                        }}
-                        rows={12}
-                        value={cardData.data.extensions}
-                    />
+                    <Suspense fallback={<SectionLoading />}>
+                        <JsonObjectField
+                            label="data.extensions"
+                            onApply={(extensions) => {
+                                patchCardData({ extensions });
+                                setExtensionsOpen(false);
+                                notify({ title: 'Extensions updated', severity: 'success', message: 'The custom extension object was applied.' });
+                            }}
+                            rows={12}
+                            value={cardData.data.extensions}
+                        />
+                    </Suspense>
                 </Overlay>
             )}
 
             {validationOpen && (
                 <Overlay onClose={() => setValidationOpen(false)} title="Validation">
-                    <ValidationPanel errors={validation.errors} maxVisible={20} warnings={validation.warnings} />
+                    <Suspense fallback={<SectionLoading />}>
+                        <ValidationPanel errors={validation.errors} maxVisible={20} warnings={validation.warnings} />
+                    </Suspense>
                 </Overlay>
             )}
         </>
