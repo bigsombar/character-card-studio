@@ -158,7 +158,7 @@ export default function ExportDialog({ cardData, exporting, onClose, onExport, o
                                             '&:focus-visible': { outline: '2px solid #FFE400', outlineOffset: 2 },
                                         }}
                                     >
-                                        <Box sx={{ alignItems: 'center', border: '1.5px solid', borderColor: selected ? 'secondary.main' : 'text.disabled', borderRadius: '50%', display: 'grid', flexShrink: 0, height: hero ? 24 : 22, justifyContent: 'center', width: hero ? 24 : 22 }}>
+                                        <Box sx={{ alignItems: 'center', border: '1.5px solid', borderColor: selected ? 'secondary.main' : 'borderStrong', borderRadius: '50%', display: 'grid', flexShrink: 0, height: hero ? 24 : 22, justifyContent: 'center', width: hero ? 24 : 22 }}>
                                             {selected && <Box sx={{ bgcolor: 'secondary.main', borderRadius: '50%', height: hero ? 14 : 12, width: hero ? 14 : 12 }} />}
                                         </Box>
                                         <Box sx={{ flex: 1, minWidth: 0 }}>
@@ -324,7 +324,7 @@ export default function ExportDialog({ cardData, exporting, onClose, onExport, o
                                     p: hero ? 2 : 1.5,
                                     textAlign: 'left',
                                     transition: 'border-color 120ms ease, background-color 120ms ease',
-                                    '&:hover': { borderColor: selected || hero ? 'secondary.main' : 'text.disabled' },
+                                    '&:hover': { borderColor: selected || hero ? 'secondary.main' : 'borderStrong' },
                                     '&:focus-visible': { outline: '2px solid #FFE400', outlineOffset: 2 },
                                 }}
                             >

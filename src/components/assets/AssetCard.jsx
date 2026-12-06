@@ -58,7 +58,7 @@ export default function AssetCard({asset, copied = false, onOpen, onDelete, onCo
                 overflow: 'hidden',
                 transition: 'border-color 120ms ease, transform 120ms ease',
                 '&:hover': {
-                    borderColor: isMain ? 'secondary.main' : 'text.disabled',
+                    borderColor: isMain ? 'secondary.main' : 'borderStrong',
                     transform: 'translateY(-1px)',
                 },
             }}

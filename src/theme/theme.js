@@ -52,6 +52,7 @@ export const theme = createTheme({
             placeholder: color.textPlaceholder,
         },
         divider: color.border,
+        borderStrong: color.borderStrong,
         action: {
             hover: 'rgba(255, 228, 0, 0.08)',
             selected: 'rgba(20, 167, 108, 0.16)',

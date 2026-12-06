@@ -75,7 +75,7 @@ function InlineSelect({ value, onChange, ariaLabel, children, minWidth = 54 }) {
                 verticalAlign: 'baseline',
                 '& .MuiSelect-select': { py: 0.2, pr: 2.5, pl: 0.75 },
                 '& .MuiSelect-icon': { color: 'text.secondary', right: 4, width: 18 },
-                '&:hover': { borderColor: 'text.disabled' },
+                '&:hover': { borderColor: 'borderStrong' },
                 '&.Mui-focused': { borderColor: 'primary.main' },
             }}
         >

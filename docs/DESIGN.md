@@ -27,10 +27,10 @@ ring. Do not reintroduce an input-only border color.
 | Surface | `#2F2F2F` | Panels, dialogs, accordions |
 | Raised surface | `#363636` | Hover states and nested panels |
 | Border | `#404040` | Dividers and outlines, including input borders |
-| Border strong | `#5A5A5A` | Hover and expanded outlines |
+| Border strong | `#5A5A5A` | Hover, expanded and secondary control outlines |
 | Text | `#F2F0E9` | Primary copy |
 | Muted text | `#B3B3B3` | Secondary copy, labels |
-| Disabled text | `#747474` | Disabled affordances only |
+| Disabled text | `#747474` | Disabled affordances and muted decoration |
 | Yellow | `#FFE400` | Primary action, focus ring, active navigation |
 | Orange | `#FF652F` | Errors and destructive actions |
 | Jade | `#14A76C` | Success, main asset, secondary accent |
@@ -50,7 +50,7 @@ icon and a text label. Palette values come from `src/theme/tokens.js`.
 
 ```text
 ┌──────────────────────────────────────────────┐
-│ Top bar: name, save state, spec, Export      │
+│ Top bar: name, save state, build, Export     │
 ├──────┬───────────────────────────────────────┤
 │ Rail │ Toolbar: card file, portrait controls │
 │      ├──────────────┬────────────────────────┤
@@ -69,8 +69,8 @@ icon and a text label. Palette values come from `src/theme/tokens.js`.
 - The mobile app bar names the active section and keeps the card name/version, save state, export
   and the card menu in one row. Import, export, portrait and remove-card live in that card menu.
 - The portrait column is 400 px wide on desktop when enabled. It is hidden on mobile; Character
-  uses a 58 px avatar row and a dedicated portrait sheet instead of a 60vh column.
-- Mobile content never nests a card inside a card: one grouped panel per section, list rows for
+  uses a 68 × 90 px portrait tile and a dedicated portrait sheet.
+- Mobile content never nests a card inside a card: grouped panels on the canvas, list rows for
   long collections, and full-screen editors for long fields, lorebook entries and raw JSON.
 - The content column is the only scroll container on desktop. On mobile the page is the scroller,
   except Lorebook, where the entry list is the single scroller. The shell never scrolls horizontally.
@@ -84,9 +84,10 @@ Desktop editable fields use:
 3. An input, textarea or select.
 4. Optional helper text for counts/errors.
 
-On mobile, a field is a short read-only preview row. Tapping it opens a full-screen editor with the
-label, character count, autosave status and a macro insert bar. `{{char}}` and `{{user}}` are the
-two insert actions; `*italics*` and `“quote”` are non-interactive formatting hints. The editor
+On mobile, a field is a read-only preview row; long text gets a clamped preview block. Tapping it
+opens a full-screen editor with the label, character count, autosave status and a macro insert bar.
+`{{char}}` and `{{user}}` are the two insert actions; `*italics*` and `“quote”` are non-interactive
+formatting hints. The editor
 paints `{{char}}`/`{{user}}`, `*italic*` and quoted spans in a mirror layer while the transparent
 textarea keeps the native caret, selection, scrolling and IME composition. Per-field help tooltips
 are not shown on phones: the mobile layout prioritises the writing surface and keeps help in the
@@ -129,7 +130,7 @@ Breakpoints follow MUI defaults; the shell switches to mobile below `md`.
 | ≥ 1200 (`lg`) | Full desktop workspace; portrait column and two-column field grids. |
 | 900–1199 (`md`) | Desktop rail and portrait column; narrower workspace and grids. |
 | < 900 (`md` down) | Studio Deck mobile shell: app bar, four-pin dock, Sections sheet, full-screen editors. Desktop rail and portrait column are not rendered. |
-| 375–600 | Single column, 16 px inputs, 44 px targets, full-screen import/export/asset dialogs. |
+| 375–600 | Single column, 16 px inputs, 44 px targets, full-screen editor, export and asset dialogs. |
 | 600–899 | Same mobile shell, content column capped at 720 px and centered. |
 
 Lorebook and Assets always use the full editor width and never show the portrait column.
