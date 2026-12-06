@@ -12,22 +12,38 @@
 
 const MAX_URLS = 96;
 const MAX_BYTES = 64 * 1024 * 1024;
+// A revoked blob URL that an <img>/<video> or the portrait pipeline is still loading fails with
+// ERR_FILE_NOT_FOUND. Keep it alive long enough for every pending consumer to finish.
+const REVOKE_DELAY_MS = 30_000;
 
 /** @type {Map<string, {version: number, urls: Map<string, {url: string, bytes: number}>, meta: object|null, refs: number, bytes: number, lastUsed: number}>} */
 const entries = new Map();
 const pending = new Map();
+const pendingRevokes = new Map();
 let clock = 0;
+let currentVersion = null;
 
 function keyOf(version, uri) {
     return `${version}\u0000${uri}`;
 }
 
-function emptyEntry(version) {
-    return { version, urls: new Map(), meta: null, refs: 0, bytes: 0, lastUsed: ++clock };
+function emptyEntry(version, uri) {
+    return { version, uri, urls: new Map(), meta: null, refs: 0, bytes: 0, lastUsed: ++clock };
+}
+
+function revokeLater(url) {
+    if (!url || pendingRevokes.has(url)) return;
+    if (typeof URL === 'undefined' || typeof URL.revokeObjectURL !== 'function') return;
+    const timer = setTimeout(() => {
+        pendingRevokes.delete(url);
+        URL.revokeObjectURL(url);
+    }, REVOKE_DELAY_MS);
+    if (typeof timer.unref === 'function') timer.unref();
+    pendingRevokes.set(url, timer);
 }
 
 function revokeEntry(entry) {
-    for (const { url } of entry.urls.values()) URL.revokeObjectURL(url);
+    for (const { url } of entry.urls.values()) revokeLater(url);
     entry.urls.clear();
     entry.bytes = 0;
     entry.meta = null;
@@ -74,14 +90,14 @@ export function storeUrl(version, uri, variant, url, bytes) {
     const key = keyOf(version, uri);
     let entry = entries.get(key);
     if (!entry) {
-        entry = emptyEntry(version);
+        entry = emptyEntry(version, uri);
         entries.set(key, entry);
     }
 
     const previous = entry.urls.get(variant);
     if (previous) {
         entry.bytes -= previous.bytes;
-        if (previous.url !== url) URL.revokeObjectURL(previous.url);
+        if (previous.url !== url) revokeLater(previous.url);
     }
 
     entry.urls.set(variant, { url, bytes: Math.max(0, bytes || 0) });
@@ -111,7 +127,16 @@ export function retainEntry(entry) {
 }
 
 export function releaseEntry(entry) {
-    if (entry) entry.refs = Math.max(0, entry.refs - 1);
+    if (!entry) return;
+    entry.refs = Math.max(0, entry.refs - 1);
+    // A version bump leaves the old generation unreachable; drop it once nothing displays it.
+    if (entry.refs === 0 && currentVersion !== null && entry.version !== currentVersion) {
+        const key = keyOf(entry.version, entry.uri);
+        if (entries.get(key) === entry) {
+            revokeEntry(entry);
+            entries.delete(key);
+        }
+    }
 }
 
 /**
@@ -127,7 +152,7 @@ export function fetchAsset(version, uri, fetcher) {
         if (record) {
             let entry = entries.get(key);
             if (!entry) {
-                entry = emptyEntry(version);
+                entry = emptyEntry(version, uri);
                 entries.set(key, entry);
             }
             entry.meta = {
@@ -152,6 +177,7 @@ export function fetchAsset(version, uri, fetcher) {
 
 /** Revokes entries that belong to older versions of the asset store. */
 export function pruneAssetCache(version) {
+    currentVersion = version;
     for (const [key, entry] of [...entries]) {
         if (entry.version === version || entry.refs > 0) continue;
         revokeEntry(entry);
@@ -161,8 +187,17 @@ export function pruneAssetCache(version) {
 
 /** Test helper: revoke everything and reset the cache. */
 export function resetAssetCache() {
-    for (const entry of entries.values()) revokeEntry(entry);
+    for (const timer of pendingRevokes.values()) clearTimeout(timer);
+    pendingRevokes.clear();
+    for (const entry of entries.values()) {
+        for (const { url } of entry.urls.values()) {
+            if (typeof URL !== 'undefined' && typeof URL.revokeObjectURL === 'function') {
+                URL.revokeObjectURL(url);
+            }
+        }
+    }
     entries.clear();
     pending.clear();
     clock = 0;
+    currentVersion = null;
 }

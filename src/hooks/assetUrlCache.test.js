@@ -15,6 +15,7 @@ import {
 let revoked;
 
 beforeEach(() => {
+    vi.useFakeTimers();
     revoked = 0;
     let id = 0;
     vi.stubGlobal('URL', {
@@ -28,6 +29,7 @@ beforeEach(() => {
 afterEach(() => {
     resetAssetCache();
     vi.unstubAllGlobals();
+    vi.useRealTimers();
 });
 
 describe('asset URL cache', () => {
@@ -55,6 +57,7 @@ describe('asset URL cache', () => {
         retainEntry(retained);
 
         pruneAssetCache(2);
+        vi.advanceTimersByTime(30_000);
 
         expect(peekAsset(1, 'embeded://icon/a.png')).toBeNull();
         expect(peekAsset(1, 'embeded://icon/b.png')).not.toBeNull();
@@ -62,6 +65,7 @@ describe('asset URL cache', () => {
 
         releaseEntry(retained);
         pruneAssetCache(2);
+        vi.advanceTimersByTime(30_000);
         expect(peekAsset(1, 'embeded://icon/b.png')).toBeNull();
         expect(revoked).toBe(2);
     });
@@ -85,6 +89,7 @@ describe('asset URL cache', () => {
         }
 
         expect(peekAsset(1, 'embeded://icon/0.png')).toBeNull();
+        vi.advanceTimersByTime(30_000);
         expect(revoked).toBe(1);
         expect(peekAsset(1, 'embeded://icon/96.png')).not.toBeNull();
     });
