@@ -192,6 +192,11 @@ export const theme = createTheme({
                     '&.Mui-focused .MuiOutlinedInput-notchedOutline': {
                         borderColor: color.yellow,
                         borderWidth: 2,
+                        // Mobile fields use the caret and the open editor as the focus cue.
+                        '@media (max-width: 899.95px)': {
+                            borderColor: color.border,
+                            borderWidth: 1,
+                        },
                     },
                 },
                 input: {

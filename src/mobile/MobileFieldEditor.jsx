@@ -34,9 +34,16 @@ export default function MobileFieldEditor({
 }) {
     const inputRef = useRef(null);
     const mirrorRef = useRef(null);
+    const dialogRef = useRef(null);
     const [showNativeText, setShowNativeText] = useState(false);
     const { saveState } = useCardStore();
     useBackClose(true, onClose);
+
+    // Move focus into the dialog without focusing the textarea: the user can read the field first,
+    // and the software keyboard only appears when they tap the text.
+    useEffect(() => {
+        dialogRef.current?.focus({ preventScroll: true });
+    }, []);
     const {
         draft,
         flush,
@@ -64,21 +71,6 @@ export default function MobileFieldEditor({
         if (!input) return;
         const hasSelection = input.selectionStart !== input.selectionEnd;
         setShowNativeText((current) => (current === hasSelection ? current : hasSelection));
-    }, []);
-
-    useEffect(() => {
-        const timer = window.setTimeout(() => {
-            const input = inputRef.current;
-            if (!input) return;
-            input.focus({ preventScroll: true });
-            const end = input.value.length;
-            try {
-                input.setSelectionRange(end, end);
-            } catch {
-                // Inputs without selection support keep native behaviour.
-            }
-        }, 30);
-        return () => window.clearTimeout(timer);
     }, []);
 
     useEffect(() => {
@@ -130,7 +122,7 @@ export default function MobileFieldEditor({
     const segments = multiline ? splitHighlightSegments(draft ?? '') : [];
 
     return (
-        <div className="m-editor" role="dialog" aria-modal="true" aria-label={`Edit ${title}`}>
+        <div className="m-editor" ref={dialogRef} role="dialog" aria-modal="true" aria-label={`Edit ${title}`} tabIndex={-1}>
             <header className="m-sheet-head">
                 <button className="m-iconbtn" onClick={done} aria-label="Back">
                     <ArrowBack className="m-icon" />

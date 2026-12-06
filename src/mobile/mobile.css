@@ -740,6 +740,7 @@
   display: flex;
   flex-direction: column;
   background: var(--m-bg);
+  outline: 0;
 }
 
 .m-editor .m-sheet-head { min-height: 58px; }
@@ -1018,14 +1019,4 @@
   background: transparent;
   color: var(--m-dim);
   cursor: default;
-}
-
-/* These fields zero out the native outline; keep a visible ring for keyboard users.
-   Inset offsets keep it inside the overflow-hidden editors that fill their container. */
-.m-search input:focus-visible,
-.m-editor-input:focus-visible,
-.m-input:focus-visible,
-.m-json-editor textarea:focus-visible {
-  outline: 2px solid var(--m-yellow);
-  outline-offset: -2px;
 }

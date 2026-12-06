@@ -86,12 +86,12 @@ Desktop editable fields use:
 
 On mobile, a field is a read-only preview row; long text gets a clamped preview block. Tapping it
 opens a full-screen editor with the label, character count, autosave status and a macro insert bar.
+The editor does not autofocus: the text can be read before the keyboard opens.
 `{{char}}` and `{{user}}` are the two insert actions; `*italics*` and `“quote”` are non-interactive
-formatting hints. The editor
-paints `{{char}}`/`{{user}}`, `*italic*` and quoted spans in a mirror layer while the transparent
-textarea keeps the native caret, selection, scrolling and IME composition. Per-field help tooltips
-are not shown on phones: the mobile layout prioritises the writing surface and keeps help in the
-desktop editor.
+formatting hints. The editor paints `{{char}}`/`{{user}}`, `*italic*` and quoted spans in a mirror
+layer while the transparent textarea keeps the native caret, selection, scrolling and IME
+composition. Per-field help tooltips are not shown on phones: the mobile layout prioritises the
+writing surface and keeps help in the desktop editor.
 
 `CardTextInput` binds a field to card state; `DeferredTextInput` provides the local draft, debounce,
 auto-growing textarea and macro highlighting. Multiline fields grow with their content so long
@@ -113,7 +113,8 @@ Adding a desktop card field without a help entry should fail review; mobile prev
 - All icon-only buttons have `aria-label`.
 - Dialogs use `aria-labelledby` and `aria-describedby` where appropriate.
 - Tooltips are keyboard reachable and set `aria-describedby`.
-- Focus rings use `#FFE400` with a visible offset.
+- Desktop focus rings use `#FFE400` with a visible offset. Mobile fields intentionally have no
+  outline: the caret and the full-screen editor show focus.
 - Status uses icon + text, not color alone.
 - The theme respects `prefers-reduced-motion`.
 - Target: Lighthouse Accessibility 100 and `axe-core` smoke tests with no violations.
