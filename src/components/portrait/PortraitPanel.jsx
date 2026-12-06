@@ -22,11 +22,12 @@ function imageFitSize({ availableWidth, compact, naturalSize, viewportHeight }) 
         ? Math.max(240, Math.round(viewportHeight * 0.6))
         : Math.max(240, viewportHeight - DESKTOP_CHROME_HEIGHT);
     const scale = Math.min(maxWidth / naturalSize.width, maxHeight / naturalSize.height);
+    const width = Math.max(1, Math.round(naturalSize.width * scale));
+    const height = Math.max(1, Math.round((width * naturalSize.height) / naturalSize.width));
 
-    return {
-        height: Math.max(1, Math.round(naturalSize.height * scale)),
-        width: Math.max(1, Math.round(naturalSize.width * scale)),
-    };
+    // Derive height from the rounded width so the displayed ratio always matches the
+    // intrinsic one; independent rounding shifted the portrait from 3:4.
+    return { height, width };
 }
 
 /**
@@ -106,6 +107,9 @@ export default function PortraitPanel({ compact = false, displayPortrait, fileNa
                     alt={isDefaultPortrait ? 'Default portrait' : fileName || 'Uploaded portrait'}
                     aria-label="Change portrait"
                     component="img"
+                    decoding="async"
+                    fetchPriority="high"
+                    height={naturalSize?.height ?? 800}
                     onClick={() => inputRef.current?.click()}
                     onKeyDown={(event) => {
                         if (event.key === 'Enter' || event.key === ' ') {
@@ -117,15 +121,22 @@ export default function PortraitPanel({ compact = false, displayPortrait, fileNa
                     role="button"
                     src={displayPortrait}
                     sx={{
+                        aspectRatio: naturalSize ? `${naturalSize.width} / ${naturalSize.height}` : '3 / 4',
                         borderRadius: 2,
                         cursor: 'pointer',
                         display: 'block',
-                        height: fittedSize ? `${fittedSize.height}px` : 'auto',
+                        flexShrink: 0,
+                        // Width-driven sizing: `aspect-ratio` derives the height, so when
+                        // maxWidth clamps the width by a couple of pixels the image is
+                        // scaled down instead of being squashed.
+                        height: 'auto',
                         maxWidth: '100%',
+                        objectFit: 'contain',
                         width: fittedSize ? `${fittedSize.width}px` : '100%',
                         '&:focus-visible': { outline: '2px solid #FFE400', outlineOffset: 2 },
                     }}
                     tabIndex={0}
+                    width={naturalSize?.width ?? 600}
                 />
 
                 <Stack direction="row" spacing={1} sx={{ flexWrap: 'wrap', justifyContent: 'center', width: '100%' }}>

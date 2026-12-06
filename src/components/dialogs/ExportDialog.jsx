@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
     Alert,
     Box,
@@ -67,7 +67,13 @@ export default function ExportDialog({ cardData, exporting, onClose, onExport, o
     const [risuCompat, setRisuCompat] = useState(false);
     const [sillyTavernCompat, setSillyTavernCompat] = useState(false);
 
-    const validation = useMemo(() => validateCardV3(createExportSnapshot(cardData)), [cardData]);
+    // Validate on demand instead of on every keystroke: the dialog can stay closed for the
+    // whole session, and validating a large card recompiles every lorebook regex.
+    const [validation, setValidation] = useState(() => validateCardV3(createExportSnapshot(cardData)));
+
+    useEffect(() => {
+        if (open) setValidation(validateCardV3(createExportSnapshot(cardData)));
+    }, [cardData, open]);
 
     const handleClose = () => {
         if (!exporting) onClose();

@@ -176,6 +176,30 @@ function devBranding(base) {
   };
 }
 
+// The default portrait is the desktop LCP element, but it is referenced from React, so the
+// browser only discovers it after the entry chunk runs. Preload the hashed asset from the
+// built HTML to cut ~1 s of resource-load delay.
+function preloadPortrait(base) {
+  return {
+    name: 'preload-portrait',
+    apply: 'build',
+    enforce: 'post',
+    generateBundle(_options, bundle) {
+      const portrait = Object.keys(bundle).find(
+        (fileName) => /^assets\/example_avatar-[\w-]+\.png$/.test(fileName),
+      );
+      const html = bundle['index.html'];
+      if (!portrait || !html || html.type !== 'asset') return;
+      if (typeof html.source !== 'string' || html.source.includes('rel="preload" as="image"')) return;
+
+      html.source = html.source.replace(
+        '</head>',
+        `    <link rel="preload" as="image" href="${base}${portrait}" fetchpriority="high" />\n  </head>`,
+      );
+    },
+  };
+}
+
 export default defineConfig(({ command }) => {
   const base = command === 'build' && !isCloudflareBuild ? '/character-card-studio/' : '/';
 
@@ -185,7 +209,7 @@ export default defineConfig(({ command }) => {
       'import.meta.env.VITE_APP_TARGET': JSON.stringify(isCloudflareBuild ? 'cloudflare' : 'pages'),
       'import.meta.env.VITE_APP_VERSION': JSON.stringify(appVersion),
     },
-    plugins: [react(), copySiteConfig(), cloudflareSeo(), appVersionNode(), devBranding(base), securityMeta(), docsDevServer()],
+    plugins: [react(), copySiteConfig(), cloudflareSeo(), appVersionNode(), devBranding(base), securityMeta(), docsDevServer(), preloadPortrait(base)],
     build: {
       outDir: 'dist',
       sourcemap: false,

@@ -1,7 +1,6 @@
-import { createContext, useCallback, useContext, useMemo, useRef, useState } from 'react';
+import { createContext, lazy, Suspense, useCallback, useContext, useMemo, useRef, useState } from 'react';
 
 import exampleAvatar from '../assets/example_avatar.png';
-import ExportDialog from '../components/dialogs/ExportDialog';
 import useAssetUrl from '../hooks/useAssetUrl';
 import { PORTRAIT_STORAGE_KEY } from '../hooks/usePortraitPipeline';
 import validateCardV3 from '../spec/validateCardV3';
@@ -12,6 +11,10 @@ import { useCardStore } from './cardStoreContext';
 import { useNotifications } from './NotificationContext';
 
 const ExportContext = createContext(null);
+
+// The export dialog pulls MUI Select/Radio/Switch/Tabs and the validation stack into the
+// entry chunk. Split it out and only fetch it once the user actually opens the dialog.
+const ExportDialog = lazy(() => import('../components/dialogs/ExportDialog'));
 
 const FORMAT_EXTENSION = { charx: 'charx', json: 'json', png: 'png' };
 const FORMAT_LABEL = { charx: 'CHARX', json: 'V3 JSON', png: 'V3 PNG' };
@@ -32,6 +35,7 @@ export function ExportProvider({ children }) {
     const { cardData } = useCardStore();
     const { notify } = useNotifications();
     const [dialogOpen, setDialogOpen] = useState(false);
+    const [dialogLoaded, setDialogLoaded] = useState(false);
     const [exporting, setExporting] = useState(false);
     const [progress, setProgress] = useState(null);
     const busyRef = useRef(false);
@@ -128,7 +132,10 @@ export function ExportProvider({ children }) {
         }
     }, [cardData, notify, pngPortrait]);
 
-    const openExportDialog = useCallback(() => setDialogOpen(true), []);
+    const openExportDialog = useCallback(() => {
+        setDialogLoaded(true);
+        setDialogOpen(true);
+    }, []);
     const closeExportDialog = useCallback(() => setDialogOpen(false), []);
 
     const value = useMemo(() => ({
@@ -143,14 +150,18 @@ export function ExportProvider({ children }) {
     return (
         <ExportContext.Provider value={value}>
             {children}
-            <ExportDialog
-                cardData={cardData}
-                exporting={exporting}
-                onClose={closeExportDialog}
-                onExport={exportCard}
-                open={dialogOpen}
-                progress={progress}
-            />
+            {dialogLoaded && (
+                <Suspense fallback={null}>
+                    <ExportDialog
+                        cardData={cardData}
+                        exporting={exporting}
+                        onClose={closeExportDialog}
+                        onExport={exportCard}
+                        open={dialogOpen}
+                        progress={progress}
+                    />
+                </Suspense>
+            )}
         </ExportContext.Provider>
     );
 }
