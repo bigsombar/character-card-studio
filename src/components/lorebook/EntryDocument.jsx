@@ -53,7 +53,7 @@ export function EntryTitleField({ entry, index, onTitleChange, compact = false }
                 outline: 'none',
                 p: 0,
                 width: '100%',
-                '&::placeholder': { color: 'text.disabled', opacity: 1 },
+                '&::placeholder': { color: 'text.placeholder', opacity: 1 },
                 '&:focus-visible': { outline: '2px solid', outlineColor: 'primary.main', outlineOffset: 2 },
             }}
             value={draft ?? ''}

@@ -28,8 +28,12 @@ export default function InfoTooltip({ title, text, size = 'small' }) {
                     display: 'inline-flex',
                     justifyContent: 'center',
                     lineHeight: 0,
-                    ml: 0.5,
+                    m: '-4.5px',
+                    ml: 0,
+                    minHeight: 24,
+                    minWidth: 24,
                     outline: 'none',
+                    p: '4.5px',
                     verticalAlign: 'middle',
                     '&:focus-visible': {
                         boxShadow: '0 0 0 2px #FFE400',

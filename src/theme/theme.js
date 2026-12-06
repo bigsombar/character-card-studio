@@ -49,8 +49,10 @@ export const theme = createTheme({
             primary: color.text,
             secondary: color.textMuted,
             disabled: color.textDisabled,
+            placeholder: color.textPlaceholder,
         },
         divider: color.border,
+        inputBorder: color.inputBorder,
         action: {
             hover: 'rgba(255, 228, 0, 0.08)',
             selected: 'rgba(20, 167, 108, 0.16)',
@@ -174,11 +176,18 @@ export const theme = createTheme({
                 root: {
                     backgroundColor: color.bgDeep,
                     borderRadius: shape.input,
+                    '& input::placeholder, & textarea::placeholder': {
+                        color: color.textPlaceholder,
+                        opacity: 1,
+                    },
+                    '&.Mui-disabled input::placeholder, &.Mui-disabled textarea::placeholder': {
+                        color: color.textDisabled,
+                    },
                     '& .MuiOutlinedInput-notchedOutline': {
-                        borderColor: color.border,
+                        borderColor: color.inputBorder,
                     },
                     '&:hover .MuiOutlinedInput-notchedOutline': {
-                        borderColor: '#5A5A5A',
+                        borderColor: '#8A8A8A',
                     },
                     '&.Mui-focused .MuiOutlinedInput-notchedOutline': {
                         borderColor: color.yellow,

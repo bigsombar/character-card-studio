@@ -148,7 +148,7 @@ export default function KeyChipInput({
                         fontSize: '0.82rem',
                         minWidth: 110,
                         px: 0.5,
-                        '& input::placeholder': { color: 'text.disabled', opacity: 1 },
+                        '& input::placeholder': { color: 'text.placeholder', opacity: 1 },
                     }}
                 />
             </Box>

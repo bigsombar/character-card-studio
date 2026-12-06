@@ -126,7 +126,7 @@ export default function ExportDialog({ cardData, exporting, onClose, onExport, o
                         <Typography color="text.secondary" sx={{ fontSize: '0.72rem', fontWeight: 650, letterSpacing: '0.06em', mt: 1, mb: 1, textTransform: 'uppercase' }}>
                             Format
                         </Typography>
-                        <Stack spacing={1}>
+                        <Stack aria-label="Export format" role="radiogroup" spacing={1}>
                             {FORMATS.map((item) => {
                                 const Icon = item.icon;
                                 const selected = format === item.value;
@@ -295,7 +295,7 @@ export default function ExportDialog({ cardData, exporting, onClose, onExport, o
                     archives.
                 </Typography>
 
-                <Box role="radiogroup" sx={{ display: 'grid', gap: 1.5, gridTemplateColumns: { xs: '1fr', md: 'minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr)' } }}>
+                <Box aria-label="Export format" role="radiogroup" sx={{ display: 'grid', gap: 1.5, gridTemplateColumns: { xs: '1fr', md: 'minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr)' } }}>
                     {FORMATS.map((item) => {
                         const Icon = item.icon;
                         const selected = format === item.value;

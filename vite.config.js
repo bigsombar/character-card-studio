@@ -5,6 +5,8 @@ import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 
+import { applyRobots } from './scripts/seo.js';
+
 const rootDir = fileURLToPath(new URL('.', import.meta.url));
 
 // Build identity: the Pages playground shows DEV, production shows the package version.
@@ -31,7 +33,6 @@ const isCloudflareBuild = process.env.DEPLOY_TARGET === 'cloudflare';
 
 // Search-engine metadata is hostname-specific. index.html targets the canonical Workers build
 // and marks the Pages copy as noindex; the Workers build flips robots to index.
-const CLOUDFLARE_ROBOTS = 'index, follow, max-image-preview:large';
 
 // Same policy as public/_headers, injected as a meta tag for GitHub Pages, which cannot
 // send response headers. `frame-ancestors` is header-only and stays in _headers.
@@ -69,11 +70,7 @@ function cloudflareSeo() {
     name: 'cloudflare-seo',
     apply: 'build',
     transformIndexHtml(html) {
-      if (!isCloudflareBuild) return html;
-      return html.replace(
-        /<meta\s+name="robots"\s+content="[^"]*"\s*\/?>/,
-        `<meta name="robots" content="${CLOUDFLARE_ROBOTS}" />`,
-      );
+      return applyRobots(html, isCloudflareBuild);
     },
   };
 }
@@ -177,25 +174,59 @@ function devBranding(base) {
 }
 
 // The default portrait is the desktop LCP element, but it is referenced from React, so the
-// browser only discovers it after the entry chunk runs. Preload the hashed asset from the
-// built HTML to cut ~1 s of resource-load delay.
-function preloadPortrait(base) {
+// browser only discovers it after the entry chunk runs. The Latin Inter face is the first
+// font the shell needs. Preload both hashed assets from the built HTML.
+function preloadCriticalAssets(base) {
   return {
-    name: 'preload-portrait',
+    name: 'preload-critical-assets',
     apply: 'build',
     enforce: 'post',
     generateBundle(_options, bundle) {
+      const html = bundle['index.html'];
+      if (!html || html.type !== 'asset' || typeof html.source !== 'string') return;
+
       const portrait = Object.keys(bundle).find(
         (fileName) => /^assets\/example_avatar-[\w-]+\.png$/.test(fileName),
       );
-      const html = bundle['index.html'];
-      if (!portrait || !html || html.type !== 'asset') return;
-      if (typeof html.source !== 'string' || html.source.includes('rel="preload" as="image"')) return;
-
-      html.source = html.source.replace(
-        '</head>',
-        `    <link rel="preload" as="image" href="${base}${portrait}" fetchpriority="high" />\n  </head>`,
+      const font = Object.keys(bundle).find(
+        (fileName) => /^assets\/inter-latin-wght-normal-[\w-]+\.woff2$/.test(fileName),
       );
+
+      const links = [];
+      if (font) links.push(`<link rel="preload" as="font" type="font/woff2" crossorigin href="${base}${font}" />`);
+      if (portrait) links.push(`<link rel="preload" as="image" href="${base}${portrait}" fetchpriority="high" />`);
+      if (links.length === 0) return;
+
+      html.source = html.source.replace('</head>', `    ${links.join('\n    ')}\n  </head>`);
+    },
+  };
+}
+
+// The entry stylesheet is ~3 kB gzipped and holds the @font-face rules, so the first paint
+// waits on a full round trip for it. Inline it into the HTML and drop the separate request.
+function inlineEntryCss(base) {
+  return {
+    name: 'inline-entry-css',
+    apply: 'build',
+    enforce: 'post',
+    generateBundle(_options, bundle) {
+      const html = bundle['index.html'];
+      if (!html || html.type !== 'asset' || typeof html.source !== 'string') return;
+
+      const link = html.source.match(/<link rel="stylesheet"[^>]*href="([^"]+\.css)"[^>]*>/);
+      if (!link || !link[1].startsWith(`${base}assets/`)) return;
+
+      const key = link[1].slice(base.length);
+      const css = bundle[key];
+      if (!css || css.type !== 'asset') return;
+
+      const text = typeof css.source === 'string'
+        ? css.source
+        : new TextDecoder().decode(css.source);
+      html.source = html.source.replace(link[0], `<style>${text}</style>`);
+      // Keep the hashed file: Vite's lazy-chunk preload helper still lists it in
+      // __vite__mapDeps and injects a <link> when a section chunk loads. Deleting it
+      // makes that link 404 and rejects the dynamic import.
     },
   };
 }
@@ -209,10 +240,10 @@ export default defineConfig(({ command }) => {
       'import.meta.env.VITE_APP_TARGET': JSON.stringify(isCloudflareBuild ? 'cloudflare' : 'pages'),
       'import.meta.env.VITE_APP_VERSION': JSON.stringify(appVersion),
     },
-    plugins: [react(), copySiteConfig(), cloudflareSeo(), appVersionNode(), devBranding(base), securityMeta(), docsDevServer(), preloadPortrait(base)],
+    plugins: [react(), copySiteConfig(), cloudflareSeo(), appVersionNode(), devBranding(base), securityMeta(), docsDevServer(), preloadCriticalAssets(base), inlineEntryCss(base)],
     build: {
       outDir: 'dist',
-      sourcemap: false,
+      sourcemap: true,
     },
     server: {
       port: 3000,

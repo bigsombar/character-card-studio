@@ -25,6 +25,7 @@ import { marked } from 'marked';
 import sanitizeHtml from 'sanitize-html';
 
 import { SITE_URL, docs, pagePath, pageUrl, sections } from '../site/docs/manifest.js';
+import { CLOUDFLARE_ROBOTS } from './seo.js';
 
 const SRC_DIR = resolve('site/docs/src');
 const OUT_DIR = resolve('public/docs');
@@ -205,6 +206,28 @@ function buildJsonLd(doc) {
     return JSON.stringify(graph).replaceAll('<', '\\u003c');
 }
 
+// Screenshots make up most of the docs payload. Only an image that appears before the first
+// section heading can be the LCP candidate; keep that one eager, defer everything else.
+function optimizeImages(html) {
+    const firstSection = html.indexOf('<h2');
+    let index = 0;
+
+    return html.replace(/<img\b([^>]*)>/g, (tag, attributes, offset) => {
+        if (/\bloading=/.test(attributes)) return tag;
+
+        const hero = index === 0 && (firstSection === -1 || offset < firstSection);
+        index += 1;
+
+        const selfClosing = /\/\s*$/.test(attributes);
+        const attrs = (selfClosing ? attributes.replace(/\/\s*$/, '') : attributes).replace(/\s+$/, '');
+        const hints = hero
+            ? ' decoding="async" fetchpriority="high"'
+            : ' loading="lazy" decoding="async"';
+
+        return `<img${attrs}${hints}${selfClosing ? ' />' : '>'}`;
+    });
+}
+
 function fillLayout(template, tokens) {
     return template.replace(/\{\{([A-Z_]+)\}\}/g, (match, key) => tokens[key] ?? match);
 }
@@ -217,9 +240,9 @@ function readSource(doc) {
     return readFileSync(file, 'utf8');
 }
 
-function lastModified() {
+function lastModified(paths = ['site/docs/src']) {
     try {
-        const date = execFileSync('git', ['log', '-1', '--format=%cs', '--', 'site/docs/src'], {
+        const date = execFileSync('git', ['log', '-1', '--format=%cs', '--', ...paths], {
             encoding: 'utf8',
         }).trim();
         if (/^\d{4}-\d{2}-\d{2}$/.test(date)) return date;
@@ -231,9 +254,10 @@ function lastModified() {
 
 function buildSitemap() {
     const urls = [`${SITE_URL}/`, ...docs.map((doc) => pageUrl(doc))];
-    const lastmod = lastModified();
+    const docsDate = lastModified();
+    const appDate = lastModified(['src', 'index.html', 'package.json', 'public', 'vite.config.js']);
     const body = urls
-        .map((url) => `  <url>\n    <loc>${url}</loc>\n    <lastmod>${lastmod}</lastmod>\n  </url>`)
+        .map((url, index) => `  <url>\n    <loc>${url}</loc>\n    <lastmod>${index === 0 ? appDate : docsDate}</lastmod>\n  </url>`)
         .join('\n');
 
     return (
@@ -367,7 +391,7 @@ export function buildDocs({
     }
 
     const template = layout ?? readFileSync(resolve('site/docs/layout.html'), 'utf8');
-    const robots = indexable ? 'index, follow, max-image-preview:large' : 'noindex, nofollow';
+    const robots = indexable ? CLOUDFLARE_ROBOTS : 'noindex, nofollow';
 
     rmSync(outDir, { recursive: true, force: true });
     mkdirSync(outDir, { recursive: true });
@@ -390,6 +414,7 @@ export function buildDocs({
         const markdown = readSource(doc);
         let html = marked.parse(markdown);
         html = sanitizeDocumentHtml(html);
+        html = optimizeImages(html);
         html = decorateCallouts(html);
         collected.push(...collectLinks(html));
         html = localize(html, base);
@@ -399,6 +424,7 @@ export function buildDocs({
             TITLE: escapeHtml(title),
             DESCRIPTION: escapeHtml(doc.description),
             CANONICAL: canonicalUrl(doc),
+            OG_TYPE: doc.section === null ? 'website' : 'article',
             ROBOTS: robots,
             JSON_LD: buildJsonLd(doc),
             NAV: buildNav(doc, base),

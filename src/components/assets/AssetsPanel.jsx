@@ -223,8 +223,8 @@ export default function AssetsPanel({ phone = false }) {
                                 bgcolor: '#1E1E1E',
                                 borderRadius: '12px',
                                 minHeight: 44,
-                                '& fieldset': { borderColor: 'rgba(255,255,255,0.09)' },
-                                '&:hover fieldset': { borderColor: 'rgba(255,255,255,0.18)' },
+                                '& fieldset': { borderColor: 'inputBorder' },
+                                '&:hover fieldset': { borderColor: '#8A8A8A' },
                                 '&.Mui-focused fieldset': { borderColor: '#FFE400' },
                             },
                             '& input': { fontSize: 16 },
@@ -278,6 +278,7 @@ export default function AssetsPanel({ phone = false }) {
                         placeholder="Search assets"
                         size="small"
                         slotProps={{
+                            htmlInput: { 'aria-label': 'Search assets' },
                             input: {
                                 startAdornment: (
                                     <InputAdornment position="start"><Search fontSize="small" /></InputAdornment>

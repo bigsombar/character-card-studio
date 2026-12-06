@@ -26,10 +26,6 @@ body {
   -moz-osx-font-smoothing: grayscale;
 }
 
-#root {
-  height: 100%;
-}
-
 code,
 kbd,
 pre,

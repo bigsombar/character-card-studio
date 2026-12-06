@@ -23,11 +23,10 @@ function imageFitSize({ availableWidth, compact, naturalSize, viewportHeight }) 
         : Math.max(240, viewportHeight - DESKTOP_CHROME_HEIGHT);
     const scale = Math.min(maxWidth / naturalSize.width, maxHeight / naturalSize.height);
     const width = Math.max(1, Math.round(naturalSize.width * scale));
-    const height = Math.max(1, Math.round((width * naturalSize.height) / naturalSize.width));
 
-    // Derive height from the rounded width so the displayed ratio always matches the
-    // intrinsic one; independent rounding shifted the portrait from 3:4.
-    return { height, width };
+    // Width drives the layout; the rendered height comes from the CSS aspect ratio so the
+    // displayed ratio always matches the intrinsic one.
+    return { width };
 }
 
 /**
@@ -48,7 +47,10 @@ export default function PortraitPanel({ compact = false, displayPortrait, fileNa
         const element = containerRef.current;
         if (!element) return undefined;
 
-        const measure = () => setAvailableWidth(element.clientWidth);
+        const measure = () => setAvailableWidth((previous) => {
+            const next = element.clientWidth;
+            return previous === next ? previous : next;
+        });
         measure();
 
         if (typeof ResizeObserver === 'undefined') {

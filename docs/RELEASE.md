@@ -13,9 +13,9 @@ Required result:
 
 - ESLint: 0 errors, 0 warnings.
 - Vitest: all tests pass, including CHARX security, large-asset, axe and export-validation tests.
-  The current suite has 269 tests across 36 files.
-- Build: succeeds. Vite currently emits a chunk-size warning for the main bundle (~605 kB raw /
-  ~191 kB gzip). This warning predates v1.3.7 and is not a release blocker; keep it in mind when
+  The current suite has 273 tests across 37 files.
+- Build: succeeds. Vite currently emits a chunk-size warning for the main bundle (~585 kB raw /
+  ~187 kB gzip). This warning predates v1.3.7 and is not a release blocker; keep it in mind when
   adding code to the main chunk.
 
 ## Manual smoke test
@@ -87,7 +87,7 @@ Manual testing is only needed when a change touches an importer/exporter, `publi
 
 ## Performance checks
 
-- Main JS chunk is currently ~605 kB raw / ~191 kB gzip; the Vite 500 kB warning is known and
+- Main JS chunk is currently ~585 kB raw / ~187 kB gzip; the Vite 500 kB warning is known and
   accepted until the main chunk is split further.
 - Sections, zip.js and image compression are lazy-loaded chunks.
 - A 50 MB CHARX/asset import completes with progress and without freezing the tab.
@@ -193,7 +193,8 @@ The editable master lives in `docs/brand/icon-master.svg`.
 - `public/favicon.svg` and `src/assets/brand-icon.svg` — `#FFE400` badge with a `#171717` glyph at
   80% of the tile, 512×512 view box.
 - `public/favicon.ico` — PNG entries at 16, 32, 48 and 64 px.
-- `public/logo192.png`, `public/logo512.png` — rounded badge for the web manifest and social cards.
+- `public/logo192.png`, `public/logo512.png` - rounded badge for the web manifest and the Organization logo.
+- `public/og-1200x630.png` - social preview card used by `og:image` and `twitter:image` on the app and docs.
 - `public/apple-touch-icon.png` — 180×180 full-bleed badge, since iOS applies its own corner mask.
 
 Rasterize the SVG with any SVG renderer at the target size; keep the glyph at 80% of the tile and the
