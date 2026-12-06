@@ -6,6 +6,40 @@ All notable changes to Character Card Studio are documented here. The format fol
 
 ## [Unreleased]
 
+## [1.3.8] - 2026-12-06
+
+### Performance
+
+- The first mobile screen no longer downloads the lorebook, drag-and-drop, assets and linked-media
+  panels before they are opened; each surface loads with its own tab or overlay.
+- The export dialog is split out of the entry bundle, and the card is validated only while the
+  dialog is open. Editing a large card no longer recompiles every lorebook regex on each keystroke.
+- The pre-JavaScript fallback uses system fonts and the portrait reserves its 3:4 box. Desktop
+  cumulative layout shift drops from 0.085 to about 0.001.
+- The default portrait and the Latin Inter face are preloaded, and the entry stylesheet is inlined,
+  removing a render-blocking request.
+- Content-hashed `/assets/*` responses are cached for a year with `immutable` on Cloudflare Workers;
+  documentation screenshots are cached for a day.
+- Documentation screenshots below the first image load lazily, and the sitemap reports the app's own
+  date for `/`.
+
+### Changed
+
+- Input borders and placeholders in the dark theme now meet WCAG 1.4.11 and 1.4.3 contrast.
+- Mobile text fields show a visible focus ring again, the mobile export format picker is a proper
+  radiogroup, and the desktop asset search field has an accessible name.
+- Social previews use a 1200x630 image (`og-1200x630.png`) with alt text on the app and the docs.
+
+### Fixed
+
+- The static SEO fallback scrolls while the app bundle loads instead of being clipped.
+- A missing robots meta tag now fails the Cloudflare build instead of silently shipping `noindex`.
+- Removed a dead `#root` style rule from the global stylesheet.
+
+### Developer
+
+- Production builds emit source maps, so Lighthouse best practices reports 100.
+
 ## [1.3.7] - 2026-12-05
 
 ### Added
@@ -285,7 +319,9 @@ First stable release and baseline for future changes.
 - V2 export is intentionally not supported.
 - Browser storage is per-browser and is removed when site data is cleared.
 
-[Unreleased]: https://github.com/bigsombar/character-card-studio/compare/v1.3.6...HEAD
+[Unreleased]: https://github.com/bigsombar/character-card-studio/compare/v1.3.8...HEAD
+[1.3.8]: https://github.com/bigsombar/character-card-studio/releases/tag/v1.3.8
+[1.3.7]: https://github.com/bigsombar/character-card-studio/releases/tag/v1.3.7
 [1.3.6]: https://github.com/bigsombar/character-card-studio/releases/tag/v1.3.6
 [1.3.5]: https://github.com/bigsombar/character-card-studio/releases/tag/v1.3.5
 [1.3.4]: https://github.com/bigsombar/character-card-studio/releases/tag/v1.3.4
