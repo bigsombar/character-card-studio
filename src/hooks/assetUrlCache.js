@@ -91,6 +91,21 @@ export function storeUrl(version, uri, variant, url, bytes) {
     return entry;
 }
 
+/**
+ * Returns the cached URL for a variant, creating and storing one only if nobody else did.
+ * The peek → create → store sequence is synchronous, so two mounts that awaited the same
+ * record cannot create two URLs and revoke the one already painted.
+ */
+export function ensureUrl(version, uri, variant, blob, create) {
+    const existing = peekAsset(version, uri);
+    const ready = cachedUrl(existing, variant);
+    if (ready) return { entry: existing, url: ready, created: false };
+
+    const url = create(blob);
+    const entry = storeUrl(version, uri, variant, url, blob.size);
+    return { entry, url, created: true };
+}
+
 export function retainEntry(entry) {
     if (entry) entry.refs += 1;
 }

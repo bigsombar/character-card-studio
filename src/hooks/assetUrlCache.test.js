@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 
 import {
     cachedUrl,
+    ensureUrl,
     fetchAsset,
     peekAsset,
     pruneAssetCache,
@@ -63,6 +64,19 @@ describe('asset URL cache', () => {
         pruneAssetCache(2);
         expect(peekAsset(1, 'embeded://icon/b.png')).toBeNull();
         expect(revoked).toBe(2);
+    });
+
+    test('creates one URL when two mounts race for the same variant', () => {
+        const create = vi.fn(() => 'blob:shared');
+        const blob = { size: 32 };
+
+        const first = ensureUrl(1, 'embeded://icon/main.png', 'f', blob, create);
+        const second = ensureUrl(1, 'embeded://icon/main.png', 'f', blob, create);
+
+        expect(create).toHaveBeenCalledTimes(1);
+        expect(first.created).toBe(true);
+        expect(second.created).toBe(false);
+        expect(second.url).toBe('blob:shared');
     });
 
     test('evicts the least recently used unreferenced URL past the cap', () => {

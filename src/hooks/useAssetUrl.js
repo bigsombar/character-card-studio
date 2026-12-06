@@ -4,11 +4,11 @@ import { getAsset } from '../storage/assetStore';
 import { useAssets } from '../context/AssetContext';
 import {
     cachedUrl,
+    ensureUrl,
     fetchAsset,
     peekAsset,
     releaseEntry,
     retainEntry,
-    storeUrl,
 } from './assetUrlCache';
 
 /**
@@ -105,15 +105,24 @@ export default function useAssetUrl(uri, {thumb = false, fallbackToFull = false,
                     ? (record.thumb ?? (fallbackToFull ? record.blob : null))
                     : record.blob;
                 if (!blob) throw new Error('Asset preview is not available.');
-                const objectUrl = URL.createObjectURL(blob);
-                const entry = storeUrl(version, uri, variant, objectUrl, blob.size);
+
+                // Another mount may have stored this exact variant while the record was loading.
+                // ensureUrl reuses that URL instead of creating a second one and revoking the
+                // one already painted.
+                const { entry, url } = ensureUrl(
+                    version,
+                    uri,
+                    variant,
+                    blob,
+                    (source) => URL.createObjectURL(source),
+                );
                 retainEntry(entry);
                 retained = entry;
                 if (cancelled) {
                     releaseEntry(retained);
                     retained = null;
                 } else {
-                    setState({url: objectUrl, record, loading: false, error: null});
+                    setState({url, record, loading: false, error: null});
                 }
             } catch (error) {
                 if (!cancelled) setState({url: null, record: null, loading: false, error: error.message});
