@@ -6,6 +6,18 @@ All notable changes to Character Card Studio are documented here. The format fol
 
 ## [Unreleased]
 
+## [1.3.9] - 2026-12-06
+
+### Fixed
+
+- Switching editor tabs no longer reloads images. Asset object URLs and metadata are cached for
+  the session, so returning to Character keeps the portrait and reopening Assets paints the
+  thumbnails immediately instead of showing skeletons and re-reading every file from IndexedDB.
+  The first Assets visit now reads each asset once (24 reads instead of 48 for the example card)
+  and later visits read nothing.
+- The mobile Character header no longer flashes the default "?" avatar before the stored portrait
+  appears, and the portrait keeps its measured size across section switches.
+
 ## [1.3.8] - 2026-12-06
 
 ### Performance
@@ -319,7 +331,8 @@ First stable release and baseline for future changes.
 - V2 export is intentionally not supported.
 - Browser storage is per-browser and is removed when site data is cleared.
 
-[Unreleased]: https://github.com/bigsombar/character-card-studio/compare/v1.3.8...HEAD
+[Unreleased]: https://github.com/bigsombar/character-card-studio/compare/v1.3.9...HEAD
+[1.3.9]: https://github.com/bigsombar/character-card-studio/releases/tag/v1.3.9
 [1.3.8]: https://github.com/bigsombar/character-card-studio/releases/tag/v1.3.8
 [1.3.7]: https://github.com/bigsombar/character-card-studio/releases/tag/v1.3.7
 [1.3.6]: https://github.com/bigsombar/character-card-studio/releases/tag/v1.3.6
