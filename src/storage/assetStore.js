@@ -10,6 +10,13 @@ import { ASSET_STORE, openEditorDb } from './db';
  *   ext: string,
  *   mediaKind: string,
  *   name: string,
+ *   origin?: {
+ *     sourceUrl: string,
+ *     route: string,
+ *     fetchedAt: number,
+ *     originalExt?: string,
+ *     reencoded?: boolean
+ *   },
  *   updatedAt: number
  * }} AssetRecord
  */

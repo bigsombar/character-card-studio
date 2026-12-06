@@ -26,6 +26,7 @@ import ReplayOutlined from '@mui/icons-material/ReplayOutlined';
 
 import { downloadRemoteMedia } from '../../assets/downloadMedia';
 import { availableProxiesFor } from '../../assets/corsProxies';
+import { extensionFromFilename } from '../../assets/media';
 import { collectRemoteMedia, remoteAssetName, replaceTextReferences } from '../../assets/remoteMedia';
 import { useAssets } from '../../context/AssetContext';
 import { useCardStore } from '../../context/cardStoreContext';
@@ -208,6 +209,8 @@ export default function LinkedMediaPanel({compact = false, showDescription = tru
                         proxy,
                         signal,
                         timeoutMs: PROXY_TIMEOUT_MS,
+                        bodyStallTimeoutMs: 15_000,
+                        deadlineMs: 60_000,
                     });
                     route = proxy.name;
                     break;
@@ -226,9 +229,22 @@ export default function LinkedMediaPanel({compact = false, showDescription = tru
         }
 
         const file = new File([result.blob], `${name}.${result.ext}`, {type: result.mime});
+        let originalExt;
+        try {
+            originalExt = extensionFromFilename(new URL(reference.url).pathname);
+        } catch {
+            originalExt = '';
+        }
         const metadata = await addFile(file, {
             type: TYPE_BY_KIND[result.kind] ?? 'other',
             name,
+            origin: {
+                sourceUrl: reference.url,
+                route,
+                fetchedAt: Date.now(),
+                originalExt,
+                reencoded: Boolean(originalExt && originalExt !== result.ext),
+            },
         });
 
         updateItem(reference.url, {
@@ -428,12 +444,18 @@ export default function LinkedMediaPanel({compact = false, showDescription = tru
                             }}
                         />
                         <Chip color="error" label="Risky" size="small" variant="outlined" />
+                        {proxyConsent.enabled && (
+                            <Button color="error" onClick={proxyConsent.withdraw} size="small" variant="text">
+                                Withdraw consent
+                            </Button>
+                        )}
                     </Stack>
                     <Typography color="text.secondary" sx={{display: 'block', mt: 0.5}} variant="caption">
-                        Only tries public CORS services after a direct download fails. Files download in parallel,
-                        each proxy gets up to 5 seconds to respond, and services can see the requested URL and the
-                        file. They may impose their own size limits (cors.dev currently caps responses at 6 MB) and
-                        require a one-time risk confirmation.
+                        Only tries public CORS services after a direct download fails. Each proxy gets up to
+                        5 seconds to answer the request headers, then the file may keep streaming. Services can
+                        see the requested URL and the file, and may substitute or re-encode it. They may impose
+                        their own size limits (cors.dev currently caps responses at 6 MB) and require a one-time
+                        risk confirmation.
                     </Typography>
                 </Box>
             )}

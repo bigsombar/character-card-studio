@@ -1,6 +1,9 @@
 import { useCallback, useState } from 'react';
 
 const CONSENT_COOKIE = 'ccs_proxy_consent';
+// Bump when the proxy list or the warning meaningfully changes. Older acknowledgements then
+// require a fresh confirmation instead of silently covering the new set of operators.
+const CONSENT_VERSION = '2';
 const ENABLED_STORAGE_KEY = 'ccs_proxy_enabled';
 const CONSENT_MAX_AGE = 60 * 60 * 24 * 365;
 
@@ -30,13 +33,20 @@ function writeEnabledFlag(enabled) {
 }
 
 export function hasProxyConsent() {
-    return readCookie(CONSENT_COOKIE) === '1';
+    return readCookie(CONSENT_COOKIE) === CONSENT_VERSION;
 }
 
 export function grantProxyConsent() {
     if (typeof document === 'undefined') return;
     const secure = typeof location !== 'undefined' && location.protocol === 'https:' ? '; Secure' : '';
-    document.cookie = `${CONSENT_COOKIE}=1; Max-Age=${CONSENT_MAX_AGE}; Path=/; SameSite=Lax${secure}`;
+    document.cookie = `${CONSENT_COOKIE}=${CONSENT_VERSION}; Max-Age=${CONSENT_MAX_AGE}; Path=/; SameSite=Lax${secure}`;
+}
+
+export function revokeProxyConsent() {
+    if (typeof document === 'undefined') return;
+    const secure = typeof location !== 'undefined' && location.protocol === 'https:' ? '; Secure' : '';
+    document.cookie = `${CONSENT_COOKIE}=; Max-Age=0; Path=/; SameSite=Lax${secure}`;
+    writeEnabledFlag(false);
 }
 
 /**
@@ -72,5 +82,11 @@ export default function useProxyConsent() {
         setDialogOpen(false);
     }, []);
 
-    return {enabled, dialogOpen, requestChange, confirm, cancel};
+    const withdraw = useCallback(() => {
+        revokeProxyConsent();
+        setEnabled(false);
+        setDialogOpen(false);
+    }, []);
+
+    return {enabled, dialogOpen, requestChange, confirm, cancel, withdraw};
 }

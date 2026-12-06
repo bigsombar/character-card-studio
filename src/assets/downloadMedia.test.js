@@ -2,9 +2,17 @@ import { afterEach, describe, expect, test, vi } from 'vitest';
 
 import { downloadRemoteMedia, extensionFromMime, sniffExtension } from './downloadMedia';
 
-const PNG_HEAD = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 0]);
-const GIF_HEAD = new Uint8Array([0x47, 0x49, 0x46, 0x38, 0x39, 0x61, 0, 0, 0, 0]);
-const MP4_HEAD = new Uint8Array([0, 0, 0, 0x18, 0x66, 0x74, 0x79, 0x70, 0x6d, 0x70, 0x34, 0x32]);
+// Minimal 1×1 PNG header: signature, IHDR length/type, dimensions and image fields.
+const PNG_HEAD = new Uint8Array([
+    0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a,
+    0, 0, 0, 13, 0x49, 0x48, 0x44, 0x52,
+    0, 0, 0, 1, 0, 0, 0, 1,
+    8, 6, 0, 0, 0,
+    0, 0, 0, 0,
+]);
+const GIF_HEAD = new Uint8Array([0x47, 0x49, 0x46, 0x38, 0x39, 0x61, 1, 0, 1, 0]);
+// 16-byte ftyp box with the mp42 major brand.
+const MP4_HEAD = new Uint8Array([0, 0, 0, 16, 0x66, 0x74, 0x79, 0x70, 0x6d, 0x70, 0x34, 0x32, 0, 0, 0, 0]);
 
 const originalFetch = global.fetch;
 

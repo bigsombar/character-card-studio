@@ -2,7 +2,7 @@ import { dataUrlToBlob } from '../utils/blob';
 import normalizeImportedCard from '../spec/normalizeImportedCard';
 import { createNewCard } from '../spec/emptyCard';
 import { createAssetUri, makeUniqueUri } from '../assets/paths';
-import { extensionFromFilename, mediaKindForExtension } from '../assets/media';
+import { extensionFromFilename, MAX_FILE_BYTES, mediaKindForExtension } from '../assets/media';
 import { clearOrphanAssets, putAsset } from './assetStore';
 import { loadProject, saveProject } from './projectStore';
 
@@ -26,7 +26,7 @@ async function migrateLegacyPreview(card, warnings) {
     if (existingIcon) return card;
 
     try {
-        const blob = await dataUrlToBlob(preview);
+        const blob = await dataUrlToBlob(preview, {maxBytes: MAX_FILE_BYTES.image});
         if (!blob.size) return card;
 
         const mime = blob.type || 'image/png';

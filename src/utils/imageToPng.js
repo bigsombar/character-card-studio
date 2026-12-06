@@ -1,7 +1,8 @@
 import { downloadRemoteMedia } from '../assets/downloadMedia';
+import { MAX_HEADER_PROBE_BYTES, MAX_IMAGE_PIXELS, MAX_IMAGE_SIDE } from '../assets/media';
+import { readImageDimensions } from '../assets/mediaProbe';
 
 const MAX_IMAGE_BYTES = 20 * 1024 * 1024;
-const MAX_IMAGE_PIXELS = 40_000_000;
 
 /**
  * Convert an image URL/blob into a PNG ArrayBuffer. The PNG exporter needs actual PNG image
@@ -23,6 +24,21 @@ export async function imageSourceToPngArrayBuffer(source) {
 
     if (typeof document === 'undefined') {
         throw new Error('Image conversion is not available in this environment.');
+    }
+
+    // Read the header before the browser allocates a pixel buffer for the decode below.
+    try {
+        const head = new Uint8Array(await blob.slice(0, MAX_HEADER_PROBE_BYTES).arrayBuffer());
+        const dimensions = readImageDimensions(head);
+        if (dimensions && (
+            dimensions.width > MAX_IMAGE_SIDE
+            || dimensions.height > MAX_IMAGE_SIDE
+            || dimensions.width * dimensions.height > MAX_IMAGE_PIXELS
+        )) {
+            throw new Error('Image is too large for PNG export.');
+        }
+    } catch (error) {
+        if (error.message === 'Image is too large for PNG export.') throw error;
     }
 
     const url = URL.createObjectURL(blob);

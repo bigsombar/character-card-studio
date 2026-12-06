@@ -1,4 +1,5 @@
-import { mediaKindForAsset, MEDIA_KIND } from './media';
+import { mediaKindForAsset, MAX_HEADER_PROBE_BYTES, MEDIA_KIND } from './media';
+import { detectAnimation } from './mediaProbe';
 import { createThumbnail } from './thumbnails';
 import { getAsset, putAsset } from '../storage/assetStore';
 import { centeredSourceCrop, shrinksAt, targetDimensions } from '../utils/imageSizing';
@@ -8,8 +9,8 @@ import { centeredSourceCrop, shrinksAt, targetDimensions } from '../utils/imageS
  *
  * The card metadata points at asset URIs, not at pixel sizes, so resizing keeps the URI unchanged
  * and only replaces the stored blob. Formats are never converted: a PNG stays a PNG and a JPEG
- * stays a JPEG. GIF and AVIF are skipped because a canvas re-encode would lose animation or change
- * the format behind the existing extension.
+ * stays a JPEG. GIF, AVIF, APNG and animated WebP are skipped because a canvas re-encode would
+ * lose animation or change the format behind the existing extension.
  */
 
 const QUALITY = 0.92;
@@ -141,6 +142,15 @@ export async function resizeImageBlob(blob, megapixels, ext) {
     }
 }
 
+async function isAnimatedBlob(blob) {
+    try {
+        const head = new Uint8Array(await blob.slice(0, MAX_HEADER_PROBE_BYTES).arrayBuffer());
+        return Boolean(detectAnimation(head)?.animated);
+    } catch {
+        return false;
+    }
+}
+
 async function localRecordFor(asset) {
     if (!isCompressibleImageAsset(asset)) return null;
     try {
@@ -168,7 +178,7 @@ export async function measureImageAssets(assets, { onProgress } = {}) {
     for (const asset of list) {
         if (isCompressibleImageAsset(asset)) {
             const record = await localRecordFor(asset);
-            if (!record) {
+            if (!record || await isAnimatedBlob(record.blob)) {
                 skipped += 1;
             } else {
                 try {
@@ -228,6 +238,10 @@ export async function compressImageAssets(assets, megapixels, { onProgress } = {
         const record = await localRecordFor(asset);
         if (!record) {
             candidates.push({ asset, reason: 'missing' });
+            continue;
+        }
+        if (await isAnimatedBlob(record.blob)) {
+            candidates.push({ asset, reason: 'animated' });
             continue;
         }
         candidates.push({ asset, record });

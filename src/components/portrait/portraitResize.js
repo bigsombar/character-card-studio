@@ -1,3 +1,4 @@
+import { MAX_FILE_BYTES } from '../../assets/media';
 import { centeredSourceCrop, targetDimensions } from '../../utils/imageSizing';
 
 export { formatMegapixels, targetDimensions } from '../../utils/imageSizing';
@@ -17,6 +18,9 @@ export async function portraitSourceToFile(source, name = 'card-portrait.png') {
         throw new Error('The portrait image could not be loaded.');
     }
     const blob = await response.blob();
+    if (blob.size > MAX_FILE_BYTES.image) {
+        throw new Error('The portrait image is too large.');
+    }
     return new File([blob], name, {type: blob.type || 'image/png'});
 }
 

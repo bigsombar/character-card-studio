@@ -6,6 +6,37 @@ All notable changes to Character Card Studio are documented here. The format fol
 
 ## [Unreleased]
 
+### Added
+
+- Remote media downloads are validated by magic bytes, not by `Content-Type` or the URL extension.
+  An HTML page, SVG, archive or other non-media body served as an image is rejected.
+- Image dimensions are read from the container header before decoding, with 8192 px / 32 MP limits
+  (8 MP per frame for animated images). Oversized images are rejected on download; imported assets
+  keep their bytes and skip the thumbnail instead.
+- Export has a **Remove private metadata** option, on by default, saved in the
+  `ccs_export_strip_metadata` cookie. It removes EXIF/GPS, XMP, IPTC, PNG text chunks that are not
+  card data, WebP metadata and trailing container bytes from the exported copy. Pixels, ICC
+  profiles, animation frames and `ccv3`/`chara` chunks are preserved.
+- Asset details show where a downloaded file came from (Direct or proxy name) and whether a proxy
+  may have changed its format.
+
+### Changed
+
+- CHARX import enforces the per-entry byte budget while inflating, instead of trusting the declared
+  `uncompressedSize` in the ZIP central directory.
+- The proxy acknowledgement is versioned to the current proxy list and can be withdrawn. The
+  warning now says that proxies may substitute or re-encode a response; the "5 seconds" copy
+  describes request headers only.
+- WebP, AVIF and GIF links avoid re-encoding image proxies because those formats can be animated.
+
+### Fixed
+
+- HTML entities in card text (`&amp;`, `&#39;`) no longer produce broken download URLs.
+- Replacing an asset with a different real format now rewrites inline references when the asset URI
+  changes.
+- "Compress images" skips APNG and animated WebP instead of silently flattening them, matching the
+  existing GIF/AVIF behaviour.
+
 ## [1.3.10] - 2026-12-06
 
 ### Fixed

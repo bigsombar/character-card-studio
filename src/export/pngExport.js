@@ -1,4 +1,5 @@
 import { composeCardPng, createExportSnapshot } from '../png/cardPng';
+import { sanitizeBytesForExport } from '../assets/sanitizeMedia';
 import { imageSourceToPngArrayBuffer } from '../utils/imageToPng';
 
 /**
@@ -7,9 +8,11 @@ import { imageSourceToPngArrayBuffer } from '../utils/imageToPng';
  *
  * @param {Object} card
  * @param {string} portraitSource Object/data URL used as the actual PNG image
+ * @param {{stripMetadata?: boolean}} [options]
  * @returns {Promise<{blob: Blob, card: Object, warnings: Array}>}
  */
-export default async function exportV3Png(card, portraitSource) {
+export default async function exportV3Png(card, portraitSource, options = {}) {
+    const {stripMetadata = true} = options;
     const outgoing = createExportSnapshot(card);
     const assets = outgoing.data.assets ?? [];
     const mainIcon = assets.find((asset) => asset.type === 'icon' && asset.name === 'main');
@@ -37,7 +40,14 @@ export default async function exportV3Png(card, portraitSource) {
     };
 
     const pngArrayBuffer = await imageSourceToPngArrayBuffer(portraitSource);
-    const png = await composeCardPng(pngArrayBuffer, cardForPng);
+    const clean = sanitizeBytesForExport(pngArrayBuffer, 'png', {stripMetadata});
+    const png = await composeCardPng(clean.bytes, cardForPng);
+    if (clean.stripped.length > 0) {
+        warnings.push({
+            code: 'PNG_METADATA_STRIPPED',
+            message: `Private metadata (${clean.stripped.join(', ')}) was removed from the exported portrait.`,
+        });
+    }
 
     return {
         blob: new Blob([png], {type: 'image/png'}),

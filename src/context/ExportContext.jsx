@@ -73,6 +73,7 @@ export function ExportProvider({ children }) {
                 const { default: exportCharx } = await import('../charx/charxExport');
                 result = await exportCharx(outgoing, {
                     embedRemote: options.embedRemote ?? false,
+                    stripMetadata: options.stripMetadata ?? true,
                     risuCompat: options.risuCompat ?? false,
                     sillyTavernCompat: options.sillyTavernCompat ?? false,
                     onProgress: setProgress,
@@ -81,11 +82,14 @@ export function ExportProvider({ children }) {
                 const { default: exportV3Json } = await import('../export/jsonExport');
                 result = await exportV3Json(outgoing, {
                     inlineAssets: options.inlineAssets ?? true,
+                    stripMetadata: options.stripMetadata ?? true,
                     onProgress: setProgress,
                 });
             } else if (format === 'png') {
                 const { default: exportV3Png } = await import('../export/pngExport');
-                result = await exportV3Png(cardData, pngPortrait);
+                result = await exportV3Png(cardData, pngPortrait, {
+                    stripMetadata: options.stripMetadata ?? true,
+                });
             } else {
                 throw new Error(`Unknown export format: ${format}`);
             }

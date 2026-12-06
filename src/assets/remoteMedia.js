@@ -38,8 +38,33 @@ function hashString(value) {
     return (hash >>> 0).toString(36);
 }
 
+const HTML_ENTITIES = {
+    '&amp;': '&',
+    '&#38;': '&',
+    '&#x26;': '&',
+    '&quot;': '"',
+    '&#34;': '"',
+    '&#x22;': '"',
+    '&apos;': "'",
+    '&#39;': "'",
+    '&#x27;': "'",
+    '&lt;': '<',
+    '&#60;': '<',
+    '&#x3c;': '<',
+    '&gt;': '>',
+    '&#62;': '>',
+    '&#x3e;': '>',
+};
+
+/** Decodes the entities that commonly appear inside HTML attributes before the URL is fetched. */
+function decodeHtmlEntities(value) {
+    return value.replace(/&(?:amp|quot|apos|lt|gt|#\d+|#x[0-9a-f]+);/gi, (entity) => (
+        HTML_ENTITIES[entity.toLowerCase()] ?? entity
+    ));
+}
+
 function trimBareUrl(raw) {
-    let url = raw.replace(/[.,;:!?]+$/, '');
+    let url = decodeHtmlEntities(raw).replace(/[.,;:!?]+$/, '');
     // Close parentheses are commonly part of prose, not the URL. Balance them.
     while (url.endsWith(')')) {
         const open = (url.match(/\(/g) ?? []).length;

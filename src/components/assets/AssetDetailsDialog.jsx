@@ -89,6 +89,13 @@ export default function AssetDetailsDialog({
                         {record ? `${record.mime} · ${formatByteSizeShort(record.size)}`
                             : isLocalAsset ? 'Local file not found' : 'Remote or data asset'}
                     </Typography>
+                    {record?.origin?.route && (
+                        <Typography color="text.secondary" sx={{ flexBasis: '100%', fontSize: '0.72rem', overflowWrap: 'anywhere' }}>
+                            {record.origin.route === 'Direct'
+                                ? `Downloaded from ${record.origin.sourceUrl ?? 'the original host'}`
+                                : `Downloaded via ${record.origin.route} (third-party proxy, content not verified)`}
+                        </Typography>
+                    )}
                     {isLocalAsset ? (
                         <TextField
                             disabled={isOnlyMainIcon}

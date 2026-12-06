@@ -1,10 +1,17 @@
 import {
-    extensionFromFilename,
-    isSupportedExtension,
+    MAX_ANIMATED_IMAGE_PIXELS,
     MAX_FILE_BYTES,
-    mediaKindForExtension,
-    mimeForExtension,
+    MAX_HEADER_PROBE_BYTES,
+    MAX_IMAGE_PIXELS,
+    MAX_IMAGE_SIDE,
 } from './media';
+import {
+    assertExpectedKind,
+    detectAnimation,
+    readImageDimensions,
+    sniffMedia,
+    stripTrailingData,
+} from './mediaProbe';
 
 const MIME_EXTENSION = {
     'image/png': 'png',
@@ -30,41 +37,23 @@ export function extensionFromMime(mime) {
     return MIME_EXTENSION[normalized] ?? '';
 }
 
-function startsWith(bytes, signature) {
-    if (bytes.length < signature.length) return false;
-    return signature.every((byte, index) => bytes[index] === byte);
-}
-
-function ascii(bytes, start, length) {
-    let text = '';
-    for (let index = 0; index < length; index++) {
-        const byte = bytes[start + index];
-        if (byte === undefined) return '';
-        text += String.fromCharCode(byte);
-    }
-    return text;
-}
-
-/** Best-effort extension detection from magic bytes, so servers with wrong MIME types still work. */
+/** Extension detected from magic bytes. Kept as a thin wrapper for callers and tests. */
 export function sniffExtension(bytes) {
-    if (!(bytes instanceof Uint8Array) || bytes.length < 2) return '';
+    return sniffMedia(bytes)?.ext ?? '';
+}
 
-    if (startsWith(bytes, [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])) return 'png';
-    if (startsWith(bytes, [0xff, 0xd8, 0xff])) return 'jpg';
-    if (ascii(bytes, 0, 6) === 'GIF87a' || ascii(bytes, 0, 6) === 'GIF89a') return 'gif';
-    if (ascii(bytes, 0, 4) === 'RIFF' && ascii(bytes, 8, 4) === 'WEBP') return 'webp';
-    if (ascii(bytes, 0, 4) === 'RIFF' && ascii(bytes, 8, 4) === 'WAVE') return 'wav';
-    if (ascii(bytes, 0, 4) === 'OggS') return 'ogg';
-    if (ascii(bytes, 0, 3) === 'ID3') return 'mp3';
-    if (bytes[0] === 0xff && (bytes[1] & 0xe0) === 0xe0) return 'mp3';
-    if (startsWith(bytes, [0x1a, 0x45, 0xdf, 0xa3])) return 'webm';
-    if (ascii(bytes, 4, 4) === 'ftyp') {
-        const brand = ascii(bytes, 8, 4).toLowerCase();
-        if (brand.startsWith('avif') || brand.startsWith('avis')) return 'avif';
-        return 'mp4';
+/** Checks a decoded image header before the browser allocates a pixel buffer. */
+function assertImageFitsHeader(dimensions, animated) {
+    if (!dimensions) return;
+    const {width, height} = dimensions;
+    const maxPixels = animated ? MAX_ANIMATED_IMAGE_PIXELS : MAX_IMAGE_PIXELS;
+    if (width > MAX_IMAGE_SIDE || height > MAX_IMAGE_SIDE || width * height > maxPixels) {
+        throw fail(
+            `Image dimensions are too large (${width}×${height}). The limit is ${MAX_IMAGE_SIDE} px per side.`,
+            'IMAGE_TOO_LARGE',
+            {width, height},
+        );
     }
-
-    return '';
 }
 
 function limitForKind(kind) {
@@ -102,6 +91,7 @@ function normalizeNetworkError(error, signal) {
  *   onProgress?: (state:{loaded:number,total:number|null}) => void,
  *   timeoutMs?: number,
  *   bodyStallTimeoutMs?: number,
+ *   deadlineMs?: number,
  *   proxy?: {name:string, build:(url:string)=>string, maxBytes?:number}|null
  * }} [options]
  * @returns {Promise<{blob: Blob, ext: string, kind: string, mime: string, size: number}>}
@@ -113,6 +103,7 @@ export async function downloadRemoteMedia(url, options = {}) {
         onProgress = () => {},
         timeoutMs = 60_000,
         bodyStallTimeoutMs = 30_000,
+        deadlineMs = 0,
         proxy = null,
     } = options;
 
@@ -126,9 +117,22 @@ export async function downloadRemoteMedia(url, options = {}) {
     if (parsed.protocol !== 'https:') {
         throw fail('Only HTTPS media links can be downloaded. Insecure HTTP links were skipped.', 'INSECURE_URL');
     }
+    if (parsed.username || parsed.password) {
+        throw fail('Links with embedded credentials are not supported.', 'INVALID_URL');
+    }
 
     const maxBytes = Math.min(limitForKind(expectedKind), proxy?.maxBytes ?? Number.POSITIVE_INFINITY);
-    const requestUrl = proxy ? proxy.build(parsed.href) : parsed.href;
+    let requestUrl;
+    try {
+        requestUrl = proxy ? proxy.build(parsed.href) : parsed.href;
+        const check = new URL(requestUrl);
+        // A custom proxy must not turn an HTTPS request into plain HTTP or smuggle credentials.
+        if (check.protocol !== 'https:' || check.username || check.password) {
+            throw new Error('proxy URL is not a plain HTTPS URL');
+        }
+    } catch {
+        throw fail('The download route is not a valid HTTPS URL.', 'INVALID_URL');
+    }
     const controller = new AbortController();
     const abortFromCaller = () => controller.abort(signal?.reason);
     if (signal?.aborted) abortFromCaller();
@@ -149,12 +153,18 @@ export async function downloadRemoteMedia(url, options = {}) {
             bodyTimer = null;
         }
     };
+    const deadlineTimer = deadlineMs > 0
+        ? setTimeout(() => {
+            controller.abort(fail('The download did not finish in time.', 'TIMEOUT'));
+        }, deadlineMs)
+        : null;
 
     try {
         let response;
         try {
             response = await fetch(requestUrl, {
                 credentials: 'omit',
+                referrerPolicy: 'no-referrer',
                 redirect: 'follow',
                 signal: controller.signal,
             });
@@ -234,19 +244,21 @@ export async function downloadRemoteMedia(url, options = {}) {
 
         if (received === 0) throw fail('The downloaded file is empty.', 'EMPTY');
 
-        const head = new Uint8Array(await new Blob(chunks).slice(0, 32).arrayBuffer());
-        const urlExt = extensionFromFilename(parsed.pathname);
-        const detected = [
-            sniffExtension(head),
-            extensionFromMime(contentType),
-            urlExt,
-        ].find((ext) => ext && isSupportedExtension(ext));
-
+        // Magic bytes are authoritative: the response MIME type and the URL extension are
+        // attacker-controlled and were previously allowed to fill in an unrecognised body.
+        const header = new Uint8Array(
+            await new Blob(chunks).slice(0, MAX_HEADER_PROBE_BYTES).arrayBuffer(),
+        );
+        const detected = sniffMedia(header);
         if (!detected) {
-            throw fail('The downloaded file type is not supported or could not be recognised.', 'UNSUPPORTED');
+            throw fail(
+                'The downloaded file type is not supported or could not be recognised.',
+                'UNSUPPORTED',
+            );
         }
+        assertExpectedKind(detected, expectedKind);
 
-        const kind = mediaKindForExtension(detected);
+        const kind = detected.kind;
         const limit = limitForKind(kind);
         if (received > limit) {
             throw fail(
@@ -255,17 +267,37 @@ export async function downloadRemoteMedia(url, options = {}) {
             );
         }
 
+        if (kind === 'image') {
+            const animated = detectAnimation(header)?.animated ?? false;
+            const dimensions = readImageDimensions(header);
+            if (dimensions) {
+                assertImageFitsHeader(dimensions, animated);
+            } else if (['png', 'jpg', 'gif', 'webp'].includes(detected.ext)) {
+                throw fail('The downloaded image header is malformed.', 'MALFORMED_MEDIA');
+            }
+        }
+
+        let blob = new Blob(chunks, {type: detected.mime});
+        if (['png', 'jpg', 'jpeg', 'webp'].includes(detected.ext)) {
+            const raw = new Uint8Array(await blob.arrayBuffer());
+            const trimmed = stripTrailingData(raw, detected.ext);
+            if (trimmed.byteLength !== raw.byteLength) {
+                blob = new Blob([trimmed], {type: detected.mime});
+            }
+        }
+
         return {
-            blob: new Blob(chunks, {type: mimeForExtension(detected)}),
-            ext: detected,
+            blob,
+            ext: detected.ext,
             kind,
-            mime: mimeForExtension(detected),
-            size: received,
+            mime: detected.mime,
+            size: blob.size,
         };
     } catch (error) {
         throw normalizeNetworkError(error, signal);
     } finally {
         if (headerTimer) clearTimeout(headerTimer);
+        if (deadlineTimer) clearTimeout(deadlineTimer);
         stopBodyTimer();
         signal?.removeEventListener('abort', abortFromCaller);
     }

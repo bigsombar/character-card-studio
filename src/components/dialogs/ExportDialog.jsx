@@ -23,6 +23,7 @@ import ImageOutlined from '@mui/icons-material/ImageOutlined';
 import CheckCircleOutlineOutlined from '@mui/icons-material/CheckCircleOutlineOutlined';
 import CloseOutlined from '@mui/icons-material/CloseOutlined';
 
+import useCookiePreference from '../../hooks/useCookiePreference';
 import useIsMobile from '../../hooks/useIsMobile';
 import useBackClose from '../../mobile/useBackClose';
 import { createExportSnapshot } from '../../png/cardPng';
@@ -51,6 +52,8 @@ const FORMATS = [
     },
 ];
 
+const STRIP_METADATA_COOKIE = 'ccs_export_strip_metadata';
+
 function formatDescription(format) {
     return FORMATS.find((item) => item.value === format)?.title ?? 'card';
 }
@@ -66,6 +69,7 @@ export default function ExportDialog({ cardData, exporting, onClose, onExport, o
     const [inlineAssets, setInlineAssets] = useState(true);
     const [risuCompat, setRisuCompat] = useState(false);
     const [sillyTavernCompat, setSillyTavernCompat] = useState(false);
+    const [stripMetadata, setStripMetadata] = useCookiePreference(STRIP_METADATA_COOKIE, true);
 
     // Validate on demand instead of on every keystroke: the dialog can stay closed for the
     // whole session, and validating a large card recompiles every lorebook regex.
@@ -82,7 +86,7 @@ export default function ExportDialog({ cardData, exporting, onClose, onExport, o
     useBackClose(open && isMobile, handleClose);
 
     const handleExport = async () => {
-        const result = await onExport(format, { embedRemote, inlineAssets, risuCompat, sillyTavernCompat });
+        const result = await onExport(format, { embedRemote, inlineAssets, risuCompat, sillyTavernCompat, stripMetadata });
         if (result?.ok) onClose();
     };
 
@@ -212,6 +216,17 @@ export default function ExportDialog({ cardData, exporting, onClose, onExport, o
                                     PNG keeps only the portrait and metadata. Use CHARX for audio, video or extra images.
                                 </Alert>
                             )}
+                            <Box sx={{ alignItems: 'center', borderTop: 1, borderColor: 'divider', display: 'flex', gap: 1, minHeight: 62, px: 2 }}>
+                                <Box sx={{ flex: 1 }}>
+                                    <Typography sx={{ fontSize: '0.82rem', fontWeight: 600 }}>Remove private metadata</Typography>
+                                    <Typography color="text.secondary" sx={{ fontSize: '0.68rem', mt: 0.25 }}>EXIF, GPS, AI prompts, trailing data</Typography>
+                                </Box>
+                                <Switch
+                                    checked={stripMetadata}
+                                    onChange={(event) => setStripMetadata(event.target.checked)}
+                                    slotProps={{ input: { 'aria-label': 'Remove private metadata' } }}
+                                />
+                            </Box>
                         </Box>
 
                         {format === 'charx' && (
@@ -348,44 +363,56 @@ export default function ExportDialog({ cardData, exporting, onClose, onExport, o
                 </Box>
 
                 <Box sx={{ mt: 2 }}>
-                    {format === 'charx' && (
-                        <>
+                    <Box sx={{ alignItems: 'flex-start', display: 'flex', flexWrap: 'wrap', gap: 1 }}>
+                        {format === 'charx' && (
                             <FormControlLabel
                                 control={<Checkbox checked={embedRemote} onChange={(event) => setEmbedRemote(event.target.checked)} />}
                                 label="Download HTTPS assets and include them in the archive"
+                                sx={{ mr: 1 }}
                             />
-                            <Box sx={{ bgcolor: 'rgba(20, 167, 108, 0.07)', border: 1, borderColor: 'rgba(20, 167, 108, 0.5)', borderRadius: 2, mt: 1.5, p: 1.5 }}>
-                                <Typography sx={{ color: 'secondary.light', fontSize: '0.7rem', fontWeight: 700, letterSpacing: '0.08em', textTransform: 'uppercase' }}>
-                                    Compatibility
-                                </Typography>
-                                <Typography color="text.secondary" sx={{ fontSize: '0.78rem', lineHeight: 1.45, mb: 1, mt: 0.25 }}>
-                                    Exporting for another app? Turn on its option so images open right after import.
-                                </Typography>
-                                <FormControlLabel
-                                    control={<Checkbox checked={risuCompat} onChange={(event) => enableRisuCompat(event.target.checked)} />}
-                                    label={<Typography sx={{ fontSize: '0.88rem', fontWeight: 600 }}>RisuAI compatibility</Typography>}
-                                    sx={{ display: 'flex' }}
-                                />
-                                <Typography color="text.secondary" sx={{ display: 'block', fontSize: '0.74rem', lineHeight: 1.45, ml: 4, maxWidth: 640, mt: -0.25 }}>
-                                    Inline <code>embeded://</code> media becomes RisuAI <code>{'{{image::name}}'}</code> macros and the
-                                    referenced assets gain <code>x-risu-asset</code> aliases. Apps without RisuAI macros show them
-                                    literally.
-                                </Typography>
-                                <FormControlLabel
-                                    control={<Checkbox checked={sillyTavernCompat} onChange={(event) => enableSillyTavernCompat(event.target.checked)} />}
-                                    label={<Typography sx={{ fontSize: '0.88rem', fontWeight: 600 }}>SillyTavern compatibility</Typography>}
-                                    sx={{ display: 'flex', mt: 1 }}
-                                />
-                                <Typography color="text.secondary" sx={{ display: 'block', fontSize: '0.74rem', lineHeight: 1.45, ml: 4, maxWidth: 640, mt: -0.25 }}>
-                                    Inline <code>embeded://</code> images point at the files SillyTavern extracts on import
-                                    (<code>/characters/&lt;name&gt;/…</code> and <code>/user/images/&lt;name&gt;/…</code>). Import the
-                                    CHARX into SillyTavern before opening a chat; audio and video stay embedded.
-                                </Typography>
-                                <Typography color="text.secondary" sx={{ borderTop: 1, borderColor: 'divider', fontSize: '0.7rem', lineHeight: 1.45, mt: 1, pt: 1 }}>
-                                    Only this download changes. The editor card and the standard export stay untouched.
-                                </Typography>
-                            </Box>
-                        </>
+                        )}
+                        <FormControlLabel
+                            control={<Checkbox checked={stripMetadata} onChange={(event) => setStripMetadata(event.target.checked)} />}
+                            label="Remove private metadata"
+                            sx={{ mr: 1 }}
+                        />
+                    </Box>
+                    <Typography color="text.secondary" sx={{ display: 'block', fontSize: '0.72rem', lineHeight: 1.45, mt: 0.5 }}>
+                        Strips EXIF/GPS, AI prompt data and trailing bytes from the exported copy. Pixels,
+                        colour profiles and animation are kept.
+                    </Typography>
+                    {format === 'charx' && (
+                        <Box sx={{ bgcolor: 'rgba(20, 167, 108, 0.07)', border: 1, borderColor: 'rgba(20, 167, 108, 0.5)', borderRadius: 2, mt: 1.5, p: 1.5 }}>
+                            <Typography sx={{ color: 'secondary.light', fontSize: '0.7rem', fontWeight: 700, letterSpacing: '0.08em', textTransform: 'uppercase' }}>
+                                Compatibility
+                            </Typography>
+                            <Typography color="text.secondary" sx={{ fontSize: '0.78rem', lineHeight: 1.45, mb: 1, mt: 0.25 }}>
+                                Exporting for another app? Turn on its option so images open right after import.
+                            </Typography>
+                            <FormControlLabel
+                                control={<Checkbox checked={risuCompat} onChange={(event) => enableRisuCompat(event.target.checked)} />}
+                                label={<Typography sx={{ fontSize: '0.88rem', fontWeight: 600 }}>RisuAI compatibility</Typography>}
+                                sx={{ display: 'flex' }}
+                            />
+                            <Typography color="text.secondary" sx={{ display: 'block', fontSize: '0.74rem', lineHeight: 1.45, ml: 4, maxWidth: 640, mt: -0.25 }}>
+                                Inline <code>embeded://</code> media becomes RisuAI <code>{'{{image::name}}'}</code> macros and the
+                                referenced assets gain <code>x-risu-asset</code> aliases. Apps without RisuAI macros show them
+                                literally.
+                            </Typography>
+                            <FormControlLabel
+                                control={<Checkbox checked={sillyTavernCompat} onChange={(event) => enableSillyTavernCompat(event.target.checked)} />}
+                                label={<Typography sx={{ fontSize: '0.88rem', fontWeight: 600 }}>SillyTavern compatibility</Typography>}
+                                sx={{ display: 'flex', mt: 1 }}
+                            />
+                            <Typography color="text.secondary" sx={{ display: 'block', fontSize: '0.74rem', lineHeight: 1.45, ml: 4, maxWidth: 640, mt: -0.25 }}>
+                                Inline <code>embeded://</code> images point at the files SillyTavern extracts on import
+                                (<code>/characters/&lt;name&gt;/…</code> and <code>/user/images/&lt;name&gt;/…</code>). Import the
+                                CHARX into SillyTavern before opening a chat; audio and video stay embedded.
+                            </Typography>
+                            <Typography color="text.secondary" sx={{ borderTop: 1, borderColor: 'divider', fontSize: '0.7rem', lineHeight: 1.45, mt: 1, pt: 1 }}>
+                                Only this download changes. The editor card and the standard export stay untouched.
+                            </Typography>
+                        </Box>
                     )}
                     {format === 'json' && (
                         <FormControlLabel

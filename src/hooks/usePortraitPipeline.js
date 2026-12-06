@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useState } from 'react';
 
 import exampleAvatar from '../assets/example_avatar.png';
+import { MAX_HEADER_PROBE_BYTES } from '../assets/media';
+import { detectAnimation } from '../assets/mediaProbe';
 import { dropPngTextPayloads } from '../png/cardPng';
 import { dataUrlToBlob } from '../utils/blob';
 import { imageSourceToPngArrayBuffer } from '../utils/imageToPng';
@@ -43,6 +45,15 @@ function readAsArrayBuffer(file) {
         reader.onerror = reject;
         reader.readAsArrayBuffer(file);
     });
+}
+
+async function isAnimatedImage(file) {
+    try {
+        const head = new Uint8Array(await file.slice(0, MAX_HEADER_PROBE_BYTES).arrayBuffer());
+        return Boolean(detectAnimation(head)?.animated);
+    } catch {
+        return false;
+    }
 }
 
 function bufferToDataUrl(buffer) {
@@ -148,6 +159,14 @@ export default function usePortraitPipeline({ file, mainIconUrl }) {
     const handlePortraitUpload = useCallback(async (event) => {
         const selectedFile = event.target.files?.[0];
         if (!selectedFile) return;
+
+        if (await isAnimatedImage(selectedFile)) {
+            notify({
+                title: 'Animated portrait',
+                severity: 'warning',
+                message: 'Only the first frame will be used as the card portrait.',
+            });
+        }
 
         if (selectedFile.type.startsWith('image/') && selectedFile.type !== 'image/png') {
             const img = new Image();

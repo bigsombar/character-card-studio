@@ -162,8 +162,8 @@ export default function CompressAssetsDialog({ assets, onClose, onCompress, onCo
 
                 {!preparing && measurement?.images.length === 0 && !error && (
                     <Typography color="text.secondary" sx={{ mb: 2 }} variant="body2">
-                        No locally stored PNG, JPEG or WebP images were found. Remote, GIF and AVIF
-                        assets are left as they are.
+                        No locally stored PNG, JPEG or WebP images were found. Remote, GIF, AVIF,
+                        APNG and animated WebP assets are left as they are.
                     </Typography>
                 )}
 

@@ -62,6 +62,13 @@ describe('extractRemoteMedia', () => {
         const [match] = extractRemoteMedia('(https://cdn.example.com/pic.png)');
         expect(match.url).toBe('https://cdn.example.com/pic.png');
     });
+
+    test('decodes HTML entities inside HTML attribute URLs', () => {
+        const [match] = extractRemoteMedia(
+            '<img src="https://cdn.example.com/pic.png?x=1&amp;y=2&#38;z=3">',
+        );
+        expect(match.url).toBe('https://cdn.example.com/pic.png?x=1&y=2&z=3');
+    });
 });
 
 describe('collectRemoteMedia', () => {

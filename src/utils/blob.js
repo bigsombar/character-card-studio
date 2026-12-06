@@ -1,5 +1,13 @@
-export function dataUrlToBlob(dataUrl) {
-    return fetch(dataUrl).then((response) => response.blob());
+export async function dataUrlToBlob(dataUrl, {maxBytes = 0} = {}) {
+    // Base64 expands by ~4/3; reject an obviously oversized string before the browser decodes it.
+    if (maxBytes > 0 && typeof dataUrl === 'string' && dataUrl.length > maxBytes * 1.5) {
+        throw new Error('Data URL is larger than the allowed limit.');
+    }
+    const blob = await fetch(dataUrl).then((response) => response.blob());
+    if (maxBytes > 0 && blob.size > maxBytes) {
+        throw new Error('Data URL is larger than the allowed limit.');
+    }
+    return blob;
 }
 
 export function blobToDataUrl(blob) {

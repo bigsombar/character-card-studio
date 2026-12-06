@@ -1,6 +1,8 @@
 import { extensionFromFilename } from './media';
 
-const STATIC_IMAGE_EXTENSIONS = new Set(['png', 'jpg', 'jpeg', 'webp', 'avif']);
+// Re-encoding image proxies are limited to formats that cannot carry animation. WebP, AVIF and
+// GIF can be animated, so they only use passthrough proxies instead of being flattened silently.
+const STATIC_IMAGE_EXTENSIONS = new Set(['png', 'jpg', 'jpeg']);
 
 function isStaticImageUrl(url) {
     try {

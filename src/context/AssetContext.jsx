@@ -3,13 +3,21 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState } 
 import { compressImageAssets as compressStoredImageAssets } from '../assets/assetCompression';
 import {
     defaultTypeForMedia,
-    extensionFromFilename,
+    MAX_FILE_BYTES,
+    MAX_HEADER_PROBE_BYTES,
+    MAX_TOTAL_ASSET_BYTES,
     mediaKindForAsset,
     mediaKindForExtension,
     mimeForExtension,
     typeOptionsForMedia,
     validateAssetFile,
 } from '../assets/media';
+import {
+    detectAnimation,
+    readImageDimensions,
+    sniffMedia,
+    stripTrailingData,
+} from '../assets/mediaProbe';
 import { createAssetUri, makeUniqueUri } from '../assets/paths';
 import { createThumbnail } from '../assets/thumbnails';
 import {
@@ -27,6 +35,36 @@ const AssetContext = createContext();
 
 function hasMainIcon(assets) {
     return assets.some((asset) => asset.type === 'icon' && asset.name === 'main');
+}
+
+/** Reads the first block of a file and classifies it by magic bytes, never by name or MIME. */
+async function probeHead(blob) {
+    try {
+        const bytes = new Uint8Array(await blob.slice(0, MAX_HEADER_PROBE_BYTES).arrayBuffer());
+        const detected = sniffMedia(bytes);
+        return {
+            animated: detected?.kind === 'image' ? Boolean(detectAnimation(bytes)?.animated) : false,
+            detected,
+            dimensions: detected?.kind === 'image' ? readImageDimensions(bytes) : null,
+        };
+    } catch {
+        return {animated: false, detected: null, dimensions: null};
+    }
+}
+
+/**
+ * Keeps the file-name validation but upgrades `ext`/`mime` when the bytes are recognised. A local
+ * add always creates a new URI, so changing the extension here cannot desync an existing card.
+ */
+function applyProbe(validation, probe) {
+    if (!probe.detected) return {...validation, recognized: false};
+    return {
+        ...validation,
+        ext: probe.detected.ext,
+        mediaKind: probe.detected.kind,
+        mime: probe.detected.mime,
+        recognized: true,
+    };
 }
 
 function applyMain(assets, targetUri) {
@@ -99,10 +137,15 @@ export function AssetProvider({children}) {
             for (let index = 0; index < files.length; index++) {
                 const file = files[index];
                 const options = optionsList[index] ?? {};
-                const validation = validateAssetFile(file);
-                if (!validation.ok) {
-                    throw new Error(`${file.name}: ${validation.errors.join(' ')}`);
+                const baseValidation = validateAssetFile(file);
+                if (!baseValidation.ok) {
+                    throw new Error(`${file.name}: ${baseValidation.errors.join(' ')}`);
                 }
+                const probe = await probeHead(file);
+                if (!probe.detected) {
+                    throw new Error(`${file.name}: the file is not a recognised image, audio or video.`);
+                }
+                const validation = applyProbe(baseValidation, probe);
 
                 const mediaKind = validation.mediaKind;
                 const type = options.type || defaultTypeForMedia(mediaKind, hasMainIcon(currentAssets));
@@ -121,6 +164,7 @@ export function AssetProvider({children}) {
                     ext: validation.ext,
                     mediaKind,
                     name,
+                    ...(options.origin ? {origin: options.origin} : {}),
                 });
 
                 added.push({
@@ -183,8 +227,11 @@ export function AssetProvider({children}) {
         const oldAsset = (cardData?.data?.assets ?? []).find((item) => item.uri === uri);
         if (!oldAsset) throw new Error('Asset not found.');
 
-        const validation = validateAssetFile(file);
-        if (!validation.ok) throw new Error(validation.errors.join(' '));
+        const baseValidation = validateAssetFile(file);
+        if (!baseValidation.ok) throw new Error(baseValidation.errors.join(' '));
+        const probe = await probeHead(file);
+        if (!probe.detected) throw new Error('The replacement is not a recognised image, audio or video.');
+        const validation = applyProbe(baseValidation, probe);
 
         const currentAssets = cardData?.data?.assets ?? [];
         const reserved = new Set(currentAssets.filter((item) => item.uri !== uri).map((item) => item.uri));
@@ -210,13 +257,16 @@ export function AssetProvider({children}) {
             if (newUri !== uri) await deleteStoredAsset(uri);
 
             patchCardData((prev) => {
-                let assets = (prev.data.assets ?? []).map((item) => (
-                    item.uri === uri
-                        ? {...item, uri: newUri, ext: validation.ext}
+                // Changing the extension changes the asset URI. Rewrite inline references in the
+                // same transaction; otherwise text that pointed at the old URI would break.
+                const data = newUri === uri ? prev.data : replaceUriInValue(prev.data, uri, newUri);
+                let assets = (data.assets ?? []).map((item) => (
+                    item.uri === newUri
+                        ? {...item, ext: validation.ext}
                         : item
                 ));
                 if (oldAsset.name === 'main') assets = applyMain(assets, newUri);
-                return { assets };
+                return {...data, assets};
             });
         } finally {
             setBusy(false);
@@ -366,8 +416,11 @@ export function AssetProvider({children}) {
         const iconFile = file instanceof File
             ? file
             : new File([file], 'card-portrait.png', {type: file?.type || 'image/png'});
-        const validation = validateAssetFile(iconFile);
-        if (!validation.ok) throw new Error(validation.errors.join(' '));
+        const baseValidation = validateAssetFile(iconFile);
+        if (!baseValidation.ok) throw new Error(baseValidation.errors.join(' '));
+        const probe = await probeHead(iconFile);
+        if (!probe.detected) throw new Error('The portrait is not a recognised image.');
+        const validation = applyProbe(baseValidation, probe);
 
         const existing = existingIndex === -1 ? null : assets[existingIndex];
         const reserved = new Set(
@@ -421,6 +474,8 @@ export function AssetProvider({children}) {
 
         const reserved = new Set(assets.map((asset) => asset.uri));
         const nextAssets = [];
+        const perDataUrlLimit = Math.max(...Object.values(MAX_FILE_BYTES));
+        let importedBytes = 0;
 
         for (const asset of assets) {
             if (typeof asset.uri !== 'string' || !asset.uri.startsWith('data:')) {
@@ -429,13 +484,44 @@ export function AssetProvider({children}) {
             }
 
             try {
-                const blob = await dataUrlToBlob(asset.uri);
-                const mime = blob.type || mimeForExtension(asset.ext);
-                const rawExt = mime.split('/')[1] || asset.ext || extensionFromFilename('asset.bin');
-                const ext = (
-                    extensionFromFilename(`asset.${rawExt}`) || asset.ext || 'bin'
-                ).toLowerCase();
-                const mediaKind = mediaKindForExtension(ext);
+                const blob = await dataUrlToBlob(asset.uri, {maxBytes: perDataUrlLimit});
+                const declaredMime = String(blob.type || '').toLowerCase();
+                const probe = await probeHead(blob);
+
+                // Text/HTML data URLs are not media. Keep the card entry so a round-trip is
+                // lossless, but never persist the payload as an asset. A generic MIME such as
+                // application/octet-stream is accepted when the bytes are recognisable media.
+                if (!probe.detected
+                    && (declaredMime.startsWith('text/') || declaredMime.startsWith('application/'))) {
+                    nextAssets.push(asset);
+                    continue;
+                }
+                if (importedBytes + blob.size > MAX_TOTAL_ASSET_BYTES) {
+                    throw new Error('the card exceeds the total asset budget');
+                }
+
+                let ext = asset.ext;
+                let mime = blob.type || mimeForExtension(asset.ext);
+                let mediaKind = mediaKindForExtension(ext);
+                if (probe.detected) {
+                    ext = probe.detected.ext;
+                    mime = probe.detected.mime;
+                    mediaKind = probe.detected.kind;
+                }
+
+                let stored = blob;
+                if (['png', 'jpg', 'jpeg', 'webp'].includes(ext)) {
+                    const raw = new Uint8Array(await blob.arrayBuffer());
+                    const trimmed = stripTrailingData(raw, ext);
+                    if (trimmed.byteLength !== raw.byteLength) {
+                        stored = new Blob([trimmed], {type: mime});
+                    }
+                }
+                if (importedBytes + stored.size > MAX_TOTAL_ASSET_BYTES) {
+                    throw new Error('the card exceeds the total asset budget');
+                }
+                importedBytes += stored.size;
+
                 const uri = makeUniqueUri(
                     createAssetUri({type: asset.type, name: asset.name, ext}),
                     reserved,
@@ -444,10 +530,10 @@ export function AssetProvider({children}) {
 
                 await putAsset({
                     uri,
-                    blob,
-                    thumb: await createThumbnail(blob, mediaKind) ?? undefined,
+                    blob: stored,
+                    thumb: await createThumbnail(stored, mediaKind) ?? undefined,
                     mime,
-                    size: blob.size,
+                    size: stored.size,
                     ext,
                     mediaKind,
                     name: asset.name || 'asset',

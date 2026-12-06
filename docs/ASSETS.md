@@ -21,7 +21,7 @@ Each entry follows the CCv3 asset shape:
 | `type` | Image: `icon`, `background`, `emotion`, `user_icon`, `other`. Audio: `x_audio`, `x_voice`, `x_sfx`, `x_bgm`, `other`. Video: `x_video`, `x_background`, `other`. Custom `x_` types are preserved. |
 | `uri` | `embeded://path` for local files, `data:` for self-contained JSON, `https://` for remote files, `ccdefault:` for a frontend-provided asset, or another scheme that is preserved but not loaded. |
 | `name` | Identifier used by the card. The selected icon or background is named `main`; other assets can use any name. |
-| `ext` | Lowercase extension without a dot. It must match the file contents. Only `[a-z0-9]`, up to 16 characters; any other value is replaced on import so it cannot inject path segments. |
+| `ext` | Lowercase extension without a dot. It must match the file contents. Only `[a-z0-9]`, up to 16 characters; any other value is replaced on import so it cannot inject path segments. New local files and `data:` assets derive `ext` from magic bytes; an existing CHARX keeps its `ext` and URI so a round-trip never desyncs the archive path. |
 
 Unknown asset fields are preserved verbatim during editing and export.
 
@@ -33,11 +33,19 @@ Unknown asset fields are preserved verbatim during editing and export.
 | Audio | `mp3`, `wav`, `ogg` | 50 MB |
 | Video | `mp4`, `webm` | 250 MB |
 
-Files added through the editor must use these extensions. A MIME type that does not match the
-extension is accepted with a warning; empty files and unsupported extensions are rejected. An asset
-with type `other` still uses one of the supported image, audio or video files — it is an asset role,
-not an arbitrary file format. A CHARX archive can carry additional referenced files under `other/`;
-they are stored and exported as-is.
+Files added through the editor must use these extensions. The actual type is confirmed from magic
+bytes, not from the file name or `Content-Type`; a mismatched name is reported and the detected
+extension is used for new files. Empty files and unsupported extensions are rejected. An asset with
+type `other` still uses one of the supported image, audio or video files — it is an asset role, not
+an arbitrary file format. A CHARX archive can carry additional referenced files under `other/`;
+they are stored and exported as-is, with a warning when the format is not previewable.
+
+SVG is never downloaded automatically. HEIC/HEIF is not supported by the browser pipeline and is
+rejected as a download, even though a CHARX can still carry such a file as opaque data.
+
+Image headers are checked before decoding: a side above 8192 px or more than 32 MP (8 MP per frame
+for animated files) is rejected on download. On import the bytes are kept and only the thumbnail is
+skipped, so an existing card never fails to load because of a large image.
 
 ## IndexedDB record
 
@@ -53,9 +61,13 @@ Each local URI maps to an `AssetRecord`:
   ext,
   mediaKind,    // image | audio | video | other
   name,
+  origin,       // optional: sourceUrl, route, fetchedAt, originalExt, reencoded
   updatedAt     // set by the storage layer
 }
 ```
+
+`origin` is local provenance for assets downloaded through the linked-media panel. It is shown in
+the asset details dialog and is never written to `card.data.assets` or exported.
 
 The card only contains metadata. An `embeded://` URI is local to this browser profile: it will not
 resolve after clearing site data or on another device. Export CHARX, or JSON with inlined assets, to
@@ -105,17 +117,25 @@ the host and a **Load** button; until it is pressed, no request leaves the brows
   reuse an existing local file with the same deterministic name. The import dialog offers the same
   flow when an imported card contains remote media links. JSON export inlines these text references
   together with the asset list.
+  Every download must have a recognised magic signature that matches the tag that referenced it
+  (`<img>` must be an image, `<audio>` audio, `<video>` video). The extension, MIME type and kind
+  come from the bytes; `Content-Type` and the URL extension are ignored. Image dimensions are read
+  from the header before decoding, and container trailing data is removed. The asset record keeps
+  `origin` (source URL, Direct or proxy name, fetch time, whether the format changed) for the
+  details dialog.
 - **CORS-blocked hosts** — a direct browser download requires the host to send CORS headers.
   Tools → Linked media has an opt-in fallback through 10 public CORS/image services: cors.dev,
   allOrigins, CodeTabs, cors.lol, CORS Workers demo, weserv.nl, wsrv.nl, DuckDuckGo, Google focus
   proxy and ThingProxy. Direct downloads have a 60-second header timeout and a 30-second body-stall
-  timeout; proxy attempts use a 5-second header timeout. Files download up to 4 at a time. Some
-  proxies impose their own caps (cors.dev 6 MiB, CodeTabs 5 MB, ThingProxy 100 KB). Image-only
-  services are skipped for audio/video and animated GIFs are never routed through re-encoding
-  proxies. Enabling the option requires a one-time risk acknowledgement stored in the
-  `ccs_proxy_consent` cookie; the enabled toggle is kept in `localStorage`. Proxies can observe the
-  requested URL and file contents. The import dialog deliberately does not offer the proxy toggle;
-  it only points to Tools.
+  timeout; proxy attempts use a 5-second header timeout, a 15-second body-stall timeout and a
+  60-second attempt deadline. Files download up to 4 at a time. Some proxies impose their own caps
+  (cors.dev 6 MiB, CodeTabs 5 MB, ThingProxy 100 KB). Image-only services are skipped for
+  audio/video, and WebP/AVIF/GIF are never routed through re-encoding image proxies because they
+  can be animated. Enabling the option requires a risk acknowledgement stored in the
+  `ccs_proxy_consent` cookie, versioned to the current proxy list; the enabled toggle is kept in
+  `localStorage` and can be withdrawn from the same panel. Proxies can observe the requested URL and
+  file contents, and may substitute or re-encode a response. The import dialog deliberately does not
+  offer the proxy toggle; it only points to Tools.
 - **Set as main** — exactly one icon or background of that type is named `main`; the previous main
   is renamed to `{type}-alt`.
 - **Delete** — removes the card entry and the IndexedDB blob.
@@ -131,10 +151,18 @@ the host and a **Load** button; until it is pressed, no request leaves the brows
 | V3 JSON | `embeded://` blobs are inlined as data URLs by default. Disabling inline keeps URIs and warns. |
 | V3 PNG | Only the main icon/portrait is kept. Audio, video and extra images are omitted with a warning. The embedded asset URI is `ccdefault:`, which points to the PNG image itself; re-importing the PNG converts it back to a local main icon asset. |
 
+All three formats remove private metadata from the exported copy by default: JPEG EXIF/XMP/IPTC/
+comment segments, PNG `eXIf`/`iTXt`/`zTXt` and non-card `tEXt` chunks, WebP `EXIF`/`XMP` chunks, and
+bytes appended after the container end. Pixels, ICC colour profiles, APNG/animated WebP frames and
+the `ccv3`/`chara` card chunks are preserved. The option is a checkbox in the export dialog and its
+state is saved in the `ccs_export_strip_metadata` cookie for a year. The stored asset is never
+modified; only the exported copy changes.
+
 ## Persistence and limits
 
 - Card metadata is autosaved to IndexedDB shortly after edits. `localStorage` is used only for the
-  one-time migration of the legacy card/portrait keys and for the proxy toggle.
+  one-time migration of the legacy card/portrait keys and for the proxy toggle; `localStorage` and
+  the `ccs_export_strip_metadata` cookie store display preferences, never card data.
 - Reloading the page keeps assets because blobs live in IndexedDB.
 - Clearing site data removes assets permanently; export a backup first.
 - The editor defines a 500 MB total asset budget constant (`MAX_TOTAL_ASSET_BYTES`). Browsers may

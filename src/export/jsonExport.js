@@ -1,6 +1,7 @@
 import { createExportSnapshot } from '../png/cardPng';
 import { blobToDataUrl } from '../utils/blob';
 import { replaceTextReferences } from '../assets/remoteMedia';
+import { sanitizeBlobForExport } from '../assets/sanitizeMedia';
 import { getAsset } from '../storage/assetStore';
 
 /**
@@ -8,11 +9,11 @@ import { getAsset } from '../storage/assetStore';
  * so the JSON is self-contained outside a CHARX archive.
  *
  * @param {Object} card
- * @param {{inlineAssets?: boolean, onProgress?: Function}} [options]
+ * @param {{inlineAssets?: boolean, stripMetadata?: boolean, onProgress?: Function}} [options]
  * @returns {Promise<{blob: Blob, card: Object, warnings: Array}>}
  */
 export default async function exportV3Json(card, options = {}) {
-    const {inlineAssets = true, onProgress = () => {}} = options;
+    const {inlineAssets = true, stripMetadata = true, onProgress = () => {}} = options;
     const outgoing = createExportSnapshot(card);
     const assets = outgoing.data.assets ?? [];
     const warnings = [];
@@ -41,7 +42,14 @@ export default async function exportV3Json(card, options = {}) {
             try {
                 const record = await getAsset(asset.uri);
                 if (!record) throw new Error('asset data is missing from IndexedDB');
-                const dataUrl = await blobToDataUrl(record.blob);
+                const clean = await sanitizeBlobForExport(record.blob, record.ext || asset.ext, {stripMetadata});
+                if (clean.stripped.length > 0) {
+                    warnings.push({
+                        code: 'JSON_METADATA_STRIPPED',
+                        message: `Private metadata (${clean.stripped.join(', ')}) was removed from "${asset.name ?? asset.uri}" in the exported copy.`,
+                    });
+                }
+                const dataUrl = await blobToDataUrl(clean.blob);
                 outputAssets.push({...asset, uri: dataUrl});
                 textUris[asset.uri] = dataUrl;
             } catch (error) {

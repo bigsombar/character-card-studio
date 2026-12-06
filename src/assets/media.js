@@ -43,6 +43,20 @@ export const MAX_FILE_BYTES = {
 
 export const MAX_TOTAL_ASSET_BYTES = 500 * 1024 * 1024;
 
+/**
+ * Validation limits. They are deliberately below browser ceilings (and below the 16.78 MP
+ * iOS canvas ceiling) so a crafted file cannot exhaust memory before a size check runs.
+ */
+export const MAX_IMAGE_SIDE = 8192;
+export const MAX_IMAGE_PIXELS = 32_000_000;
+export const MAX_ANIMATED_IMAGE_PIXELS = 8_000_000;
+export const MAX_VIDEO_WIDTH = 3840;
+export const MAX_VIDEO_HEIGHT = 2160;
+export const MAX_VIDEO_SECONDS = 300;
+export const MAX_AUDIO_SECONDS = 600;
+export const MAX_HEADER_PROBE_BYTES = 1024 * 1024;
+export const MAX_JSON_IMPORT_BYTES = 25 * 1024 * 1024;
+
 export const ACCEPTED_FILE_EXTENSIONS = Object.values(EXTENSIONS_BY_MEDIA).flat();
 
 export function normalizeExtension(value) {

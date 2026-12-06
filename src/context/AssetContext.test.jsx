@@ -28,7 +28,7 @@ function wrapper({children}) {
 }
 
 function pngFixtureFile(name = 'avatar.png') {
-    return new File([new Uint8Array([1, 2, 3, 4])], name, {type: 'image/png'});
+    return new File([makePngFixture()], name, {type: 'image/png'});
 }
 
 describe('AssetProvider', () => {

@@ -30,8 +30,8 @@ export default function ProxyConsentDialog({open, onCancel, onConfirm}) {
                 </Alert>
                 <Typography sx={{mb: 1.5}} variant="body2">
                     When a host blocks a direct download with CORS, the editor can retry the request through
-                    these public services. Files are downloaded in parallel and each proxy gets up to 5 seconds
-                    to respond before the next one is tried:
+                    these public services. Files are downloaded in parallel; each proxy gets up to 5 seconds
+                    to answer the request headers, then the file may keep streaming while data arrives:
                 </Typography>
                 <Box
                     component="ul"
@@ -47,6 +47,7 @@ export default function ProxyConsentDialog({open, onCancel, onConfirm}) {
                 <List dense disablePadding>
                     {[
                         'Proxy operators can see the requested URLs and the file contents passing through their servers.',
+                        'Operators can substitute or modify a response. Image services may re-encode a file, changing its format, colour profile, metadata or animation.',
                         'Downloaded files may be modified, incomplete or malicious. Scan them with your own tools before opening.',
                         'Availability, speed and size limits are not guaranteed and can change without notice.',
                         'Direct downloads remain the default; proxies are only tried after a direct request fails.',

@@ -4,6 +4,7 @@ import { createExportSnapshot } from '../png/cardPng';
 import { dataUrlToBlob } from '../utils/blob';
 import { extensionFromFilename, mediaKindForExtension, mimeForExtension, safeExtension } from '../assets/media';
 import { downloadRemoteMedia } from '../assets/downloadMedia';
+import { sanitizeBlobForExport } from '../assets/sanitizeMedia';
 import { getAsset } from '../storage/assetStore';
 import {
     CHARX_CARD_PATH,
@@ -39,7 +40,19 @@ function assetExtension(asset, path, blob) {
         || 'bin';
 }
 
-async function materializeAsset(asset, {embedRemote, reserved, warnings}) {
+async function exportEntryBlob(blob, ext, stripMetadata, warnings, asset) {
+    if (!stripMetadata) return blob;
+    const sanitized = await sanitizeBlobForExport(blob, ext, {stripMetadata: true});
+    if (sanitized.stripped.length > 0) {
+        warnings.push({
+            code: 'CHARX_METADATA_STRIPPED',
+            message: `Private metadata (${sanitized.stripped.join(', ')}) was removed from "${asset.name ?? asset.uri}" in the exported copy.`,
+        });
+    }
+    return sanitized.blob;
+}
+
+async function materializeAsset(asset, {embedRemote, reserved, stripMetadata, warnings}) {
     if (!asset || typeof asset.uri !== 'string') {
         return {asset: null, entry: null};
     }
@@ -57,7 +70,7 @@ async function materializeAsset(asset, {embedRemote, reserved, warnings}) {
             reserved.add(path);
             return {
                 asset: {...asset, uri: pathToEmbededUri(path), ext},
-                entry: {path, blob},
+                entry: {path, blob: await exportEntryBlob(blob, ext, stripMetadata, warnings, asset)},
             };
         } catch (error) {
             warnings.push({
@@ -84,7 +97,10 @@ async function materializeAsset(asset, {embedRemote, reserved, warnings}) {
         const ext = assetExtension(asset, path || existingPath, record.blob);
         return {
             asset: {...asset, uri: pathToEmbededUri(path), ext},
-            entry: {path, blob: record.blob},
+            entry: {
+                path,
+                blob: await exportEntryBlob(record.blob, ext, stripMetadata, warnings, asset),
+            },
         };
     }
 
@@ -100,7 +116,7 @@ async function materializeAsset(asset, {embedRemote, reserved, warnings}) {
             reserved.add(path);
             return {
                 asset: {...asset, uri: pathToEmbededUri(path), ext},
-                entry: {path, blob},
+                entry: {path, blob: await exportEntryBlob(blob, ext, stripMetadata, warnings, asset)},
             };
         } catch (error) {
             warnings.push({
@@ -137,13 +153,14 @@ async function materializeAsset(asset, {embedRemote, reserved, warnings}) {
  * stay unique. The card passed in is not modified. The two modes are mutually exclusive.
  *
  * @param {Object} card
- * @param {{onProgress?: Function, embedRemote?: boolean, useWebWorkers?: boolean, risuCompat?: boolean, sillyTavernCompat?: boolean}} [options]
+ * @param {{onProgress?: Function, embedRemote?: boolean, stripMetadata?: boolean, useWebWorkers?: boolean, risuCompat?: boolean, sillyTavernCompat?: boolean}} [options]
  * @returns {Promise<{blob: Blob, card: Object, warnings: Array, entries: Array, risuCompat: ?{converted: number, mirrors: number}, sillyTavernCompat: ?{converted: number, renamed: number, mirrors: number}}>}
  */
 export default async function exportCharx(card, options = {}) {
     const {
         onProgress = () => {},
         embedRemote = false,
+        stripMetadata = true,
         useWebWorkers = true,
         risuCompat = false,
         sillyTavernCompat = false,
@@ -166,7 +183,7 @@ export default async function exportCharx(card, options = {}) {
             message: `Preparing ${asset.name ?? `asset ${index + 1}`}…`,
         });
 
-        const result = await materializeAsset(asset, {embedRemote, reserved, warnings});
+        const result = await materializeAsset(asset, {embedRemote, reserved, stripMetadata, warnings});
         if (result.asset) outputAssets.push(result.asset);
         if (result.asset && asset?.uri !== result.asset.uri) aliases.set(asset.uri, result.asset.uri);
         if (result.entry) entries.push(result.entry);

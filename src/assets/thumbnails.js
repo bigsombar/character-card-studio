@@ -1,7 +1,22 @@
-import { MEDIA_KIND } from './media';
+import {
+    MAX_HEADER_PROBE_BYTES,
+    MAX_IMAGE_PIXELS,
+    MAX_VIDEO_HEIGHT,
+    MAX_VIDEO_WIDTH,
+    MEDIA_KIND,
+} from './media';
+import { readImageDimensions } from './mediaProbe';
 
-// A 40 MP budget keeps a crafted image from allocating a multi-gigabyte canvas.
-const MAX_IMAGE_PIXELS = 40_000_000;
+const THUMBNAIL_SIDE = 360;
+
+async function readHeaderDimensions(blob) {
+    try {
+        const head = new Uint8Array(await blob.slice(0, MAX_HEADER_PROBE_BYTES).arrayBuffer());
+        return readImageDimensions(head);
+    } catch {
+        return null;
+    }
+}
 
 function canvasToBlob(canvas) {
     return new Promise((resolve) => {
@@ -16,15 +31,26 @@ function canvasToBlob(canvas) {
 async function imageThumbnail(file) {
     if (typeof document === 'undefined') return null;
 
-    let source;
-    let width;
-    let height;
-    let revoke = null;
+    // Read the header first: a fitted image is decoded straight into the thumbnail size, so a
+    // large source never allocates a full-size pixel buffer just to preview it.
+    const dimensions = await readHeaderDimensions(file);
+    if (dimensions && dimensions.width * dimensions.height > MAX_IMAGE_PIXELS) return null;
 
-    if (typeof createImageBitmap === 'function') {
-        source = await createImageBitmap(file);
-        width = source.width;
-        height = source.height;
+    let source;
+    let revoke = null;
+    const scale = dimensions
+        ? Math.min(1, THUMBNAIL_SIDE / Math.max(dimensions.width, dimensions.height))
+        : 1;
+    const targetWidth = dimensions ? Math.max(1, Math.round(dimensions.width * scale)) : null;
+    const targetHeight = dimensions ? Math.max(1, Math.round(dimensions.height * scale)) : null;
+
+    const resizedDuringDecode = Boolean(targetWidth) && typeof createImageBitmap === 'function';
+    if (resizedDuringDecode) {
+        source = await createImageBitmap(file, {
+            resizeWidth: targetWidth,
+            resizeHeight: targetHeight,
+            resizeQuality: 'high',
+        });
     } else {
         const url = URL.createObjectURL(file);
         revoke = url;
@@ -34,19 +60,15 @@ async function imageThumbnail(file) {
             image.onerror = reject;
             image.src = url;
         });
-        width = source.naturalWidth || source.width;
-        height = source.naturalHeight || source.height;
     }
 
     try {
-        if (width * height > MAX_IMAGE_PIXELS) {
-            throw new Error(`Image is too large to preview (${width}×${height}).`);
-        }
-        const largestSide = 360;
-        const scale = Math.min(1, largestSide / Math.max(width, height));
+        const width = source.width || source.naturalWidth;
+        const height = source.height || source.naturalHeight;
+        const canvasScale = resizedDuringDecode ? 1 : scale;
         const canvas = document.createElement('canvas');
-        canvas.width = Math.max(1, Math.round(width * scale));
-        canvas.height = Math.max(1, Math.round(height * scale));
+        canvas.width = Math.max(1, Math.round(width * canvasScale));
+        canvas.height = Math.max(1, Math.round(height * canvasScale));
         const context = canvas.getContext('2d');
         context.drawImage(source, 0, 0, canvas.width, canvas.height);
         return await canvasToBlob(canvas);
@@ -72,6 +94,10 @@ async function videoThumbnail(file) {
             video.onerror = reject;
         });
 
+        const width = video.videoWidth || THUMBNAIL_SIDE;
+        const height = video.videoHeight || Math.round(THUMBNAIL_SIDE * 0.5625);
+        if (width > MAX_VIDEO_WIDTH || height > MAX_VIDEO_HEIGHT) return null;
+
         const target = Math.min(0.5, Math.max(0, (video.duration || 1) / 4));
         await new Promise((resolve, reject) => {
             video.onseeked = resolve;
@@ -79,9 +105,10 @@ async function videoThumbnail(file) {
             video.currentTime = target;
         });
 
+        const scale = Math.min(1, THUMBNAIL_SIDE / Math.max(width, height));
         const canvas = document.createElement('canvas');
-        canvas.width = video.videoWidth || 360;
-        canvas.height = video.videoHeight || 202;
+        canvas.width = Math.max(1, Math.round(width * scale));
+        canvas.height = Math.max(1, Math.round(height * scale));
         const context = canvas.getContext('2d');
         context.drawImage(video, 0, 0, canvas.width, canvas.height);
         return await canvasToBlob(canvas);

@@ -1,6 +1,15 @@
-import { BlobReader, BlobWriter, TextWriter, ZipReader } from '@zip.js/zip.js';
+import { BlobReader, TextWriter, ZipReader } from '@zip.js/zip.js';
 
-import { extensionFromFilename, mediaKindForExtension, mimeForExtension, safeExtension, MAX_FILE_BYTES, MAX_TOTAL_ASSET_BYTES } from '../assets/media';
+import {
+    extensionFromFilename,
+    MAX_FILE_BYTES,
+    MAX_HEADER_PROBE_BYTES,
+    MAX_TOTAL_ASSET_BYTES,
+    mediaKindForExtension,
+    mimeForExtension,
+    safeExtension,
+} from '../assets/media';
+import { readImageDimensions, sniffMedia, stripTrailingData } from '../assets/mediaProbe';
 import { createThumbnail } from '../assets/thumbnails';
 import normalizeImportedCard from '../spec/normalizeImportedCard';
 import { putAsset } from '../storage/assetStore';
@@ -17,6 +26,46 @@ import {
 
 function totalUncompressedSize(entries) {
     return entries.reduce((total, entry) => total + (entry.directory ? 0 : (entry.uncompressedSize || 0)), 0);
+}
+
+/**
+ * Writes an inflated ZIP entry into memory while counting the bytes that actually arrive.
+ * `uncompressedSize` in the central directory is attacker-controlled, so the declared value is
+ * only a cheap pre-filter; this writer aborts as soon as the real output exceeds the limit.
+ */
+class LimitedChunkWriter {
+    constructor(limit, type = 'application/octet-stream') {
+        this.chunks = [];
+        this.limit = limit;
+        this.type = type;
+        this.size = 0;
+        this.writable = new WritableStream({
+            write: (chunk) => {
+                this.size += chunk.byteLength;
+                if (this.size > this.limit) {
+                    throw new Error(`asset exceeds the ${Math.round(this.limit / 1024 / 1024)} MB limit`);
+                }
+                this.chunks.push(chunk);
+            },
+        });
+    }
+
+    toBlob() {
+        return new Blob(this.chunks, {type: this.type});
+    }
+}
+
+async function probeBlob(blob) {
+    try {
+        const head = new Uint8Array(await blob.slice(0, MAX_HEADER_PROBE_BYTES).arrayBuffer());
+        const detected = sniffMedia(head);
+        return {
+            detected,
+            dimensions: detected?.kind === 'image' ? readImageDimensions(head) : null,
+        };
+    } catch {
+        return {detected: null, dimensions: null};
+    }
 }
 
 /**
@@ -134,10 +183,25 @@ export default async function importCharx(file, options = {}) {
                     throw new Error(`asset exceeds the ${Math.round(perAssetLimit / 1024 / 1024)} MB limit`);
                 }
                 const mime = mimeForExtension(ext);
-                const blob = await entry.getData(new BlobWriter(mime));
+                const writer = new LimitedChunkWriter(perAssetLimit, mime);
+                await entry.getData(writer.writable);
+                let blob = writer.toBlob();
                 if (blob.size > perAssetLimit) {
                     throw new Error(`asset exceeds the ${Math.round(perAssetLimit / 1024 / 1024)} MB limit`);
                 }
+
+                // Normalise the stored MIME from the bytes, but never rewrite `asset.ext` or
+                // `asset.uri`: an existing CHARX must keep its archive path and card metadata.
+                const probe = await probeBlob(blob);
+                const storedMime = probe.detected?.mime || blob.type || mime;
+                if (probe.detected && ['png', 'jpg', 'jpeg', 'webp'].includes(probe.detected.ext)) {
+                    const raw = new Uint8Array(await blob.arrayBuffer());
+                    const trimmed = stripTrailingData(raw, probe.detected.ext);
+                    if (trimmed.byteLength !== raw.byteLength) {
+                        blob = new Blob([trimmed], {type: storedMime});
+                    }
+                }
+
                 if (importedBytes + blob.size > MAX_TOTAL_ASSET_BYTES) {
                     throw new Error('asset exceeds the total CHARX asset budget');
                 }
@@ -148,7 +212,7 @@ export default async function importCharx(file, options = {}) {
                     uri: asset.uri,
                     blob,
                     thumb: thumb ?? undefined,
-                    mime: blob.type || mime,
+                    mime: storedMime,
                     size: blob.size,
                     ext,
                     mediaKind,
