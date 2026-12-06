@@ -1,5 +1,5 @@
 import { buildPlan, ImportRun } from './sim.js';
-import { ORDER, VIEWS } from './views.js';
+import { VIEWS } from './views.js';
 
 const deviceEl = document.querySelector('.device');
 const baseEl = document.querySelector('.device__base');
@@ -8,17 +8,17 @@ const stageEl = document.querySelector('.g-stage');
 const overlayHost = document.querySelector('.device__overlay');
 const notesEl = document.querySelector('.g-notes-body');
 const statusEl = document.querySelector('.g-status');
-const numsEl = document.querySelector('.g-nums');
 const preEl = document.querySelector('.device__pre');
 
 const state = {
     device: 'desktop',
-    variant: { desktop: 'd1', mobile: 'm1' },
+    variant: { desktop: 'd2', mobile: 'm5' },
     speed: 1,
     delay: false,
     fail: false,
     reduce: false,
     zoom: 'fit',
+    seek: null,
 };
 
 let run = null;
@@ -42,7 +42,7 @@ function later(fn, ms) {
 
 function fit() {
     const { w, h } = deviceSize();
-    const pad = 40;
+    const pad = document.body.classList.contains('kiosk') ? 0 : 40;
     const availableW = stageEl.clientWidth - pad;
     const availableH = stageEl.clientHeight - pad;
     const scale = state.zoom === '100' ? 1 : Math.min(1, availableW / w, availableH / h);
@@ -58,12 +58,17 @@ function setStatus(lines) {
     if (statusEl) statusEl.innerHTML = lines;
 }
 
+function clearSeek() {
+    // Any real interaction leaves the frozen screenshot state.
+    state.seek = null;
+    document.documentElement.classList.remove('snap');
+}
+
 function renderNotes() {
     const key = state.variant[state.device];
     const meta = VIEWS[key];
-    const index = ORDER.indexOf(key) + 1;
     notesEl.innerHTML = `
-        <span class="g-idx">${String(index).padStart(2, '0')}</span>
+        <span class="g-idx">${key.toUpperCase()}</span>
         <div class="g-note-main">
             <h2>${meta.name} <span style="color:#747474;font-weight:500">· ${state.device === 'mobile' ? '390 px' : '1440 px'}</span></h2>
             <p>${meta.blurb}</p>
@@ -73,22 +78,19 @@ function renderNotes() {
 }
 
 function syncChrome() {
-    for (const button of numsEl.children) {
-        const key = button.dataset.key;
-        button.setAttribute('aria-pressed', String(state.variant[state.device] === key));
-        button.textContent = key.slice(1);
-        button.title = VIEWS[key].name;
-    }
     for (const button of document.querySelectorAll('[data-device]')) {
         button.setAttribute('aria-pressed', String(state.device === button.dataset.device));
     }
-    document.querySelectorAll('[data-variant]').forEach((button) => {
-        button.hidden = VIEWS[button.dataset.variant].kind !== state.device;
-    });
     renderNotes();
 }
 
+function showKioskHint(show) {
+    const hint = document.querySelector('.kiosk-hint');
+    if (hint) hint.classList.toggle('is-on', show);
+}
+
 function destroyOverlay() {
+    showKioskHint(false);
     clearTimers();
     if (run) {
         run.stop();
@@ -99,19 +101,18 @@ function destroyOverlay() {
     preEl.hidden = true;
 }
 
-// Centered panels, the docked tray, sheets and full-screen views need different containers.
-const LAYOUT = { d1: 'center', d2: 'center', d3: 'tray', d4: 'center', d5: 'center', m1: 'full', m2: 'sheet', m3: 'center', m4: 'full', m5: 'full' };
+// D2 is a centered dialog, M5 takes over the whole screen.
+const LAYOUT = { d2: 'center', m5: 'full' };
 
 function mountOverlay() {
     const key = state.variant[state.device];
-    const meta = VIEWS[key];
     const layout = LAYOUT[key];
     const ov = document.createElement('div');
     ov.className = layout === 'full' ? 'ov' : `ov ov--${layout}`;
     ov.dataset.ov = key;
     overlayHost.innerHTML = '';
     overlayHost.append(ov);
-    view = meta.render(ov, { phone: state.device === 'mobile' });
+    view = VIEWS[key].render(ov, { phone: state.device === 'mobile' });
     shownAt = performance.now();
     return ov;
 }
@@ -130,9 +131,7 @@ function start() {
     let finished = false;
 
     preEl.hidden = true;
-    setStatus(isMobile
-        ? 'mobile · 390 × 844\nwaiting…'
-        : 'desktop · 1440 × 900\nwaiting…');
+    setStatus(`${isMobile ? 'mobile · 390 × 844' : 'desktop · 1440 × 900'}\nwaiting…`);
 
     // Real behaviour: the inline indicator is enough for the first two seconds.
     if (state.delay) {
@@ -184,6 +183,7 @@ function start() {
                 ov.classList.add('is-closing');
                 later(() => {
                     overlayHost.innerHTML = '';
+                    if (document.body.classList.contains('kiosk')) showKioskHint(true);
                 }, 240);
             }, 1100);
         },
@@ -204,12 +204,6 @@ function start() {
     }
 }
 
-function clearSeek() {
-    // Any real interaction leaves the frozen screenshot state.
-    state.seek = null;
-    document.documentElement.classList.remove('snap');
-}
-
 function setDevice(device) {
     if (state.device === device) return;
     clearSeek();
@@ -221,27 +215,10 @@ function setDevice(device) {
     start();
 }
 
-function setVariant(key) {
-    if (VIEWS[key].kind !== state.device) return;
-    clearSeek();
-    state.variant[state.device] = key;
-    syncChrome();
-    start();
-    history.replaceState(null, '', `#${key}`);
-}
-
 // ---- chrome wiring --------------------------------------------------------
 
 document.querySelectorAll('[data-device]').forEach((button) => {
-    button.addEventListener('click', () => {
-        setDevice(button.dataset.device);
-        history.replaceState(null, '', `#${state.variant[state.device]}`);
-    });
-});
-
-numsEl.addEventListener('click', (event) => {
-    const button = event.target.closest('button[data-key]');
-    if (button) setVariant(button.dataset.key);
+    button.addEventListener('click', () => setDevice(button.dataset.device));
 });
 
 document.querySelector('.js-replay').addEventListener('click', () => {
@@ -281,22 +258,41 @@ window.addEventListener('keydown', (event) => {
     const key = event.key.toLowerCase();
     if (key === ' ') {
         event.preventDefault();
+        clearSeek();
         start();
         return;
     }
     if (key === 'd' || key === 'm') {
         setDevice(key === 'd' ? 'desktop' : 'mobile');
-        return;
-    }
-    if (/^[1-5]$/.test(key)) {
-        const index = Number(key) - 1;
-        const candidates = ORDER.filter((id) => VIEWS[id].kind === state.device);
-        setVariant(candidates[index]);
     }
 });
 
 window.addEventListener('resize', fit);
 new ResizeObserver(() => fit()).observe(stageEl);
+
+// ---- boot ----------------------------------------------------------------
+
+const params = new URLSearchParams(location.search);
+const kiosk = params.get('kiosk');
+
+if (kiosk && VIEWS[kiosk]) {
+    // Phone check: one URL renders only the device, edge to edge. Tap to replay.
+    document.body.classList.add('kiosk');
+    state.device = VIEWS[kiosk].kind === 'mobile' ? 'mobile' : 'desktop';
+    state.variant[state.device] = kiosk;
+    if (state.device === 'mobile') document.body.classList.add('kiosk-m');
+    document.addEventListener('click', (event) => {
+        if (event.target.closest('button, a, input, select, textarea')) return;
+        clearSeek();
+        start();
+    });
+}
+
+document.body.dataset.device = state.device;
+deviceEl.classList.toggle('device--m', state.device === 'mobile');
+syncChrome();
+fit();
+start();
 
 // ---- dev hook -------------------------------------------------------------
 
@@ -305,17 +301,3 @@ window.setSeek = (value) => {
     document.documentElement.classList.toggle('snap', state.seek !== null);
     start();
 };
-
-// ---- boot ----------------------------------------------------------------
-
-const hash = location.hash.replace('#', '');
-if (VIEWS[hash]) {
-    state.device = VIEWS[hash].kind === 'mobile' ? 'mobile' : 'desktop';
-    state.variant[state.device] = hash;
-}
-
-document.body.dataset.device = state.device;
-deviceEl.classList.toggle('device--m', state.device === 'mobile');
-syncChrome();
-fit();
-start();
