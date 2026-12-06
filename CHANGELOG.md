@@ -6,6 +6,14 @@ All notable changes to Character Card Studio are documented here. The format fol
 
 ## [Unreleased]
 
+## [1.3.10] - 2026-12-06
+
+### Fixed
+
+- Importing a card no longer revokes an object URL that a portrait or thumbnail is still painting.
+  When two components resolve the same asset at once (the portrait panel and the export context),
+  they now share the first URL instead of replacing and revoking it.
+
 ## [1.3.9] - 2026-12-06
 
 ### Fixed
@@ -331,7 +339,8 @@ First stable release and baseline for future changes.
 - V2 export is intentionally not supported.
 - Browser storage is per-browser and is removed when site data is cleared.
 
-[Unreleased]: https://github.com/bigsombar/character-card-studio/compare/v1.3.9...HEAD
+[Unreleased]: https://github.com/bigsombar/character-card-studio/compare/v1.3.10...HEAD
+[1.3.10]: https://github.com/bigsombar/character-card-studio/releases/tag/v1.3.10
 [1.3.9]: https://github.com/bigsombar/character-card-studio/releases/tag/v1.3.9
 [1.3.8]: https://github.com/bigsombar/character-card-studio/releases/tag/v1.3.8
 [1.3.7]: https://github.com/bigsombar/character-card-studio/releases/tag/v1.3.7
