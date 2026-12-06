@@ -2,17 +2,42 @@ import { useEffect, useState } from 'react';
 
 import { getAsset } from '../storage/assetStore';
 import { useAssets } from '../context/AssetContext';
+import {
+    cachedUrl,
+    fetchAsset,
+    peekAsset,
+    releaseEntry,
+    retainEntry,
+    storeUrl,
+} from './assetUrlCache';
 
 /**
  * Resolves data:/https:/ccdefault:/embeded:// asset URIs to a URL usable by <img>/<audio>/<video>.
  * Remote HTTPS assets are opt-in: a card must not trigger an outbound request just by being opened.
- * Object URLs are created lazily and revoked on cleanup.
+ *
+ * Object URLs are owned by the session cache, so remounting a section (tab switch) reuses the
+ * same URL instead of re-reading IndexedDB and re-decoding the image.
  */
 export default function useAssetUrl(uri, {thumb = false, fallbackToFull = false, allowRemote = false} = {}) {
     const assets = useAssets();
     const version = assets?.assetVersion ?? 0;
     const remote = typeof uri === 'string' && /^https:\/\//i.test(uri);
-    const [state, setState] = useState({url: null, record: null, loading: Boolean(uri), error: null});
+    const embeded = typeof uri === 'string' && uri.startsWith('embeded://');
+    const variant = `${thumb ? 't' : 'f'}${fallbackToFull ? 'F' : ''}`;
+
+    const [state, setState] = useState(() => {
+        if (!embeded) {
+            return {url: null, record: null, loading: Boolean(uri), error: null};
+        }
+        const entry = peekAsset(version, uri);
+        const url = cachedUrl(entry, variant);
+        return {
+            url,
+            record: entry?.meta ?? null,
+            loading: !url,
+            error: null,
+        };
+    });
 
     useEffect(() => {
         if (!uri) {
@@ -43,7 +68,7 @@ export default function useAssetUrl(uri, {thumb = false, fallbackToFull = false,
                 url: allowRemote ? uri : null,
                 record: null,
                 loading: false,
-                error: allowRemote ? null : 'Remote asset — not loaded.',
+                error: allowRemote ? null : 'Remote asset - not loaded.',
             });
             return undefined;
         }
@@ -55,27 +80,38 @@ export default function useAssetUrl(uri, {thumb = false, fallbackToFull = false,
             return undefined;
         }
 
-        if (!uri.startsWith('embeded://')) {
+        if (!embeded) {
             setState({url: null, record: null, loading: false, error: 'Unsupported asset URI scheme.'});
             return undefined;
         }
 
+        const cached = peekAsset(version, uri);
+        const ready = cachedUrl(cached, variant);
+        if (ready) {
+            setState({url: ready, record: cached?.meta ?? null, loading: false, error: null});
+            retainEntry(cached);
+            return () => releaseEntry(cached);
+        }
+
         let cancelled = false;
-        let objectUrl = null;
-        setState({url: null, record: null, loading: true, error: null});
+        let retained = null;
+        setState({url: null, record: cached?.meta ?? null, loading: true, error: null});
 
         (async () => {
             try {
-                const record = await getAsset(uri);
+                const record = await fetchAsset(version, uri, () => getAsset(uri));
                 if (!record) throw new Error('Asset data is missing from IndexedDB.');
                 const blob = thumb
                     ? (record.thumb ?? (fallbackToFull ? record.blob : null))
                     : record.blob;
                 if (!blob) throw new Error('Asset preview is not available.');
-                objectUrl = URL.createObjectURL(blob);
+                const objectUrl = URL.createObjectURL(blob);
+                const entry = storeUrl(version, uri, variant, objectUrl, blob.size);
+                retainEntry(entry);
+                retained = entry;
                 if (cancelled) {
-                    URL.revokeObjectURL(objectUrl);
-                    objectUrl = null;
+                    releaseEntry(retained);
+                    retained = null;
                 } else {
                     setState({url: objectUrl, record, loading: false, error: null});
                 }
@@ -86,9 +122,12 @@ export default function useAssetUrl(uri, {thumb = false, fallbackToFull = false,
 
         return () => {
             cancelled = true;
-            if (objectUrl) URL.revokeObjectURL(objectUrl);
+            if (retained) {
+                releaseEntry(retained);
+                retained = null;
+            }
         };
-    }, [uri, thumb, fallbackToFull, version, remote, allowRemote]);
+    }, [uri, thumb, fallbackToFull, version, remote, allowRemote, embeded, variant]);
 
     return {...state, remote};
 }

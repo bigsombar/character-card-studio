@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useMemo, useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 
 import { compressImageAssets as compressStoredImageAssets } from '../assets/assetCompression';
 import {
@@ -20,6 +20,7 @@ import {
     putAsset,
 } from '../storage/assetStore';
 import { dataUrlToBlob } from '../utils/blob';
+import { pruneAssetCache } from '../hooks/assetUrlCache';
 import { useCardStore } from './cardStoreContext';
 
 const AssetContext = createContext();
@@ -80,6 +81,11 @@ export function AssetProvider({children}) {
     const [busy, setBusy] = useState(false);
 
     const bumpVersion = useCallback(() => setAssetVersion((value) => value + 1), []);
+
+    // Replaced or deleted assets bump the version; drop their object URLs once nothing renders them.
+    useEffect(() => {
+        pruneAssetCache(assetVersion);
+    }, [assetVersion]);
 
     const addFiles = useCallback(async (files, optionsList = []) => {
         if (!files?.length) return [];

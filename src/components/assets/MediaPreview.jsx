@@ -46,7 +46,8 @@ function remoteHost(uri) {
 
 /**
  * Renders an asset in the grid (variant="card") or in the details dialog (variant="detail").
- * Remote/data/embedded URIs all go through useAssetUrl so object URLs are revoked on cleanup.
+ * Remote/data/embedded URIs all go through useAssetUrl, which shares one object URL per asset
+ * across remounts through the session cache.
  */
 export default function MediaPreview({asset, variant = 'card', onOpen, maxHeight}) {
     const kind = mediaKindForAsset(asset);

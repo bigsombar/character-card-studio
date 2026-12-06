@@ -10,6 +10,17 @@ const DESKTOP_CHROME_HEIGHT = 380;
 const MAX_IMAGE_WIDTH = { compact: 320, full: 400 };
 const PANEL_PADDING = { compact: 12, full: 16 };
 
+// The panel unmounts with its section, so remounting used to forget the intrinsic size and
+// reserve an empty box until `onLoad`. Cache it per object URL (URLs are stable via the asset
+// cache) so a revisit paints at the final size on the first frame.
+const naturalSizeCache = new Map();
+
+function rememberNaturalSize(url, size) {
+    if (!url) return;
+    if (naturalSizeCache.size > 50) naturalSizeCache.clear();
+    naturalSizeCache.set(url, size);
+}
+
 function imageFitSize({ availableWidth, compact, naturalSize, viewportHeight }) {
     if (!naturalSize || !availableWidth) return null;
 
@@ -37,7 +48,7 @@ export default function PortraitPanel({ compact = false, displayPortrait, fileNa
     const inputRef = useRef(null);
     const containerRef = useRef(null);
     const [availableWidth, setAvailableWidth] = useState(0);
-    const [naturalSize, setNaturalSize] = useState(null);
+    const [naturalSize, setNaturalSize] = useState(() => naturalSizeCache.get(displayPortrait) ?? null);
     const [viewportHeight, setViewportHeight] = useState(() => (
         typeof window === 'undefined' ? 900 : window.innerHeight
     ));
@@ -76,9 +87,15 @@ export default function PortraitPanel({ compact = false, displayPortrait, fileNa
     const handleImageLoad = (event) => {
         const { naturalHeight, naturalWidth } = event.currentTarget;
         if (naturalWidth > 0 && naturalHeight > 0) {
-            setNaturalSize({ height: naturalHeight, width: naturalWidth });
+            const size = { height: naturalHeight, width: naturalWidth };
+            rememberNaturalSize(displayPortrait, size);
+            setNaturalSize(size);
         }
     };
+
+    useEffect(() => {
+        setNaturalSize(naturalSizeCache.get(displayPortrait) ?? null);
+    }, [displayPortrait]);
 
     return (
         <Box
