@@ -3,6 +3,21 @@
 The editor is dark-only by design. This document records the visual, layout and accessibility rules
 so new sections stay consistent.
 
+## Visual code comes first
+
+This document is the source of truth for how the editor looks. Visual consistency outranks external
+audits, Lighthouse scores, framework defaults and generic accessibility guidance. When a requirement
+cannot be met inside this visual language, adjust or reject the requirement, never the visual code.
+
+Every UI change must reuse the tokens below and match the surrounding surfaces. A new color, border
+weight, radius or one-off component override requires an explicit update to this document first.
+That rule applies to audits too: do not brighten input borders, swap surfaces or add local `sx`
+overrides just to satisfy an external checklist.
+
+Form fields are not a separate visual layer. Their 1px outline uses the same `Border` token as
+panels and dividers; interactivity is expressed with the `Border strong` hover and the yellow focus
+ring. Do not reintroduce an input-only border color.
+
 ## Palette
 
 | Token | Hex | Use |
@@ -11,7 +26,8 @@ so new sections stay consistent.
 | Deep background | `#1E1E1E` | Inputs, code, media wells |
 | Surface | `#2F2F2F` | Panels, dialogs, accordions |
 | Raised surface | `#363636` | Hover states and nested panels |
-| Border | `#404040` | Dividers and outlines |
+| Border | `#404040` | Dividers and outlines, including input borders |
+| Border strong | `#5A5A5A` | Hover and expanded outlines |
 | Text | `#F2F0E9` | Primary copy |
 | Muted text | `#B3B3B3` | Secondary copy, labels |
 | Disabled text | `#747474` | Disabled affordances only |
@@ -101,6 +117,8 @@ Adding a desktop card field without a help entry should fail review; mobile prev
 - The theme respects `prefers-reduced-motion`.
 - Target: Lighthouse Accessibility 100 and `axe-core` smoke tests with no violations.
 - Color contrast is checked with Lighthouse rather than jsdom.
+- Accessibility fixes must fit the visual code above. Never change palette tokens, borders or
+  surfaces to chase a score; document the exception instead.
 
 ## Responsive behavior
 

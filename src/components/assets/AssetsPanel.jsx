@@ -223,9 +223,6 @@ export default function AssetsPanel({ phone = false }) {
                                 bgcolor: '#1E1E1E',
                                 borderRadius: '12px',
                                 minHeight: 44,
-                                '& fieldset': { borderColor: 'inputBorder' },
-                                '&:hover fieldset': { borderColor: '#8A8A8A' },
-                                '&.Mui-focused fieldset': { borderColor: '#FFE400' },
                             },
                             '& input': { fontSize: 16 },
                         }}

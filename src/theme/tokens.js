@@ -6,8 +6,7 @@ export const tokens = {
         surface: '#2F2F2F',
         surfaceRaised: '#363636',
         border: '#404040',
-        // Input borders need 3:1 against the surrounding paper (WCAG 1.4.11), not just the fill.
-        inputBorder: '#7A7A7A',
+        borderStrong: '#5A5A5A',
         text: '#F2F0E9',
         textMuted: '#B3B3B3',
         textPlaceholder: '#8F8F8F',

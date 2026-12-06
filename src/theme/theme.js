@@ -52,7 +52,6 @@ export const theme = createTheme({
             placeholder: color.textPlaceholder,
         },
         divider: color.border,
-        inputBorder: color.inputBorder,
         action: {
             hover: 'rgba(255, 228, 0, 0.08)',
             selected: 'rgba(20, 167, 108, 0.16)',
@@ -184,10 +183,10 @@ export const theme = createTheme({
                         color: color.textDisabled,
                     },
                     '& .MuiOutlinedInput-notchedOutline': {
-                        borderColor: color.inputBorder,
+                        borderColor: color.border,
                     },
                     '&:hover .MuiOutlinedInput-notchedOutline': {
-                        borderColor: '#8A8A8A',
+                        borderColor: color.borderStrong,
                     },
                     '&.Mui-focused .MuiOutlinedInput-notchedOutline': {
                         borderColor: color.yellow,
@@ -252,7 +251,7 @@ export const theme = createTheme({
                     borderRadius: shape.input,
                     '&:before': { display: 'none' },
                     '&.Mui-expanded': {
-                        borderColor: '#5A5A5A',
+                        borderColor: color.borderStrong,
                     },
                 },
             },
