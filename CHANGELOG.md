@@ -4,10 +4,13 @@ All notable changes to Character Card Studio are documented here. The format fol
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [1.4.0] - 2026-12-07
 
 ### Added
 
+- Imports that run longer than two seconds show a staged progress overlay: the pipeline dialog on
+  desktop and the phase and tick screen on phones. CHARX imports report stages, the asset queue and
+  per-entry progress, and a second import is refused while the first one runs.
 - Remote media downloads are validated by magic bytes, not by `Content-Type` or the URL extension.
   An HTML page, SVG, archive or other non-media body served as an image is rejected.
 - Image dimensions are read from the container header before decoding, with 8192 px / 32 MP limits
@@ -22,6 +25,9 @@ All notable changes to Character Card Studio are documented here. The format fol
 
 ### Changed
 
+- Every outlined field uses the shared surface border again, with a stronger hover and expanded
+  state, instead of the input-only contrast border added in v1.3.8. Asset-card hover, inline
+  selects and export radio outlines use the same strong border token.
 - CHARX import enforces the per-entry byte budget while inflating, instead of trusting the declared
   `uncompressedSize` in the ZIP central directory.
 - The proxy acknowledgement is versioned to the current proxy list and can be withdrawn. The
@@ -31,6 +37,8 @@ All notable changes to Character Card Studio are documented here. The format fol
 
 ### Fixed
 
+- Mobile text fields no longer draw a yellow focus outline, and the full-screen field editor opens
+  without raising the keyboard until the text area is tapped. Desktop focus rings are unchanged.
 - HTML entities in card text (`&amp;`, `&#39;`) no longer produce broken download URLs.
 - Replacing an asset with a different real format now rewrites inline references when the asset URI
   changes.
@@ -370,7 +378,8 @@ First stable release and baseline for future changes.
 - V2 export is intentionally not supported.
 - Browser storage is per-browser and is removed when site data is cleared.
 
-[Unreleased]: https://github.com/bigsombar/character-card-studio/compare/v1.3.10...HEAD
+[Unreleased]: https://github.com/bigsombar/character-card-studio/compare/v1.4.0...HEAD
+[1.4.0]: https://github.com/bigsombar/character-card-studio/releases/tag/v1.4.0
 [1.3.10]: https://github.com/bigsombar/character-card-studio/releases/tag/v1.3.10
 [1.3.9]: https://github.com/bigsombar/character-card-studio/releases/tag/v1.3.9
 [1.3.8]: https://github.com/bigsombar/character-card-studio/releases/tag/v1.3.8
