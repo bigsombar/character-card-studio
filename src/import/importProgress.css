@@ -93,13 +93,18 @@
 
 .ip-d2-head {
   display: flex;
-  align-items: flex-start;
-  gap: 16px;
+  flex-direction: column;
   padding: 20px 24px 16px;
   border-bottom: 1px solid var(--ip-border);
 }
 
-.ip-d2-head .grow {
+.ip-d2-headrow {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+}
+
+.ip-d2-headrow .grow {
   flex: 1;
   min-width: 0;
 }

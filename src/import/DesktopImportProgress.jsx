@@ -60,31 +60,33 @@ export default function DesktopImportProgress({ state, titleId, descriptionId })
     return (
         <div className="ip ip-d2">
             <header className="ip-d2-head">
-                <div className="grow">
-                    <p className="ip-overline">Importing · {FORMAT_LABELS[state.format] ?? 'card'}</p>
-                    <h2 className="ip-title" id={titleId}>{state.fileName || 'Card import'}</h2>
-                    <p className="ip-sub" id={descriptionId}>
-                        {state.bytes > 0 ? `${(state.bytes / 1048576).toFixed(1)} MB · ` : ''}
-                        {state.assetsTotal > 0
-                            ? `${state.assetsTotal} embedded assets`
-                            : 'validating before it reaches your card'}
-                    </p>
-                    <div className="ip-barline">
-                        <div
-                            aria-label="Import progress"
-                            aria-valuemax="100"
-                            aria-valuemin="0"
-                            aria-valuenow={percent}
-                            aria-valuetext={`${percent}%, ${state.completed} of ${state.total} files`}
-                            className={progressBarClass(state)}
-                            role="progressbar"
-                        >
-                            <i style={{ transform: `scaleX(${state.overall})` }} />
-                        </div>
-                        <span className="ip-pct">{percent}%</span>
+                <div className="ip-d2-headrow">
+                    <div className="grow">
+                        <p className="ip-overline">Importing · {FORMAT_LABELS[state.format] ?? 'card'}</p>
+                        <h2 className="ip-title" id={titleId}>{state.fileName || 'Card import'}</h2>
+                        <p className="ip-sub" id={descriptionId}>
+                            {state.bytes > 0 ? `${(state.bytes / 1048576).toFixed(1)} MB · ` : ''}
+                            {state.assetsTotal > 0
+                                ? `${state.assetsTotal} embedded assets`
+                                : 'validating before it reaches your card'}
+                        </p>
                     </div>
+                    <span className="ip-eta">{state.done ? 'finishing…' : formatEta(state.etaMs)}</span>
                 </div>
-                <span className="ip-eta">{state.done ? 'finishing…' : formatEta(state.etaMs)}</span>
+                <div className="ip-barline">
+                    <div
+                        aria-label="Import progress"
+                        aria-valuemax="100"
+                        aria-valuemin="0"
+                        aria-valuenow={percent}
+                        aria-valuetext={`${percent}%, ${state.completed} of ${state.total} files`}
+                        className={progressBarClass(state)}
+                        role="progressbar"
+                    >
+                        <i style={{ transform: `scaleX(${state.overall})` }} />
+                    </div>
+                    <span className="ip-pct">{percent}%</span>
+                </div>
             </header>
 
             <div className="ip-d2-body">
