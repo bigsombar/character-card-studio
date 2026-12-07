@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, test } from 'vitest';
 
 import App from './App';
 import AssetCard from './components/assets/AssetCard';
+import AssetDetailsDialog from './components/assets/AssetDetailsDialog';
 import { resetEditorDb } from './storage/db';
 
 // jsdom cannot compute rendered colors, so the contrast rule is covered by Lighthouse instead.
@@ -55,6 +56,29 @@ describe('accessibility smoke tests', () => {
                 />
             </main>,
         );
+        await expectNoViolations();
+    }, 15_000);
+
+    test('asset details dialog has no axe violations', async () => {
+        render(
+            <AssetDetailsDialog
+                asset={{
+                    type: 'emotion',
+                    uri: 'embeded://assets/emotion/images/scene.png',
+                    name: 'scene',
+                    ext: 'png',
+                }}
+                assets={[{
+                    type: 'emotion',
+                    uri: 'embeded://assets/emotion/images/scene.png',
+                    name: 'scene',
+                    ext: 'png',
+                }]}
+                onClose={() => {}}
+                open
+            />,
+        );
+        await screen.findByRole('textbox', { name: 'Name' });
         await expectNoViolations();
     }, 15_000);
 });

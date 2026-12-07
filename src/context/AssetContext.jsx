@@ -79,12 +79,14 @@ function applyMain(assets, targetUri) {
     });
 }
 
-function chooseFallbackMain(assets, type) {
+function chooseFallbackMain(assets, type, excludeUri) {
     const sameType = assets.filter((asset) => asset.type === type);
     if (sameType.length === 0) return assets;
     if (sameType.some((asset) => asset.name === 'main')) return assets;
+    // A renamed asset must not immediately become main again; prefer another candidate.
+    const candidate = sameType.find((asset) => asset.uri !== excludeUri) ?? sameType[0];
     return assets.map((asset) => (
-        asset.type === type && asset === sameType[0] ? {...asset, name: 'main'} : asset
+        asset === candidate ? {...asset, name: 'main'} : asset
     ));
 }
 
@@ -353,6 +355,71 @@ export function AssetProvider({children}) {
         return nextUri;
     }, [cardData?.data?.assets, patchCardData, bumpVersion]);
 
+    /**
+     * Renames a local embedded asset. The CCv3 `name` and the file-name part of the URI both
+     * change, so the IndexedDB record moves and every reference to the old URI is rewritten.
+     * Renaming and changing the type are separate operations; together they let an emotion become
+     * the main icon, or a main icon become an emotion with a meaningful name.
+     */
+    const renameAsset = useCallback(async (uri, nextName) => {
+        const assets = cardData?.data?.assets ?? [];
+        const asset = assets.find((item) => item.uri === uri);
+        if (!asset) throw new Error('Asset not found.');
+        if (!uri.startsWith('embeded://')) {
+            throw new Error('Only local embedded assets can be renamed.');
+        }
+
+        const name = String(nextName ?? '').trim();
+        if (!name) throw new Error('Enter a name for the asset.');
+        if (name === asset.name) return uri;
+
+        const isMainType = asset.type === 'icon' || asset.type === 'background';
+        const sameType = assets.filter((item) => item.uri !== uri && item.type === asset.type);
+        if (isMainType && asset.name === 'main' && sameType.length === 0) {
+            throw new Error(`Add another ${asset.type} before renaming the main ${asset.type}.`);
+        }
+        if (sameType.some((item) => String(item.name ?? '').toLowerCase() === name.toLowerCase())) {
+            throw new Error(`Another ${asset.type} asset is already named "${name}".`);
+        }
+
+        const record = await getAsset(uri);
+        const ext = asset.ext || record?.ext || 'bin';
+        const reserved = new Set(assets.filter((item) => item.uri !== uri).map((item) => item.uri));
+        const nextUri = createAssetUri({type: asset.type, name, ext});
+        if (reserved.has(nextUri)) {
+            throw new Error('Another asset already uses that file name.');
+        }
+
+        if (record) {
+            await putAsset({...record, uri: nextUri, name});
+            await deleteStoredAsset(uri);
+        }
+
+        try {
+            patchCardData((prev) => {
+                const nextData = replaceUriInValue(prev.data, uri, nextUri);
+                let nextAssets = (nextData.assets ?? []).map((item) => (
+                    item.uri === nextUri ? {...item, name} : item
+                ));
+                if (name === 'main' && isMainType) {
+                    nextAssets = applyMain(nextAssets, nextUri);
+                }
+                nextAssets = chooseFallbackMain(nextAssets, 'icon', nextUri);
+                nextAssets = chooseFallbackMain(nextAssets, 'background', nextUri);
+                return {...nextData, assets: nextAssets};
+            });
+        } catch (error) {
+            if (record) {
+                await putAsset({...record, uri});
+                await deleteStoredAsset(nextUri);
+            }
+            throw error;
+        }
+
+        bumpVersion();
+        return nextUri;
+    }, [cardData?.data?.assets, patchCardData, bumpVersion]);
+
     const clearAllAssets = useCallback(async () => {
         setBusy(true);
         try {
@@ -566,6 +633,7 @@ export function AssetProvider({children}) {
         setMainIcon,
         updateAssetMetadata,
         changeAssetType,
+        renameAsset,
         clearAllAssets,
         cleanOrphanAssets,
         compressImageAssets,
@@ -573,8 +641,8 @@ export function AssetProvider({children}) {
         ingestCardAssets,
     }), [
         assetVersion, busy, addFile, addFiles, deleteAsset, replaceAsset, setMain, setMainIcon,
-        updateAssetMetadata, changeAssetType, clearAllAssets, cleanOrphanAssets, compressImageAssets,
-        ensureMainIcon, ingestCardAssets,
+        updateAssetMetadata, changeAssetType, renameAsset, clearAllAssets, cleanOrphanAssets,
+        compressImageAssets, ensureMainIcon, ingestCardAssets,
     ]);
 
     return <AssetContext.Provider value={value}>{children}</AssetContext.Provider>;

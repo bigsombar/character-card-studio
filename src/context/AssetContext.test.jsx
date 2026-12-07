@@ -284,6 +284,131 @@ describe('AssetProvider', () => {
         ).rejects.toThrow('Only local embedded assets');
     });
 
+    test('renames a local asset, moves the blob and rewrites card references', async () => {
+        const {result} = renderHook(() => ({card: useCardStore(), assets: useAssets()}), {wrapper});
+        await waitFor(() => expect(result.current.assets).toBeDefined());
+
+        let asset;
+        await act(async () => {
+            asset = await result.current.assets.addFile(
+                pngFixtureFile('scene.png'),
+                {type: 'emotion', name: 'scene'},
+            );
+        });
+        await waitFor(() => expect(result.current.card.cardData.data.assets).toHaveLength(1));
+
+        await act(async () => {
+            result.current.card.patchCardData({description: `Scene: ![bg](${asset.uri})`});
+        });
+        await waitFor(() => {
+            expect(result.current.card.cardData.data.description).toContain(asset.uri);
+        });
+
+        let nextUri;
+        await act(async () => {
+            nextUri = await result.current.assets.renameAsset(asset.uri, 'friendly');
+        });
+
+        expect(nextUri).toBe('embeded://assets/emotion/images/friendly.png');
+        expect(result.current.card.cardData.data.assets[0]).toMatchObject({
+            type: 'emotion',
+            name: 'friendly',
+            ext: 'png',
+            uri: nextUri,
+        });
+        expect(result.current.card.cardData.data.description).toBe(`Scene: ![bg](${nextUri})`);
+        expect(await getAsset(asset.uri)).toBeUndefined();
+        expect(await getAsset(nextUri)).toBeTruthy();
+    });
+
+    test('blocks renaming the only main icon and promotes another icon when allowed', async () => {
+        const {result} = renderHook(() => ({card: useCardStore(), assets: useAssets()}), {wrapper});
+        await waitFor(() => expect(result.current.assets).toBeDefined());
+
+        let mainIcon;
+        await act(async () => {
+            mainIcon = await result.current.assets.addFile(
+                pngFixtureFile('main.png'),
+                {type: 'icon', name: 'main', main: true},
+            );
+        });
+        await waitFor(() => expect(result.current.card.cardData.data.assets).toHaveLength(1));
+
+        await expect(
+            result.current.assets.renameAsset(mainIcon.uri, 'portrait'),
+        ).rejects.toThrow('Add another icon');
+
+        await act(async () => {
+            await result.current.assets.addFile(
+                pngFixtureFile('alternate.png'),
+                {type: 'icon', name: 'alternate'},
+            );
+        });
+        await waitFor(() => expect(result.current.card.cardData.data.assets).toHaveLength(2));
+
+        let nextUri;
+        await act(async () => {
+            nextUri = await result.current.assets.renameAsset(mainIcon.uri, 'portrait');
+        });
+        expect(nextUri).toBe('embeded://assets/icon/images/portrait.png');
+
+        const assets = result.current.card.cardData.data.assets;
+        expect(assets.find((item) => item.name === 'portrait')).toMatchObject({
+            type: 'icon',
+            ext: 'png',
+        });
+        expect(assets.find((item) => item.name === 'main')).toMatchObject({name: 'main'});
+        expect(assets.find((item) => item.name === 'main').uri).not.toBe(mainIcon.uri);
+    });
+
+    test('rejects renaming non-embedded assets, empty names and duplicates', async () => {
+        const {result} = renderHook(() => ({card: useCardStore(), assets: useAssets()}), {wrapper});
+        await waitFor(() => expect(result.current.assets).toBeDefined());
+
+        const remoteUri = 'https://example.com/scene.png';
+        await act(async () => {
+            result.current.card.setCardData({
+                spec: 'chara_card_v3',
+                spec_version: '3.0',
+                data: {
+                    name: 'Remote',
+                    assets: [{type: 'other', name: 'scene', ext: 'png', uri: remoteUri}],
+                },
+            });
+        });
+        await waitFor(() => {
+            expect(result.current.card.cardData.data.assets[0].uri).toBe(remoteUri);
+        });
+
+        await expect(
+            result.current.assets.renameAsset(remoteUri, 'friendly'),
+        ).rejects.toThrow('Only local embedded assets');
+
+        let happy;
+        await act(async () => {
+            happy = await result.current.assets.addFile(
+                pngFixtureFile('happy.png'),
+                {type: 'emotion', name: 'happy'},
+            );
+        });
+        await waitFor(() => expect(result.current.card.cardData.data.assets).toHaveLength(2));
+
+        await act(async () => {
+            await result.current.assets.addFile(
+                pngFixtureFile('sad.png'),
+                {type: 'emotion', name: 'sad'},
+            );
+        });
+        await waitFor(() => expect(result.current.card.cardData.data.assets).toHaveLength(3));
+
+        await expect(
+            result.current.assets.renameAsset(happy.uri, '   '),
+        ).rejects.toThrow('Enter a name');
+        await expect(
+            result.current.assets.renameAsset(happy.uri, 'sad'),
+        ).rejects.toThrow('already named');
+    });
+
     test('replaces a ccdefault main icon with the PNG image on import', async () => {
         const {result} = renderHook(() => ({card: useCardStore(), assets: useAssets()}), {wrapper});
         await waitFor(() => expect(result.current.assets).toBeDefined());

@@ -4,6 +4,15 @@ All notable changes to Character Card Studio are documented here. The format fol
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- Asset details can rename a local embedded file. The name field moves the blob and URI to the new
+  slug, updates the CCv3 name and rewrites embedded URI references, while type and extension stay the
+  same. Duplicate names are rejected, and the only main icon or background needs another asset of
+  that type before it can be renamed.
+
 ## [1.4.0] - 2026-12-07
 
 ### Added

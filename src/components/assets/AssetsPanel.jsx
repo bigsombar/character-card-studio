@@ -45,6 +45,7 @@ export default function AssetsPanel({ phone = false }) {
         cleanOrphanAssets,
         compressImageAssets,
         deleteAsset,
+        renameAsset,
         replaceAsset,
         setMain,
     } = useAssets();
@@ -132,6 +133,16 @@ export default function AssetsPanel({ phone = false }) {
         } catch (error) {
             notify({ title: 'Copy failed', severity: 'error', message: error.message });
         }
+    };
+
+    const handleRename = async (uri, name) => {
+        const nextUri = await renameAsset(uri, name);
+        if (selectedUri === uri) setSelectedUri(nextUri);
+        notify({
+            title: 'Asset renamed',
+            severity: 'success',
+            message: `Renamed to "${name}".`,
+        });
     };
 
     const handleChangeType = async (uri, type) => {
@@ -401,6 +412,7 @@ export default function AssetsPanel({ phone = false }) {
                     setSelectedUri(null);
                     setPendingDelete(item);
                 }}
+                onRename={handleRename}
                 onReplace={handleReplace}
                 onSetMain={setMain}
                 open={Boolean(selectedAsset)}

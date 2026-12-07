@@ -102,7 +102,14 @@ the host and a **Load** button; until it is pressed, no request leaves the brows
   references in the card, and preserves the `main` rules. The only main icon cannot change type
   until another icon exists. Remote, `data:` and `ccdefault:` assets keep their URI and do not show
   the selector.
-- **Replace** — replaces bytes and keeps the asset name/type; the extension may change.
+- **Rename** — the details dialog shows the asset name as an editable field. Renaming a local
+  `embeded://` asset moves the blob and URI to the new file name, updates the CCv3 `name`, and
+  rewrites embedded URI references in the card; the type and extension stay the same. A duplicate
+  name or file name is rejected, and the only main icon or background can be renamed only after
+  another asset of that type exists. Remote, `data:` and `ccdefault:` names stay read-only.
+  Press Enter or leave the field to apply; Escape restores the previous name.
+- **Replace** — replaces bytes and keeps the asset name/type; the extension may change. Use
+  **Rename** to change the name.
 - **Compress images** — resizes locally stored PNG, JPEG and WebP assets to a shared megapixel
   target (2, 1.5, 1 or 0.5 MP). Presets that would not shrink any image are hidden. Aspect ratio is
   preserved, both sides snap to a 16 px grid, and images already at or below the target are skipped

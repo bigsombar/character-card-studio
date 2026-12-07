@@ -1,4 +1,4 @@
-import { useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
     Box,
     Button,
@@ -27,6 +27,7 @@ import {
     typeOptionsForMedia,
 } from '../../assets/media';
 import { assetMarkdownLink } from '../../assets/markdownLink';
+import { createAssetUri, safeSlug } from '../../assets/paths';
 import useAssetRecord from '../../hooks/useAssetRecord';
 import useIsMobile from '../../hooks/useIsMobile';
 import useBackClose from '../../mobile/useBackClose';
@@ -42,11 +43,16 @@ export default function AssetDetailsDialog({
     onCopyLink,
     onDelete,
     onChangeType,
+    onRename,
     onSetMain,
     onReplace,
 }) {
     const replaceRef = useRef(null);
+    const cancelRenameRef = useRef(false);
     const isMobile = useIsMobile();
+    const [nameDraft, setNameDraft] = useState(asset?.name ?? '');
+    const [nameError, setNameError] = useState('');
+    const [savingName, setSavingName] = useState(false);
     useBackClose(isMobile && open, onClose);
     const {record} = useAssetRecord(asset?.uri);
     const kind = mediaKindForAsset(asset);
@@ -62,22 +68,116 @@ export default function AssetDetailsDialog({
         && isMain
         && !assets.some((item) => item.uri !== asset.uri && item.type === 'icon'),
     );
+    const isOnlyMainAsset = Boolean(
+        canBeMain
+        && isMain
+        && !assets.some((item) => item.uri !== asset.uri && item.type === asset.type),
+    );
+    const trimmedName = nameDraft.trim();
+    const fileName = `${safeSlug(trimmedName || asset?.name || 'asset')}.${asset?.ext || 'bin'}`;
+    const otherAssets = asset ? assets.filter((item) => item.uri !== asset.uri) : [];
+    let validationError = '';
+    if (isLocalAsset && !isOnlyMainAsset && !trimmedName) {
+        validationError = 'Enter a name.';
+    } else if (isLocalAsset && !isOnlyMainAsset && trimmedName) {
+        if (otherAssets.some((item) => (
+            item.type === asset.type
+            && String(item.name ?? '').toLowerCase() === trimmedName.toLowerCase()
+        ))) {
+            validationError = `Another ${asset.type} asset is already named "${trimmedName}".`;
+        } else if (otherAssets.some((item) => (
+            item.uri === createAssetUri({type: asset.type, name: trimmedName, ext: asset.ext || 'bin'})
+        ))) {
+            validationError = 'Another asset already uses that file name.';
+        }
+    }
+    const nameHelper = validationError
+        || nameError
+        || (isOnlyMainAsset
+            ? `Add another ${asset?.type} before renaming the main ${asset?.type}.`
+            : `File: ${fileName}`);
     const accept = ACCEPTED_FILE_EXTENSIONS.map((ext) => `.${ext}`).join(',');
+
+    useEffect(() => {
+        setNameDraft(asset?.name ?? '');
+        setNameError('');
+        setSavingName(false);
+    }, [asset?.uri, asset?.name]);
 
     if (!asset) return null;
 
+    const commitName = async () => {
+        if (!isLocalAsset || isOnlyMainAsset || savingName) return;
+        const nextName = nameDraft.trim();
+        if (!nextName || nextName === asset.name || validationError) return;
+        setSavingName(true);
+        setNameError('');
+        try {
+            await onRename?.(asset.uri, nextName);
+        } catch (error) {
+            setNameError(error?.message || 'Could not rename the asset.');
+        } finally {
+            setSavingName(false);
+        }
+    };
+
+    const handleNameBlur = () => {
+        if (cancelRenameRef.current) {
+            cancelRenameRef.current = false;
+            setNameDraft(asset.name ?? '');
+            return;
+        }
+        commitName();
+    };
+
     return (
-        <Dialog fullScreen={isMobile} fullWidth maxWidth="md" onClose={onClose} open={open} aria-labelledby="asset-details-title">
-            <DialogTitle id="asset-details-title" sx={{alignItems: 'center', display: 'flex', gap: 1, justifyContent: 'space-between'}}>
-                <Box sx={{minWidth: 0}}>
-                    <Typography noWrap sx={{fontFamily: '"Space Grotesk Variable", sans-serif', fontSize: '1.15rem'}}>
-                        {asset.name || 'Unnamed asset'}
-                    </Typography>
-                    <Typography color="text.secondary" sx={{fontSize: '0.7rem'}}>
+        <Dialog fullScreen={isMobile} fullWidth maxWidth="md" onClose={onClose} open={open}>
+            <DialogTitle aria-label="Asset details" sx={{alignItems: 'flex-start', display: 'flex', gap: 1, justifyContent: 'space-between'}}>
+                <Box sx={{flex: 1, minWidth: 0}}>
+                    {isLocalAsset ? (
+                        <TextField
+                            autoComplete="off"
+                            disabled={savingName || isOnlyMainAsset}
+                            error={Boolean(validationError || nameError)}
+                            fullWidth
+                            helperText={nameHelper}
+                            id="asset-name"
+                            label="Name"
+                            onBlur={handleNameBlur}
+                            onChange={(event) => {
+                                setNameDraft(event.target.value);
+                                setNameError('');
+                            }}
+                            onKeyDown={(event) => {
+                                if (event.key === 'Enter') {
+                                    event.preventDefault();
+                                    event.currentTarget.blur();
+                                } else if (event.key === 'Escape') {
+                                    event.preventDefault();
+                                    event.stopPropagation();
+                                    cancelRenameRef.current = true;
+                                    event.currentTarget.blur();
+                                }
+                            }}
+                            size="small"
+                            slotProps={{ htmlInput: { maxLength: 120, spellCheck: false } }}
+                            sx={{'& .MuiInputBase-input': {
+                                fontFamily: '"Space Grotesk Variable", sans-serif',
+                                fontSize: '1.05rem',
+                                fontWeight: 500,
+                            }}}
+                            value={nameDraft}
+                        />
+                    ) : (
+                        <Typography noWrap sx={{fontFamily: '"Space Grotesk Variable", sans-serif', fontSize: '1.15rem'}}>
+                            {asset.name || 'Unnamed asset'}
+                        </Typography>
+                    )}
+                    <Typography color="text.secondary" sx={{fontSize: '0.7rem', mt: isLocalAsset ? 0.5 : 0}}>
                         {MEDIA_LABELS[kind]} · {isLocalAsset ? '' : `${asset.type} · `}.{asset.ext || '?'}
                     </Typography>
                 </Box>
-                <Chip label={isMain ? 'main' : asset.type} size="small" variant="outlined" />
+                <Chip label={isMain ? 'main' : asset.type} size="small" variant="outlined" sx={{flexShrink: 0}} />
             </DialogTitle>
             <DialogContent dividers>
                 <Box sx={{bgcolor: 'background.default', borderRadius: 2, overflow: 'hidden'}}>
@@ -98,7 +198,7 @@ export default function AssetDetailsDialog({
                     )}
                     {isLocalAsset ? (
                         <TextField
-                            disabled={isOnlyMainIcon}
+                            disabled={isOnlyMainIcon || savingName}
                             helperText={isOnlyMainIcon
                                 ? 'Add another icon before changing the main icon.'
                                 : undefined}
@@ -125,7 +225,7 @@ export default function AssetDetailsDialog({
                     <Tooltip title={isMain ? 'Already the main asset' : 'Use as the main icon/background'}>
                         <span>
                             <Button
-                                disabled={isMain}
+                                disabled={isMain || savingName}
                                 onClick={() => onSetMain(asset.uri)}
                                 startIcon={isMain ? <Star /> : <StarBorder />}
                                 variant="outlined"
@@ -146,7 +246,7 @@ export default function AssetDetailsDialog({
                     }}
                     type="file"
                 />
-                <Button onClick={() => replaceRef.current?.click()} startIcon={<UploadFileOutlined />} variant="outlined">
+                <Button disabled={savingName} onClick={() => replaceRef.current?.click()} startIcon={<UploadFileOutlined />} variant="outlined">
                     Replace file
                 </Button>
                 <Tooltip title={copied
@@ -155,7 +255,7 @@ export default function AssetDetailsDialog({
                     <span>
                         <Button
                             color={copied ? 'success' : undefined}
-                            disabled={!canCopyLink}
+                            disabled={!canCopyLink || savingName}
                             onClick={() => onCopyLink?.(asset)}
                             startIcon={copied ? <Check /> : <LinkOutlined />}
                             variant="outlined"
@@ -164,10 +264,10 @@ export default function AssetDetailsDialog({
                         </Button>
                     </span>
                 </Tooltip>
-                <Button color="error" onClick={() => onDelete(asset)} startIcon={<DeleteOutlineOutlined />} variant="outlined">
+                <Button color="error" disabled={savingName} onClick={() => onDelete(asset)} startIcon={<DeleteOutlineOutlined />} variant="outlined">
                     Delete
                 </Button>
-                <Button onClick={onClose} sx={{ ml: isMobile ? 0 : 'auto' }} variant="contained">Close</Button>
+                <Button disabled={savingName} onClick={onClose} sx={{ ml: isMobile ? 0 : 'auto' }} variant="contained">Close</Button>
             </DialogActions>
         </Dialog>
     );
