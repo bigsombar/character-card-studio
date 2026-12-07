@@ -72,12 +72,37 @@ async function probeBlob(blob) {
  * Reads a CHARX archive, validates it, stores embedded assets in IndexedDB and returns a
  * normalized V3 card. `card.json` must be at the root.
  *
+ * Progress hooks are optional. `onProgress` keeps the compact toolbar message; the per-file
+ * callbacks drive the import overlay (`src/import/`). `onFileProgress` receives a 0–1 fraction of
+ * the *current file*, split across the real sub-steps (read, sniff/strip, thumbnail, store), so the
+ * bar moves even when a stored ZIP entry arrives in one chunk.
+ *
  * @param {File|Blob} file
- * @param {{onProgress?: Function, useWebWorkers?: boolean}} [options]
+ * @param {{
+ *   onProgress?: Function,
+ *   useWebWorkers?: boolean,
+ *   onStage?: Function,
+ *   onEntryCount?: Function,
+ *   onFiles?: Function,
+ *   onFileStart?: Function,
+ *   onFileProgress?: Function,
+ *   onFileDetail?: Function,
+ *   onFileDone?: Function,
+ * }} [options]
  * @returns {Promise<{card: Object, warnings: Array, entries: Array}>}
  */
 export default async function importCharx(file, options = {}) {
-    const {onProgress = () => {}, useWebWorkers = true} = options;
+    const {
+        onProgress = () => {},
+        useWebWorkers = true,
+        onStage = () => {},
+        onEntryCount = () => {},
+        onFiles = () => {},
+        onFileStart = () => {},
+        onFileProgress = () => {},
+        onFileDetail = () => {},
+        onFileDone = () => {},
+    } = options;
     const warnings = [];
 
     if (!file || typeof file.size !== 'number') throw new Error('No CHARX file selected.');
@@ -85,6 +110,7 @@ export default async function importCharx(file, options = {}) {
 
     const reader = new ZipReader(new BlobReader(file), {useWebWorkers, useCompressionStream: false});
     try {
+        onStage('read');
         onProgress({phase: 'reading', message: 'Reading CHARX archive…'});
         let entries;
         try {
@@ -93,6 +119,7 @@ export default async function importCharx(file, options = {}) {
             throw new Error(`CHARX archive could not be read: ${error.message}`, {cause: error});
         }
 
+        onStage('card');
         if (entries.length > MAX_CHARX_ENTRIES) {
             throw new Error(`CHARX contains too many entries (${entries.length}).`);
         }
@@ -143,13 +170,40 @@ export default async function importCharx(file, options = {}) {
         const cardData = compat.card;
         warnings.push(...compat.warnings);
 
+        onStage('validate');
+        onEntryCount(entries.length);
+
         const entriesByPath = new Map(entries.map((entry) => [entry.filename, entry]));
         const assets = cardData.data.assets ?? [];
         const nextAssets = [];
         let importedBytes = 0;
 
+        // The overlay lists the files the card actually references, with the real archive sizes.
+        const planned = [{
+            id: 'card',
+            path: cardEntry.filename === `./${CHARX_CARD_PATH}` ? CHARX_CARD_PATH : cardEntry.filename,
+            bytes: cardEntry.uncompressedSize || 0,
+            kind: 'card',
+            state: 'done',
+        }];
+        for (let index = 0; index < assets.length; index++) {
+            const path = embededUriToPath(assets[index].uri);
+            if (!path) continue;
+            const entry = entriesByPath.get(path);
+            planned.push({
+                id: `asset-${index}`,
+                path,
+                bytes: entry && !entry.directory ? (entry.uncompressedSize || 0) : 0,
+                kind: 'asset',
+                state: 'queued',
+            });
+        }
+        onFiles(planned);
+        onStage('assets');
+
         for (let index = 0; index < assets.length; index++) {
             const asset = assets[index];
+            const fileId = `asset-${index}`;
             onProgress({
                 phase: 'assets',
                 current: index,
@@ -163,6 +217,7 @@ export default async function importCharx(file, options = {}) {
                 continue;
             }
 
+            onFileStart(fileId, {detail: 'Reading entry'});
             const entry = entriesByPath.get(path);
             if (!entry || entry.directory) {
                 warnings.push({
@@ -170,6 +225,7 @@ export default async function importCharx(file, options = {}) {
                     message: `Asset "${asset.name ?? asset.uri}" references "${path}", but that file is missing from the archive.`,
                 });
                 nextAssets.push(asset);
+                onFileDone(fileId, {failed: true});
                 continue;
             }
 
@@ -184,7 +240,14 @@ export default async function importCharx(file, options = {}) {
                 }
                 const mime = mimeForExtension(ext);
                 const writer = new LimitedChunkWriter(perAssetLimit, mime);
-                await entry.getData(writer.writable);
+                await entry.getData(writer.writable, {
+                    onprogress: (loaded, total) => {
+                        onFileProgress(fileId, total > 0 ? Math.min(0.45, (loaded / total) * 0.45) : 0.2);
+                    },
+                });
+                onFileProgress(fileId, 0.45);
+                onFileDetail(fileId, 'Sniff · strip · thumbnail');
+
                 let blob = writer.toBlob();
                 if (blob.size > perAssetLimit) {
                     throw new Error(`asset exceeds the ${Math.round(perAssetLimit / 1024 / 1024)} MB limit`);
@@ -206,7 +269,10 @@ export default async function importCharx(file, options = {}) {
                     throw new Error('asset exceeds the total CHARX asset budget');
                 }
                 importedBytes += blob.size;
+                onFileProgress(fileId, 0.7);
+                onFileDetail(fileId, 'Thumbnail · IndexedDB');
                 const thumb = await createThumbnail(blob, mediaKind).catch(() => null);
+                onFileProgress(fileId, 0.9);
 
                 await putAsset({
                     uri: asset.uri,
@@ -219,6 +285,8 @@ export default async function importCharx(file, options = {}) {
                     name: asset.name || 'asset',
                 });
 
+                onFileProgress(fileId, 1);
+                onFileDone(fileId);
                 nextAssets.push({...asset, ext});
             } catch (error) {
                 warnings.push({
@@ -226,6 +294,7 @@ export default async function importCharx(file, options = {}) {
                     message: `Asset "${asset.name ?? asset.uri}" could not be imported: ${error.message}`,
                 });
                 nextAssets.push(asset);
+                onFileDone(fileId, {failed: true});
             }
         }
 

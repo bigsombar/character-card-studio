@@ -1,0 +1,669 @@
+/*
+ * Import progress overlay.
+ *
+ * Tokens arrive as CSS custom properties from the MUI theme (`DesktopImportProgress` /
+ * `MobileImportProgress` set them on the dialog paper), so this file never hardcodes palette values.
+ * Layout follows the chosen designs: D2 Pipeline on desktop, M5 Phases and ticks on phones.
+ */
+
+.ip {
+  --ip-radius: 12px;
+  color: var(--ip-text);
+  font-family: var(--ip-body);
+  font-size: 14px;
+}
+
+.ip-overline {
+  margin: 0;
+  color: var(--ip-dim);
+  font-family: var(--ip-body);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.ip-title {
+  margin: 5px 0 0;
+  font-family: var(--ip-display);
+  font-size: 22px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+.ip-sub {
+  margin: 5px 0 0;
+  color: var(--ip-muted);
+  font-size: 12.5px;
+  line-height: 1.5;
+}
+
+.ip-mono {
+  font-family: var(--ip-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+/* bars --------------------------------------------------------------------- */
+
+.ip-bar {
+  position: relative;
+  height: 4px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: #232323;
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.04) inset;
+}
+
+.ip-bar i {
+  position: relative;
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--ip-yellow);
+  transform-origin: left center;
+  transition: transform 140ms linear, background-color 200ms linear;
+}
+
+.ip-bar.is-done i {
+  background: var(--ip-jade);
+}
+
+/* the soft highlight only runs while work is happening */
+.ip-bar.is-active i::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.32), transparent);
+  transform: translateX(-100%);
+  animation: ip-shimmer 1.6s linear infinite;
+}
+
+@keyframes ip-shimmer {
+  to { transform: translateX(100%); }
+}
+
+/* ================================================================= desktop */
+
+.ip-d2 {
+  display: flex;
+  flex-direction: column;
+}
+
+.ip-d2-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+  padding: 20px 24px 16px;
+  border-bottom: 1px solid var(--ip-border);
+}
+
+.ip-d2-head .grow {
+  flex: 1;
+  min-width: 0;
+}
+
+.ip-barline {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.ip-barline .ip-bar {
+  flex: 1;
+}
+
+.ip-barline .ip-pct {
+  flex: none;
+  min-width: 30px;
+  color: var(--ip-muted);
+  font-family: var(--ip-mono);
+  font-size: 10.5px;
+  text-align: right;
+}
+
+.ip-eta {
+  flex: none;
+  padding: 5px 9px;
+  border: 1px solid var(--ip-border);
+  border-radius: 6px;
+  color: var(--ip-muted);
+  font-family: var(--ip-mono);
+  font-size: 10px;
+  white-space: nowrap;
+}
+
+.ip-d2-body {
+  display: flex;
+  min-height: 0;
+}
+
+.ip-steps {
+  flex: none;
+  width: 226px;
+  padding: 18px 16px 18px 24px;
+  border-right: 1px solid var(--ip-border);
+}
+
+.ip-step {
+  position: relative;
+  display: flex;
+  gap: 10px;
+  padding-bottom: 20px;
+}
+
+.ip-step:last-child {
+  padding-bottom: 0;
+}
+
+.ip-step::before {
+  content: '';
+  position: absolute;
+  top: 16px;
+  bottom: 2px;
+  left: 6px;
+  width: 1px;
+  background: #444;
+}
+
+.ip-step:last-child::before {
+  display: none;
+}
+
+.ip-step-dot {
+  position: relative;
+  z-index: 1;
+  flex: none;
+  width: 13px;
+  height: 13px;
+  margin-top: 1px;
+  border: 1px solid #4d4d4d;
+  border-radius: 50%;
+  background: var(--ip-surface);
+}
+
+.ip-step.is-done .ip-step-dot {
+  border-color: var(--ip-jade);
+  background: var(--ip-jade);
+}
+
+.ip-step.is-active .ip-step-dot {
+  border-color: var(--ip-yellow);
+  box-shadow: 0 0 0 3px rgba(255, 228, 0, 0.14);
+}
+
+.ip-step.is-active .ip-step-dot::after {
+  content: '';
+  position: absolute;
+  inset: 3px;
+  border-radius: 50%;
+  background: var(--ip-yellow);
+}
+
+.ip-step-label {
+  display: block;
+  color: #8f8f8f;
+  font-size: 12px;
+  font-weight: 550;
+}
+
+.ip-step.is-active .ip-step-label {
+  color: var(--ip-text);
+}
+
+.ip-step.is-done .ip-step-label {
+  color: var(--ip-muted);
+}
+
+.ip-step-meta {
+  display: block;
+  margin-top: 2px;
+  color: #6d6d6d;
+  font-family: var(--ip-mono);
+  font-size: 9.5px;
+  font-variant-numeric: tabular-nums;
+}
+
+.ip-now {
+  flex: 1;
+  min-width: 0;
+  padding: 18px 24px 20px;
+}
+
+.ip-nowcard {
+  padding: 14px;
+  border: 1px solid var(--ip-border);
+  border-radius: 10px;
+  background: var(--ip-deep);
+}
+
+.ip-nowtop {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+}
+
+.ip-ext {
+  flex: none;
+  width: 34px;
+  padding: 2px 0;
+  border: 1px solid var(--ip-border);
+  border-radius: 4px;
+  color: var(--ip-dim);
+  font-family: var(--ip-mono);
+  font-size: 8.5px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-align: center;
+  text-transform: uppercase;
+}
+
+.ip-nowname {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  font-family: var(--ip-mono);
+  font-size: 12px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.ip-nowpct {
+  flex: none;
+  color: var(--ip-yellow);
+  font-family: var(--ip-mono);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+
+.ip-nowcard .ip-bar {
+  height: 6px;
+  margin-top: 10px;
+}
+
+.ip-nowsub {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 8px;
+  color: #7f7f7f;
+  font-size: 10px;
+}
+
+.ip-queue {
+  margin-top: 16px;
+  color: #6f6f6f;
+  font-family: var(--ip-mono);
+  font-size: 10px;
+  line-height: 1.9;
+}
+
+.ip-queue b {
+  display: block;
+  margin-bottom: 4px;
+  color: var(--ip-dim);
+  font-family: var(--ip-body);
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.ip-queue span {
+  display: flex;
+  gap: 8px;
+  min-width: 0;
+}
+
+.ip-queue span em {
+  overflow: hidden;
+  font-style: normal;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ip-queue span i {
+  flex: none;
+  width: 26px;
+  color: #585858;
+  font-style: normal;
+}
+
+.ip-counts {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-top: 16px;
+  padding-top: 12px;
+  border-top: 1px solid rgba(255, 255, 255, 0.05);
+}
+
+.ip-big {
+  color: var(--ip-text);
+  font-family: var(--ip-display);
+  font-size: 26px;
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+}
+
+.ip-cap {
+  color: var(--ip-dim);
+  font-size: 10px;
+  line-height: 1.35;
+}
+
+.ip-cap .ip-mono {
+  font-size: 9.5px;
+  color: #7c7c7c;
+}
+
+.ip-chip {
+  display: inline-flex;
+  align-items: center;
+  height: 20px;
+  padding: 0 7px;
+  border: 1px solid var(--ip-border);
+  border-radius: 5px;
+  background: rgba(255, 255, 255, 0.02);
+  color: var(--ip-muted);
+  font-family: var(--ip-mono);
+  font-size: 9.5px;
+  white-space: nowrap;
+}
+
+.ip-chip--fail {
+  border-color: rgba(255, 101, 47, 0.45);
+  color: #ff9a76;
+}
+
+.ip-d2-foot {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 24px 14px;
+  border-top: 1px solid var(--ip-border);
+  color: #8a8a8a;
+  font-size: 10.5px;
+}
+
+.ip-shield {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  color: #6f6f6f;
+}
+
+/* ================================================================== mobile */
+
+.ip-m5 {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  width: 100%;
+  /* Matches the mobile shell: at tablet widths the content column is capped and centred. */
+  max-width: 720px;
+  height: 100%;
+  margin: 0 auto;
+  padding: calc(22px + env(safe-area-inset-top)) 18px calc(18px + env(safe-area-inset-bottom));
+}
+
+.ip-m5-top {
+  flex: none;
+}
+
+.ip-m5-pct {
+  font-family: var(--ip-display);
+  font-size: 46px;
+  font-weight: 600;
+  letter-spacing: -0.04em;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.ip-m5-pct span {
+  color: var(--ip-dim);
+  font-size: 20px;
+}
+
+.ip-m5-cap {
+  margin: 6px 0 0;
+  color: var(--ip-muted);
+  font-size: 11.5px;
+  line-height: 1.4;
+}
+
+.ip-phases {
+  flex: none;
+  margin-top: 20px;
+}
+
+.ip-phase {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 9px 0;
+  border-top: 1px solid rgba(255, 255, 255, 0.055);
+}
+
+.ip-phase:first-child {
+  border-top: 0;
+}
+
+.ip-phase .ico {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  margin-top: 1px;
+  border: 1px solid #4b4b4b;
+  border-radius: 50%;
+}
+
+.ip-phase.is-done .ico {
+  border-color: rgba(20, 167, 108, 0.6);
+  background: rgba(20, 167, 108, 0.16);
+}
+
+.ip-phase.is-active .ico {
+  border-color: rgba(255, 228, 0, 0.6);
+}
+
+.ip-phase .dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #4b4b4b;
+}
+
+.ip-phase.is-active .dot {
+  background: var(--ip-yellow);
+  animation: ip-pulse 1.2s ease-in-out infinite;
+}
+
+.ip-tick {
+  width: 11px;
+  height: 11px;
+  color: var(--ip-jade);
+}
+
+.ip-phase .body {
+  flex: 1;
+  min-width: 0;
+}
+
+.ip-phase .t {
+  display: block;
+  color: #8f8f8f;
+  font-size: 12.5px;
+  font-weight: 550;
+}
+
+.ip-phase.is-active .t {
+  color: var(--ip-text);
+}
+
+.ip-phase.is-done .t {
+  color: var(--ip-muted);
+}
+
+.ip-phase .s {
+  display: block;
+  margin-top: 2px;
+  overflow: hidden;
+  color: #717171;
+  font-family: var(--ip-mono);
+  font-size: 9.5px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.ip-ticks {
+  display: grid;
+  grid-template-columns: repeat(8, 1fr);
+  gap: 4px;
+  max-width: 420px;
+  margin-top: 9px;
+}
+
+.ip-ticks i {
+  height: 10px;
+  border-radius: 1px;
+  background: #3b3b3b;
+  transition: background-color 180ms linear;
+}
+
+.ip-ticks i.is-done {
+  background: var(--ip-jade);
+}
+
+.ip-ticks i.is-active {
+  background: var(--ip-yellow);
+  animation: ip-pulse 1.1s ease-in-out infinite;
+}
+
+.ip-ticks i.is-fail {
+  background: var(--ip-orange);
+}
+
+.ip-m5-bottom {
+  flex: none;
+}
+
+.ip-m5-now {
+  margin-top: 12px;
+  padding: 10px 11px;
+  border: 1px solid var(--ip-border);
+  border-radius: 10px;
+  background: var(--ip-deep);
+}
+
+.ip-m5-now .r1 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.ip-m5-now .n {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  font-family: var(--ip-mono);
+  font-size: 10px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.ip-m5-now .p {
+  color: var(--ip-yellow);
+  font-family: var(--ip-mono);
+  font-size: 10px;
+  font-variant-numeric: tabular-nums;
+}
+
+.ip-m5-now .ip-bar {
+  height: 3px;
+  margin-top: 8px;
+}
+
+.ip-stream {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  height: 54px;
+  margin-top: 12px;
+  overflow: hidden;
+}
+
+.ip-stream div {
+  overflow: hidden;
+  color: #6f6f6f;
+  font-family: var(--ip-mono);
+  font-size: 9.5px;
+  line-height: 1.55;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  animation: ip-ticker 240ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+
+.ip-stream div.is-new {
+  color: #7fc7a6;
+}
+
+.ip-m5-foot {
+  display: flex;
+  flex: none;
+  justify-content: space-between;
+  gap: 10px;
+  padding-top: 10px;
+  border-top: 1px solid rgba(255, 255, 255, 0.06);
+  color: #7a7a7a;
+  font-family: var(--ip-mono);
+  font-size: 9.5px;
+  font-variant-numeric: tabular-nums;
+}
+
+.ip-m5-foot .is-warn {
+  color: #ff9a76;
+}
+
+@keyframes ip-pulse {
+  50% { opacity: 0.3; }
+}
+
+@keyframes ip-ticker {
+  from { opacity: 0; transform: translateX(8px); }
+  to { opacity: 1; transform: none; }
+}
+
+.ip-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* The theme already collapses animations under reduced motion; this keeps the colour cues and
+ * stops the looping shimmer/pulse that would otherwise still repaint. */
+@media (prefers-reduced-motion: reduce) {
+  .ip-bar i,
+  .ip-ticks i {
+    transition-duration: 1ms !important;
+  }
+
+  .ip-bar.is-active i::after,
+  .ip-phase.is-active .dot,
+  .ip-ticks i.is-active,
+  .ip-stream div {
+    animation: none !important;
+  }
+}

@@ -5,6 +5,7 @@ import ErrorBoundary from '../components/feedback/ErrorBoundary';
 import { AssetProvider } from '../context/AssetContext';
 import { CardStoreProvider } from '../context/CardStoreProvider';
 import { ExportProvider } from '../context/ExportContext';
+import ImportProgressOverlay from '../import/ImportProgressOverlay';
 import { NotificationProvider } from '../context/NotificationContext';
 import { theme } from '../theme/theme';
 
@@ -24,6 +25,8 @@ export default function AppProviders({ children }) {
                             <ExportProvider>
                                 {children}
                             </ExportProvider>
+                            {/* Outside both shells: an import must stay visible across section and shell switches. */}
+                            <ImportProgressOverlay />
                         </NotificationProvider>
                     </AssetProvider>
                 </CardStoreProvider>

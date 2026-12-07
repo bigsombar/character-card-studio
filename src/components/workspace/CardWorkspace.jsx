@@ -22,6 +22,7 @@ import useCardOverwrite from '../../hooks/useCardOverwrite';
 import useIsMobile from '../../hooks/useIsMobile';
 import usePortraitPipeline from '../../hooks/usePortraitPipeline';
 import normalizeImportedCard, { normalizeCharacterBook } from '../../spec/normalizeImportedCard';
+import importTask from '../../import/importTaskStore';
 import { useCardStore } from '../../context/cardStoreContext';
 import { useAssets } from '../../context/AssetContext';
 import { useExport } from '../../context/ExportContext';
@@ -118,6 +119,8 @@ const CardWorkspace = ({ activeSection = 0, onSectionChange }) => {
     } = useCardOverwrite({ onApplied: maybePromptForLinkedMedia });
 
     const commitImportedCard = async (importedCard, importMeta = {}) => {
+        // The picked file has been fully read; from here the card itself is being assembled.
+        importTask.finishFile('source');
         const check = normalizeImportedCard(importedCard);
         if (!check.ok) {
             notify({
@@ -131,6 +134,7 @@ const CardWorkspace = ({ activeSection = 0, onSectionChange }) => {
         }
 
         let cardDataToLoad = check.cardData;
+        importTask.setStage('assets');
         try {
             cardDataToLoad = await ingestCardAssets(cardDataToLoad);
         } catch (error) {
@@ -141,6 +145,7 @@ const CardWorkspace = ({ activeSection = 0, onSectionChange }) => {
             });
         }
 
+        importTask.setStage('finalize');
         if (importMeta.portraitFile) {
             try {
                 cardDataToLoad = await ensureMainIcon(cardDataToLoad, importMeta.portraitFile, {replace: true});
@@ -197,10 +202,10 @@ const CardWorkspace = ({ activeSection = 0, onSectionChange }) => {
                     severity: 'error',
                     message: 'The selected PNG does not contain a character_book.',
                 });
-                return;
+                return false;
             }
             applyLorebook(normalizeCharacterBook(lorebookSource));
-            return;
+            return true;
         }
 
         // The PNG image itself is the card's portrait. Store a chunk-free copy as a real
@@ -218,7 +223,7 @@ const CardWorkspace = ({ activeSection = 0, onSectionChange }) => {
             });
         }
 
-        await commitImportedCard(importedCard, {
+        return commitImportedCard(importedCard, {
             format: chunk.keyword === 'ccv3' ? 'PNG (ccv3)' : 'PNG (chara / V2)',
             portraitFile,
             warnings: [...parseWarnings, ...resolutionWarnings, ...portraitWarnings],
@@ -229,8 +234,21 @@ const CardWorkspace = ({ activeSection = 0, onSectionChange }) => {
         const pickedFile = event.target.files?.[0];
         if (!pickedFile) return;
 
-        const isPng = /.+\.png$/i.test(pickedFile.name);
-        const isJson = /.+\.json$/i.test(pickedFile.name);
+        // One writer at a time: a second card must not interleave asset writes with the first.
+        if (importTask.isActive()) {
+            notify({
+                title: 'Import already running',
+                severity: 'warning',
+                message: 'Wait for the current import to finish before choosing another file.',
+            });
+            event.target.value = '';
+            return;
+        }
+
+        const isPng = /.png$/i.test(pickedFile.name);
+        const isJson = /.json$/i.test(pickedFile.name);
+        const isCharx = /.charx$/i.test(pickedFile.name);
+
         if (isPng && pickedFile.size > MAX_PNG_IMPORT_BYTES) {
             notify({
                 title: 'PNG import failed',
@@ -250,117 +268,147 @@ const CardWorkspace = ({ activeSection = 0, onSectionChange }) => {
 
         if (!lorebookOnly) setFile(pickedFile);
 
-        if (isPng) {
-            let parsed;
-            try {
-                parsed = await extractPngTextPayloads(pickedFile, ['ccv3', 'chara']);
-            } catch (error) {
-                notify({ title: 'PNG import failed', severity: 'error', message: error.message });
-                return;
-            }
+        let completed = false;
+        importTask.begin({
+            format: isPng ? 'PNG' : isCharx ? 'CHARX' : 'JSON',
+            fileName: pickedFile.name,
+            bytes: pickedFile.size,
+            kind: 'source',
+        });
 
-            const { chunks, warnings: parseWarnings } = parsed;
-            if (chunks.length === 0) {
-                notify({
-                    title: 'PNG contains no card data',
-                    severity: 'error',
-                    message: 'This PNG has no readable ccv3 or chara chunk.',
-                    warnings: parseWarnings,
-                });
-                return;
-            }
-
-            const resolution = resolveEmbeddedCard(chunks);
-            if (!resolution.selected) {
-                notify({
-                    title: 'PNG contains no card data',
-                    severity: 'error',
-                    message: 'This PNG has no readable ccv3 or chara chunk.',
-                    warnings: [...parseWarnings, ...resolution.warnings],
-                });
-                return;
-            }
-
-            const context = {
-                lorebookOnly,
-                parseWarnings,
-                pickedFile,
-                resolutionWarnings: resolution.warnings,
-            };
-
-            if (resolution.needsChoice) {
-                setEmbeddedChoice({
-                    ...context,
-                    candidates: resolution.candidates,
-                });
-                return;
-            }
-
-            await applyPngChunk(resolution.selected, context);
-        } else if (/.+\.charx$/i.test(pickedFile.name)) {
-            setImportProgress({ message: 'Reading CHARX…' });
-            try {
-                const { default: importCharx } = await import('../../charx/charxImport');
-                const imported = await importCharx(pickedFile, { onProgress: setImportProgress });
-                if (lorebookOnly) {
-                    const lorebook = imported.card?.data?.character_book;
-                    if (!lorebook) {
-                        notify({
-                            title: 'No lorebook found',
-                            severity: 'error',
-                            message: 'The selected CHARX does not contain a character_book.',
-                        });
-                        return;
-                    }
-                    applyLorebook(lorebook);
+        try {
+            if (isPng) {
+                importTask.setStage('read');
+                let parsed;
+                try {
+                    parsed = await extractPngTextPayloads(pickedFile, ['ccv3', 'chara']);
+                } catch (error) {
+                    notify({ title: 'PNG import failed', severity: 'error', message: error.message });
                     return;
                 }
-                await commitImportedCard(imported.card, {
-                    format: 'CHARX',
-                    warnings: imported.warnings,
-                });
-            } catch (error) {
-                notify({ title: 'CHARX import failed', severity: 'error', message: error.message });
-            } finally {
-                setImportProgress(null);
-            }
-        } else if (/.+\.json$/i.test(pickedFile.name)) {
-            let jsonPayload;
-            try {
-                jsonPayload = JSON.parse(await pickedFile.text());
-            } catch (error) {
-                notify({
-                    title: 'JSON import failed',
-                    severity: 'error',
-                    message: `The selected file is not valid JSON: ${error.message}`,
-                });
-                return;
-            }
 
-            if (lorebookOnly) {
-                const isLorebookFile = typeof jsonPayload === 'object'
-                    && jsonPayload !== null
-                    && jsonPayload.spec === 'lorebook_v3';
-                const lorebookSource = isLorebookFile ? jsonPayload.data : jsonPayload?.data?.character_book;
-                if (typeof lorebookSource === 'undefined') {
+                importTask.setStage('card');
+                const { chunks, warnings: parseWarnings } = parsed;
+                if (chunks.length === 0) {
                     notify({
-                        title: 'No lorebook found',
+                        title: 'PNG contains no card data',
                         severity: 'error',
-                        message: 'This JSON has no lorebook attached.',
+                        message: 'This PNG has no readable ccv3 or chara chunk.',
+                        warnings: parseWarnings,
                     });
                     return;
                 }
-                applyLorebook(normalizeCharacterBook(lorebookSource));
-                return;
-            }
 
-            await commitImportedCard(jsonPayload, { format: 'JSON' });
-        } else {
-            notify({
-                title: 'Unsupported file type',
-                severity: 'error',
-                message: 'Unsupported file. Choose a .charx, .json, or .png card.',
-            });
+                importTask.setStage('validate');
+                const resolution = resolveEmbeddedCard(chunks);
+                if (!resolution.selected) {
+                    notify({
+                        title: 'PNG contains no card data',
+                        severity: 'error',
+                        message: 'This PNG has no readable ccv3 or chara chunk.',
+                        warnings: [...parseWarnings, ...resolution.warnings],
+                    });
+                    return;
+                }
+
+                const context = {
+                    lorebookOnly,
+                    parseWarnings,
+                    pickedFile,
+                    resolutionWarnings: resolution.warnings,
+                };
+
+                if (resolution.needsChoice) {
+                    setEmbeddedChoice({
+                        ...context,
+                        candidates: resolution.candidates,
+                    });
+                    return;
+                }
+
+                completed = Boolean(await applyPngChunk(resolution.selected, context));
+            } else if (isCharx) {
+                setImportProgress({ message: 'Reading CHARX…' });
+                try {
+                    const { default: importCharx } = await import('../../charx/charxImport');
+                    const imported = await importCharx(pickedFile, {
+                        onProgress: setImportProgress,
+                        onStage: importTask.setStage,
+                        onEntryCount: importTask.setEntryCount,
+                        onFiles: importTask.setFiles,
+                        onFileStart: importTask.startFile,
+                        onFileProgress: importTask.setFileProgress,
+                        onFileDetail: importTask.setFileDetail,
+                        onFileDone: importTask.finishFile,
+                    });
+                    if (lorebookOnly) {
+                        const lorebook = imported.card?.data?.character_book;
+                        if (!lorebook) {
+                            notify({
+                                title: 'No lorebook found',
+                                severity: 'error',
+                                message: 'The selected CHARX does not contain a character_book.',
+                            });
+                            return;
+                        }
+                        applyLorebook(lorebook);
+                        completed = true;
+                        return;
+                    }
+                    completed = Boolean(await commitImportedCard(imported.card, {
+                        format: 'CHARX',
+                        warnings: imported.warnings,
+                    }));
+                } catch (error) {
+                    notify({ title: 'CHARX import failed', severity: 'error', message: error.message });
+                }
+            } else if (isJson) {
+                importTask.setStage('read');
+                let jsonPayload;
+                try {
+                    jsonPayload = JSON.parse(await pickedFile.text());
+                } catch (error) {
+                    notify({
+                        title: 'JSON import failed',
+                        severity: 'error',
+                        message: `The selected file is not valid JSON: ${error.message}`,
+                    });
+                    return;
+                }
+
+                importTask.setStage('card');
+                if (lorebookOnly) {
+                    const isLorebookFile = typeof jsonPayload === 'object'
+                        && jsonPayload !== null
+                        && jsonPayload.spec === 'lorebook_v3';
+                    const lorebookSource = isLorebookFile ? jsonPayload.data : jsonPayload?.data?.character_book;
+                    if (typeof lorebookSource === 'undefined') {
+                        notify({
+                            title: 'No lorebook found',
+                            severity: 'error',
+                            message: 'This JSON has no lorebook attached.',
+                        });
+                        return;
+                    }
+                    applyLorebook(normalizeCharacterBook(lorebookSource));
+                    completed = true;
+                    return;
+                }
+
+                importTask.setStage('validate');
+                completed = Boolean(await commitImportedCard(jsonPayload, { format: 'JSON' }));
+            } else {
+                notify({
+                    title: 'Unsupported file type',
+                    severity: 'error',
+                    message: 'Unsupported file. Choose a .charx, .json, or .png card.',
+                });
+            }
+        } finally {
+            // Success shows the final 100 % frame briefly; failures drop the overlay immediately.
+            if (completed) importTask.finish();
+            else importTask.abort();
+            setImportProgress(null);
         }
     }
 

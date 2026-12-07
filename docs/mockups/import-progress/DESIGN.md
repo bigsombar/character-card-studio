@@ -135,8 +135,8 @@ resets animations globally, so keep the transitions in CSS rather than rAF.
 ### Accessibility
 
 - D2 uses `role="dialog"`, `aria-modal="true"`, `aria-labelledby`; the background gets `inert`.
-- M5 is a full-screen dialog; `Escape` and outside clicks must not close it during the write (Android back
-  through `useBackClose`, as in `ConfirmActionDialog`).
+- M5 is a full-screen dialog; `Escape` and outside clicks must not close it during the write. Leaving the
+  page still cancels the import, which is why both designs carry a short keep-open note.
 - `role="progressbar"` with `aria-valuenow` on the overall and current bars; a separate
   `role="status" aria-live="polite"` announces milestones ("10 of 25 files imported"), not every tick.
 - Ticks are decorative (`aria-hidden="true"`); their state is repeated as text ("6 of 25 files").
@@ -174,3 +174,23 @@ inflate) the time goes into copies and canvas work:
 5. `probeBlob`, `strip` and `thumbnail` can run with bounded concurrency (2–3) instead of strictly in series.
 
 All security checks stay as they are: only the order and the number of copies change.
+
+## Status
+
+The two chosen designs are implemented in `src/import/`:
+
+| File | Role |
+|---|---|
+| `importTaskStore.js` | Gated task store: stages, per-file state, byte-weighted progress, ETA, 2 s gate. |
+| `ImportProgressOverlay.jsx` | MUI Dialog host; traps focus, blocks the page, picks the desktop or phone view. |
+| `DesktopImportProgress.jsx` | D2 pipeline dialog. |
+| `MobileImportProgress.jsx` | M5 phases and ticks screen. |
+| `importProgressCopy.js` | Stage labels and captions per format. |
+| `importProgress.css` | Tokens arrive as CSS custom properties from `src/theme/tokens.js`. |
+
+`importCharx` now reports the archive stage, the queue and per-entry sub-progress; `handleCardFile`
+owns the whole run, including `commitImportedCard`, and finishes or aborts the task in one place.
+
+Small deviations from the prototypes: the overlay is a MUI Dialog (focus trap, inert background),
+ticks are grouped into at most 48 columns on very large cards, and skipped files are summarised in a
+chip/footer line as well as the orange tick.

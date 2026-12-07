@@ -107,6 +107,11 @@ Adding a desktop card field without a help entry should fail review; mobile prev
 - Errors block export; warnings do not.
 - Destructive actions use `ConfirmActionDialog`.
 - Empty states explain the next action instead of showing a blank panel.
+- An import that runs longer than two seconds shows `ImportProgressOverlay`: desktop is the
+  748 px pipeline dialog (stages, current file, byte-weighted total, ETA), phones get a full-screen
+  phase list with one tick per asset. Nothing appears for faster imports, and the overlay cannot be
+  dismissed while IndexedDB writes are in flight. Failures keep the import going and are summarised
+  as `N skipped`; they never remove a row without a replacement record.
 
 ## Accessibility
 
@@ -116,7 +121,10 @@ Adding a desktop card field without a help entry should fail review; mobile prev
 - Desktop focus rings use `#FFE400` with a visible offset. Mobile fields intentionally have no
   outline: the caret and the full-screen editor show focus.
 - Status uses icon + text, not color alone.
-- The theme respects `prefers-reduced-motion`.
+- The import overlay traps focus, hides the app from assistive technology while it is open and
+  announces file milestones through a polite `role="status"` region, not every progress tick.
+- The theme respects `prefers-reduced-motion`; the import shimmer and tick pulse stop, the colours
+  and numbers stay.
 - Target: Lighthouse Accessibility 100 and `axe-core` smoke tests with no violations.
 - Color contrast is checked with Lighthouse rather than jsdom.
 - Accessibility fixes must fit the visual code above. Never change palette tokens, borders or
@@ -149,6 +157,7 @@ Lorebook and Assets always use the full editor width and never show the portrait
 | `MobileFieldEditor` | Full-screen mobile field editor with autosave, character count and macro insert bar. |
 | `DeferredTextInput` | Debounced text input with macro highlighting. |
 | `CardFilePicker` | Card file strip and hidden file input. |
+| `ImportProgressOverlay` | Global slow-import progress: pipeline dialog on desktop, phase/ticks screen on phones; two-second gate. |
 | `ConfirmActionDialog` | Accessible confirmation dialog for destructive actions. |
 | `EmbeddedCardDialog` | Chooses between differing V3 and V2 payloads in one PNG. |
 | `PortraitResizeDialog` | Megapixel portrait resizing. |
