@@ -54,11 +54,12 @@ export default function AssetDetailsDialog({
     const [nameError, setNameError] = useState('');
     const [savingName, setSavingName] = useState(false);
     useBackClose(isMobile && open, onClose);
-    const {record} = useAssetRecord(asset?.uri);
+    const {loading, record} = useAssetRecord(asset?.uri);
     const kind = mediaKindForAsset(asset);
     const canBeMain = asset?.type === 'icon' || asset?.type === 'background';
     const isMain = canBeMain && asset?.name === 'main';
     const isLocalAsset = Boolean(asset?.uri?.startsWith('embeded://'));
+    const isRecordMissing = isLocalAsset && !loading && !record;
     const canCopyLink = assetMarkdownLink(asset) !== null;
     const availableTypes = asset
         ? [...new Set([asset.type, ...typeOptionsForMedia(kind)])]
@@ -77,9 +78,9 @@ export default function AssetDetailsDialog({
     const fileName = `${safeSlug(trimmedName || asset?.name || 'asset')}.${asset?.ext || 'bin'}`;
     const otherAssets = asset ? assets.filter((item) => item.uri !== asset.uri) : [];
     let validationError = '';
-    if (isLocalAsset && !isOnlyMainAsset && !trimmedName) {
+    if (isLocalAsset && !isOnlyMainAsset && !isRecordMissing && !trimmedName) {
         validationError = 'Enter a name.';
-    } else if (isLocalAsset && !isOnlyMainAsset && trimmedName) {
+    } else if (isLocalAsset && !isOnlyMainAsset && !isRecordMissing && trimmedName) {
         if (otherAssets.some((item) => (
             item.type === asset.type
             && String(item.name ?? '').toLowerCase() === trimmedName.toLowerCase()
@@ -95,7 +96,9 @@ export default function AssetDetailsDialog({
         || nameError
         || (isOnlyMainAsset
             ? `Add another ${asset?.type} before renaming the main ${asset?.type}.`
-            : `File: ${fileName}`);
+            : isRecordMissing
+                ? 'The stored file is missing. Replace it before renaming.'
+                : `File: ${fileName}`);
     const accept = ACCEPTED_FILE_EXTENSIONS.map((ext) => `.${ext}`).join(',');
 
     useEffect(() => {
@@ -107,7 +110,7 @@ export default function AssetDetailsDialog({
     if (!asset) return null;
 
     const commitName = async () => {
-        if (!isLocalAsset || isOnlyMainAsset || savingName) return;
+        if (!isLocalAsset || isOnlyMainAsset || isRecordMissing || savingName) return;
         const nextName = nameDraft.trim();
         if (!nextName || nextName === asset.name || validationError) return;
         setSavingName(true);
@@ -137,7 +140,7 @@ export default function AssetDetailsDialog({
                     {isLocalAsset ? (
                         <TextField
                             autoComplete="off"
-                            disabled={savingName || isOnlyMainAsset}
+                            disabled={savingName || isOnlyMainAsset || isRecordMissing}
                             error={Boolean(validationError || nameError)}
                             fullWidth
                             helperText={nameHelper}

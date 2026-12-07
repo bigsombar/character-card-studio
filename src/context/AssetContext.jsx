@@ -383,17 +383,20 @@ export function AssetProvider({children}) {
         }
 
         const record = await getAsset(uri);
-        const ext = asset.ext || record?.ext || 'bin';
+        if (!record) {
+            throw new Error('The stored file is missing. Replace or delete this asset before renaming it.');
+        }
+        const ext = asset.ext || record.ext || 'bin';
         const reserved = new Set(assets.filter((item) => item.uri !== uri).map((item) => item.uri));
         const nextUri = createAssetUri({type: asset.type, name, ext});
         if (reserved.has(nextUri)) {
             throw new Error('Another asset already uses that file name.');
         }
 
-        if (record) {
-            await putAsset({...record, uri: nextUri, name});
-            await deleteStoredAsset(uri);
-        }
+        await putAsset({...record, uri: nextUri, name});
+        // A case, spacing or extension-only rename keeps the URI. Deleting it here would
+        // remove the record that was just written and the preview would show "missing".
+        if (nextUri !== uri) await deleteStoredAsset(uri);
 
         try {
             patchCardData((prev) => {
@@ -409,10 +412,8 @@ export function AssetProvider({children}) {
                 return {...nextData, assets: nextAssets};
             });
         } catch (error) {
-            if (record) {
-                await putAsset({...record, uri});
-                await deleteStoredAsset(nextUri);
-            }
+            await putAsset({...record, uri});
+            if (nextUri !== uri) await deleteStoredAsset(nextUri);
             throw error;
         }
 

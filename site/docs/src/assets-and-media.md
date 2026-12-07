@@ -54,7 +54,7 @@ Click an asset to open its details:
 |---|---|
 | **Set as main** | Makes this the main icon or background. The previous main becomes `icon-alt` / `background-alt`. |
 | **Replace file** | Swaps the bytes, keeps the name and type; the extension may change. All text references keep working. Use **Rename** to change the name. |
-| **Rename** | Edit the name in the dialog. The editor moves the stored file and URI to the new name, updates the CCv3 `name`, and rewrites embedded references. Type and extension stay the same. Press Enter or leave the field to apply; Escape restores the old name. |
+| **Rename** | Edit the name in the dialog. The editor moves the stored file and URI to the new name, updates the CCv3 `name`, and rewrites embedded references. Type and extension stay the same. A name that keeps the same file name (for example a case change or a trailing extension) updates only the name without moving the file. Press Enter or leave the field to apply; Escape restores the old name. |
 | **Copy Link** | Copies `![Name](embeded://…)` to the clipboard for use in card text. Disabled for data URLs. |
 | **Delete** | Removes the card entry and the stored file after a confirmation. |
 | **Type selector** | Moves a local asset to another type, rewrites references and preserves main rules. |
@@ -63,7 +63,7 @@ Click an asset to open its details:
 
 > **Note**
 >
-> The only main icon cannot change type, and the only main icon or background cannot be renamed, until another asset of that type exists. The editor explains this inline instead of letting you break the card.
+> The only main icon cannot change type, and the only main icon or background cannot be renamed, until another asset of that type exists. Renaming is also blocked when the stored file is missing, so replace or delete that asset instead. The editor explains this inline instead of letting you break the card.
 
 ## Compressing images
 

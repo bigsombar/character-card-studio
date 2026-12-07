@@ -77,6 +77,20 @@ describe('AssetDetailsDialog', () => {
         expect(screen.getByText('Add another icon before renaming the main icon.')).toBeInTheDocument();
     });
 
+    test('locks the name when the stored file is missing', async () => {
+        renderDialog({
+            type: 'emotion',
+            uri: 'embeded://assets/emotion/images/lost.png',
+            name: 'lost',
+            ext: 'png',
+        });
+
+        await waitFor(() => {
+            expect(screen.getByText('The stored file is missing. Replace it before renaming.')).toBeInTheDocument();
+        });
+        expect(screen.getByRole('textbox', {name: 'Name'})).toBeDisabled();
+    });
+
     test('keeps remote asset names read-only', () => {
         renderDialog({
             type: 'other',

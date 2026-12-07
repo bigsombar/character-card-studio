@@ -10,8 +10,10 @@ All notable changes to Character Card Studio are documented here. The format fol
 
 - Asset details can rename a local embedded file. The name field moves the blob and URI to the new
   slug, updates the CCv3 name and rewrites embedded URI references, while type and extension stay the
-  same. Duplicate names are rejected, and the only main icon or background needs another asset of
-  that type before it can be renamed.
+  same. A rename that keeps the same slug (case, spacing or a trailing extension) updates only the
+  name and never deletes the stored file. Duplicate names are rejected, names cannot be changed while
+  the stored file is missing, and the only main icon or background needs another asset of that type
+  before it can be renamed.
 
 ## [1.4.0] - 2026-12-07
 

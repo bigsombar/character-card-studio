@@ -409,6 +409,67 @@ describe('AssetProvider', () => {
         ).rejects.toThrow('already named');
     });
 
+    test('keeps the stored record when a rename does not change the file slug', async () => {
+        const {result} = renderHook(() => ({card: useCardStore(), assets: useAssets()}), {wrapper});
+        await waitFor(() => expect(result.current.assets).toBeDefined());
+
+        let asset;
+        await act(async () => {
+            asset = await result.current.assets.addFile(
+                pngFixtureFile('scene.png'),
+                {type: 'emotion', name: 'scene'},
+            );
+        });
+        await waitFor(() => expect(result.current.card.cardData.data.assets).toHaveLength(1));
+
+        let nextUri;
+        await act(async () => {
+            nextUri = await result.current.assets.renameAsset(asset.uri, 'Scene');
+        });
+
+        expect(nextUri).toBe(asset.uri);
+        expect(result.current.card.cardData.data.assets[0]).toMatchObject({
+            name: 'Scene',
+            uri: asset.uri,
+        });
+        expect(await getAsset(asset.uri)).toBeTruthy();
+
+        await act(async () => {
+            nextUri = await result.current.assets.renameAsset(asset.uri, 'scene.webp');
+        });
+
+        expect(nextUri).toBe(asset.uri);
+        expect(result.current.card.cardData.data.assets[0]).toMatchObject({
+            name: 'scene.webp',
+            uri: asset.uri,
+        });
+        expect(await getAsset(asset.uri)).toBeTruthy();
+    });
+
+    test('rejects renaming when the stored file is missing', async () => {
+        const {result} = renderHook(() => ({card: useCardStore(), assets: useAssets()}), {wrapper});
+        await waitFor(() => expect(result.current.assets).toBeDefined());
+
+        const uri = 'embeded://assets/emotion/images/lost.png';
+        await act(async () => {
+            result.current.card.setCardData({
+                spec: 'chara_card_v3',
+                spec_version: '3.0',
+                data: {
+                    name: 'Missing blob',
+                    assets: [{type: 'emotion', name: 'lost', ext: 'png', uri}],
+                },
+            });
+        });
+        await waitFor(() => {
+            expect(result.current.card.cardData.data.assets[0].uri).toBe(uri);
+        });
+
+        await expect(
+            result.current.assets.renameAsset(uri, 'found'),
+        ).rejects.toThrow('stored file is missing');
+    });
+
     test('replaces a ccdefault main icon with the PNG image on import', async () => {
         const {result} = renderHook(() => ({card: useCardStore(), assets: useAssets()}), {wrapper});
         await waitFor(() => expect(result.current.assets).toBeDefined());

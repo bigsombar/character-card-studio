@@ -104,9 +104,11 @@ the host and a **Load** button; until it is pressed, no request leaves the brows
   the selector.
 - **Rename** — the details dialog shows the asset name as an editable field. Renaming a local
   `embeded://` asset moves the blob and URI to the new file name, updates the CCv3 `name`, and
-  rewrites embedded URI references in the card; the type and extension stay the same. A duplicate
-  name or file name is rejected, and the only main icon or background can be renamed only after
-  another asset of that type exists. Remote, `data:` and `ccdefault:` names stay read-only.
+  rewrites embedded URI references in the card; the type and extension stay the same. A name that
+  keeps the same slug (a case change, spacing or a trailing extension) updates only the name without
+  moving the file. A duplicate name or file name is rejected, an asset whose stored file is missing
+  must be replaced before it can be renamed, and the only main icon or background can be renamed only
+  after another asset of that type exists. Remote, `data:` and `ccdefault:` names stay read-only.
   Press Enter or leave the field to apply; Escape restores the previous name.
 - **Replace** — replaces bytes and keeps the asset name/type; the extension may change. Use
   **Rename** to change the name.
