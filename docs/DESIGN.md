@@ -157,7 +157,7 @@ Lorebook and Assets always use the full editor width and never show the portrait
 | `MobileFieldEditor` | Full-screen mobile field editor with autosave, character count and macro insert bar. |
 | `DeferredTextInput` | Debounced text input with macro highlighting. |
 | `CardFilePicker` | Card file strip and hidden file input. |
-| `ImportProgressOverlay` | Global slow-import progress: pipeline dialog on desktop, phase/ticks screen on phones; two-second gate. |
+| `ImportProgressOverlay` | Global slow-import progress in `src/import/`: pipeline dialog on desktop, phase/ticks screen on phones; two-second gate. |
 | `ConfirmActionDialog` | Accessible confirmation dialog for destructive actions. |
 | `EmbeddedCardDialog` | Chooses between differing V3 and V2 payloads in one PNG. |
 | `PortraitResizeDialog` | Megapixel portrait resizing. |
