@@ -6,6 +6,8 @@ All notable changes to Character Card Studio are documented here. The format fol
 
 ## [Unreleased]
 
+## [1.5.0] - 2026-12-08
+
 ### Added
 
 - Asset details can rename a local embedded file. The name field moves the blob and URI to the new
@@ -14,6 +16,19 @@ All notable changes to Character Card Studio are documented here. The format fol
   name and never deletes the stored file. Duplicate names are rejected, names cannot be changed while
   the stored file is missing, and the only main icon or background needs another asset of that type
   before it can be renamed.
+
+### Fixed
+
+- A deployment that lands while a tab is open no longer replaces the editor with a full-screen
+  error. A code-split chunk removed by the new build retries once, then the tab reloads itself once
+  to load the new build, after writing the pending autosave. The reload is rate-limited per chunk
+  and per session, so a blocked request or a stale HTML copy cannot start a reload loop. When a
+  reload cannot fix it, only the affected section shows a warning with **Reload editor** and the
+  rest of the editor keeps working.
+- A removed entry chunk reloads the page once instead of leaving the pre-JS fallback on screen.
+- Imports and exports that hit a removed chunk no longer report a broken card or a failed export.
+- The Cloudflare build answers a request for a removed asset with `404` instead of the SPA shell
+  and an HTML content type.
 
 ## [1.4.0] - 2026-12-07
 
