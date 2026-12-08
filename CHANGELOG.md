@@ -6,6 +6,11 @@ All notable changes to Character Card Studio are documented here. The format fol
 
 ## [Unreleased]
 
+### Changed
+
+- The update banner also mentions a browser extension as a possible cause, matching the section
+  notice, instead of claiming that a newer version is definitely available.
+
 ## [1.5.1] - 2026-12-08
 
 ### Changed

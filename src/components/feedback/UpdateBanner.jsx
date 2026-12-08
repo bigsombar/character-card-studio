@@ -46,7 +46,8 @@ export default function UpdateBanner() {
                 severity="warning"
                 sx={{ maxWidth: { sm: 560, xs: 'calc(100vw - 24px)' }, width: '100%' }}
             >
-                A newer version of the editor is available. Reload to continue.
+                A newer version of the editor is available, or a browser extension is blocking its code.
+                Reload to try.
             </Alert>
         </Snackbar>
     );
