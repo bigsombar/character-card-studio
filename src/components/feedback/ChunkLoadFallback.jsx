@@ -12,7 +12,7 @@ export default function ChunkLoadFallback() {
         <Box role="status" sx={{ p: { xs: 1.5, md: 2 } }}>
             <Alert severity="warning">
                 <AlertTitle>This part needs the latest version</AlertTitle>
-                The editor was updated while this tab was open. Reload to load it.
+                The editor was updated, or a browser extension is blocking its code. Reload to try.
             </Alert>
             <Button onClick={reloadEditor} sx={{ mt: 1.5 }} variant="contained">
                 Reload editor
