@@ -6,6 +6,13 @@ All notable changes to Character Card Studio are documented here. The format fol
 
 ## [Unreleased]
 
+## [1.5.1] - 2026-12-08
+
+### Changed
+
+- The notice for a section whose code cannot load no longer blames only a deployment: it also
+  mentions that a browser extension may be blocking it, and asks the reader to reload to try.
+
 ## [1.5.0] - 2026-12-08
 
 ### Added
