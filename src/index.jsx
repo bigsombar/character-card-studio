@@ -8,6 +8,16 @@ import '@fontsource-variable/jetbrains-mono';
 
 import './index.css';
 import App from './App';
+import { scheduleStaleChunkRecovery } from './utils/chunkRecovery';
+
+// Vite fires this for every failed dynamic import, including imports the app awaits directly.
+// Recovery is deferred so the per-import retry in `lazyWithRetry` can absorb a transient network
+// error before the tab reloads. Production only: in dev the failure is a real module error.
+if (import.meta.env.PROD) {
+    window.addEventListener('vite:preloadError', () => {
+        scheduleStaleChunkRecovery();
+    });
+}
 
 function mountApp() {
     const container = document.getElementById('app');

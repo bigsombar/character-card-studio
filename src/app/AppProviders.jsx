@@ -2,6 +2,7 @@ import { CssBaseline } from '@mui/material';
 import { ThemeProvider } from '@mui/material/styles';
 
 import ErrorBoundary from '../components/feedback/ErrorBoundary';
+import UpdateBanner from '../components/feedback/UpdateBanner';
 import { AssetProvider } from '../context/AssetContext';
 import { CardStoreProvider } from '../context/CardStoreProvider';
 import { ExportProvider } from '../context/ExportContext';
@@ -31,6 +32,8 @@ export default function AppProviders({ children }) {
                     </AssetProvider>
                 </CardStoreProvider>
             </ErrorBoundary>
+            {/* Outside the boundary: an update notice must survive whatever the editor renders. */}
+            <UpdateBanner />
         </ThemeProvider>
     );
 }

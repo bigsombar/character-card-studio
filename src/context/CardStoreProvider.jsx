@@ -1,10 +1,11 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import debounce from 'lodash.debounce';
 
 import { CardStoreContext } from './cardStoreContext';
 import { createNewCard } from '../spec/emptyCard';
 import loadInitialProject from '../storage/loadInitialProject';
 import { saveProject } from '../storage/projectStore';
+import { registerFlushHandler } from '../utils/chunkRecovery';
 
 export const CardStoreProvider = ({children}) => {
     const [cardData, setCardData] = useState(createNewCard);
@@ -43,7 +44,7 @@ export const CardStoreProvider = ({children}) => {
         return () => { cancelled = true; };
     }, []);
 
-    const queueProjectSave = useMemo(() => debounce(async (card) => {
+    const writeProject = useCallback(async (card) => {
         setSaveState((previous) => ({...previous, status: 'saving', error: null}));
         try {
             await saveProject(card);
@@ -51,7 +52,24 @@ export const CardStoreProvider = ({children}) => {
         } catch (error) {
             setSaveState({status: 'error', savedAt: null, error: error.message});
         }
-    }, 1000), []);
+    }, []);
+
+    const queueProjectSave = useMemo(() => debounce(writeProject, 1000), [writeProject]);
+
+    // A recovery reload unloads the tab without unmounting React, so the pending debounce would be
+    // dropped. `flushSave` writes the latest card immediately and is registered with the chunk
+    // recovery, which awaits it before reloading.
+    const cardRef = useRef(cardData);
+    cardRef.current = cardData;
+    const isHydratingRef = useRef(isHydrating);
+    isHydratingRef.current = isHydrating;
+
+    const flushSave = useCallback(async () => {
+        if (isHydratingRef.current) return;
+
+        queueProjectSave.cancel();
+        await writeProject(cardRef.current);
+    }, [queueProjectSave, writeProject]);
 
     useEffect(() => {
         if (!isHydrating) queueProjectSave(cardData);
@@ -60,6 +78,17 @@ export const CardStoreProvider = ({children}) => {
     useEffect(() => () => {
         queueProjectSave.cancel();
     }, [queueProjectSave]);
+
+    useEffect(() => registerFlushHandler(flushSave), [flushSave]);
+
+    useEffect(() => {
+        const handlePageHide = () => {
+            void flushSave();
+        };
+
+        window.addEventListener('pagehide', handlePageHide);
+        return () => window.removeEventListener('pagehide', handlePageHide);
+    }, [flushSave]);
 
     return(
         <CardStoreContext.Provider value={{ cardData, setCardData, patchCardData, isHydrating, initialWarnings, saveState }}>

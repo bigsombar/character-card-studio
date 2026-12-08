@@ -103,6 +103,14 @@ Adding a desktop card field without a help entry should fail review; mobile prev
 ## Feedback
 
 - `NotificationContext` + `NoticeDialog` for import/export/asset results.
+- A deployment that lands while a tab is open never ends in a full-screen failure: a rejected chunk
+  import retries once, then reloads the tab once (rate-limited per session, after flushing the
+  pending autosave). When a reload cannot fix it, the affected section shows `ChunkLoadFallback`
+  inline — a warning alert with `Reload editor` — and the rest of the editor keeps working.
+- `UpdateBanner` explains a chunk failure the editor could not recover from by itself (blocked
+  chunk, offline tab, stale HTML). It is one warning `Alert` inside a `Snackbar`, anchored under the
+  mobile app bar and at the bottom on desktop so the section toolbar and the dock stay reachable.
+  It is dismissible and offers `Reload`.
 - `ValidationPanel` for structural errors and warnings.
 - Errors block export; warnings do not.
 - Destructive actions use `ConfirmActionDialog`.

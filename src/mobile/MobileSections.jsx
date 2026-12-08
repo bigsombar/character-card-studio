@@ -1,4 +1,4 @@
-import { lazy, Suspense, useMemo, useState } from 'react';
+import { Suspense, useMemo, useState } from 'react';
 import {
     Add,
     MoreHoriz,
@@ -32,6 +32,7 @@ import { createExportSnapshot } from '../png/cardPng';
 import normalizeImportedCard from '../spec/normalizeImportedCard';
 import validateCardV3 from '../spec/validateCardV3';
 import removeEmphasisMarkup from '../utils/emphasis';
+import lazyWithRetry from '../utils/lazyWithRetry';
 import ConfirmActionDialog from '../components/dialogs/ConfirmActionDialog';
 import MobileFieldEditor from './MobileFieldEditor';
 import useBackClose from './useBackClose';
@@ -50,11 +51,11 @@ import {
 // Surfaces that are only reachable from their own tab or a nested overlay. Keeping them
 // out of the static graph stops the first mobile screen from pulling the lorebook, dnd,
 // assets and media panels (~300 kB) before the user asks for them.
-const AssetsPanel = lazy(() => import('../components/assets/AssetsPanel'));
-const JsonObjectField = lazy(() => import('../components/fields/JsonObjectField'));
-const LinkedMediaPanel = lazy(() => import('../components/linkedMedia/LinkedMediaPanel'));
-const LorebookSectionImpl = lazy(() => import('../sections/LorebookSection'));
-const ValidationPanel = lazy(() => import('../components/feedback/ValidationPanel'));
+const AssetsPanel = lazyWithRetry(() => import('../components/assets/AssetsPanel'), 'AssetsPanel');
+const JsonObjectField = lazyWithRetry(() => import('../components/fields/JsonObjectField'), 'JsonObjectField');
+const LinkedMediaPanel = lazyWithRetry(() => import('../components/linkedMedia/LinkedMediaPanel'), 'LinkedMediaPanel');
+const LorebookSectionImpl = lazyWithRetry(() => import('../sections/LorebookSection'), 'LorebookSection');
+const ValidationPanel = lazyWithRetry(() => import('../components/feedback/ValidationPanel'), 'ValidationPanel');
 
 function SectionLoading() {
     return (

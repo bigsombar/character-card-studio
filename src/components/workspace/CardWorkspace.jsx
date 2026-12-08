@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
+import { Suspense, useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 
 import {
     Box,
@@ -16,6 +16,8 @@ import { EDITOR_SECTIONS } from '../../app/editorSections';
 import SectionHeader from '../layout/SectionHeader';
 import { estimateCardPayloadBytes, extractPngTextPayloads, resolveEmbeddedCard, dropPngTextPayloads } from '../../png/cardPng';
 import formatByteSize from '../../utils/formatByteSize';
+import lazyWithRetry from '../../utils/lazyWithRetry';
+import { isStaleChunkError, recoverFromStaleChunk } from '../../utils/chunkRecovery';
 import { collectRemoteMedia } from '../../assets/remoteMedia';
 import useAssetUrl from '../../hooks/useAssetUrl';
 import useCardOverwrite from '../../hooks/useCardOverwrite';
@@ -32,18 +34,18 @@ import PortraitPanel from '../portrait/PortraitPanel';
 
 // Section modules are split into their own chunks: the lorebook and greeting editors pull in
 // drag-and-drop code that most sessions never need on first paint.
-const CharacterSection = lazy(() => import('../../sections/CharacterSection'));
-const GreetingsSection = lazy(() => import('../../sections/GreetingsSection'));
-const CreatorSection = lazy(() => import('../../sections/CreatorSection'));
-const PromptsSection = lazy(() => import('../../sections/PromptsSection'));
-const LorebookSection = lazy(() => import('../../sections/LorebookSection'));
-const AssetsSection = lazy(() => import('../../sections/AssetsSection'));
-const GroupsSection = lazy(() => import('../../sections/GroupsSection'));
-const ToolsSection = lazy(() => import('../../sections/ToolsSection'));
-const AdvancedSection = lazy(() => import('../../sections/AdvancedSection'));
-const PortraitResizeDialog = lazy(() => import('../portrait/PortraitResizeDialog'));
-const LinkedMediaImportDialog = lazy(() => import('../linkedMedia/LinkedMediaImportDialog'));
-const MobileStudio = lazy(() => import('../../mobile/MobileStudio'));
+const CharacterSection = lazyWithRetry(() => import('../../sections/CharacterSection'), 'CharacterSection');
+const GreetingsSection = lazyWithRetry(() => import('../../sections/GreetingsSection'), 'GreetingsSection');
+const CreatorSection = lazyWithRetry(() => import('../../sections/CreatorSection'), 'CreatorSection');
+const PromptsSection = lazyWithRetry(() => import('../../sections/PromptsSection'), 'PromptsSection');
+const LorebookSection = lazyWithRetry(() => import('../../sections/LorebookSection'), 'LorebookSection');
+const AssetsSection = lazyWithRetry(() => import('../../sections/AssetsSection'), 'AssetsSection');
+const GroupsSection = lazyWithRetry(() => import('../../sections/GroupsSection'), 'GroupsSection');
+const ToolsSection = lazyWithRetry(() => import('../../sections/ToolsSection'), 'ToolsSection');
+const AdvancedSection = lazyWithRetry(() => import('../../sections/AdvancedSection'), 'AdvancedSection');
+const PortraitResizeDialog = lazyWithRetry(() => import('../portrait/PortraitResizeDialog'), 'PortraitResizeDialog');
+const LinkedMediaImportDialog = lazyWithRetry(() => import('../linkedMedia/LinkedMediaImportDialog'), 'LinkedMediaImportDialog');
+const MobileStudio = lazyWithRetry(() => import('../../mobile/MobileStudio'), 'MobileStudio');
 
 const SECTION_COMPONENTS = {
     0: CharacterSection,
@@ -360,6 +362,12 @@ const CardWorkspace = ({ activeSection = 0, onSectionChange }) => {
                         warnings: imported.warnings,
                     }));
                 } catch (error) {
+                    // A chunk removed by a deployment is not a broken card: let the recovery path
+                    // reload instead of reporting a confusing import failure.
+                    if (isStaleChunkError(error)) {
+                        await recoverFromStaleChunk({ label: 'charxImport' });
+                        return;
+                    }
                     notify({ title: 'CHARX import failed', severity: 'error', message: error.message });
                 }
             } else if (isJson) {

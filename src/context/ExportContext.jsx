@@ -1,4 +1,4 @@
-import { createContext, lazy, Suspense, useCallback, useContext, useMemo, useRef, useState } from 'react';
+import { createContext, Suspense, useCallback, useContext, useMemo, useRef, useState } from 'react';
 
 import exampleAvatar from '../assets/example_avatar.png';
 import useAssetUrl from '../hooks/useAssetUrl';
@@ -7,6 +7,8 @@ import validateCardV3 from '../spec/validateCardV3';
 import { createExportSnapshot } from '../png/cardPng';
 import { downloadBlob } from '../utils/blob';
 import { safeFilename } from '../utils/filename';
+import lazyWithRetry from '../utils/lazyWithRetry';
+import { isStaleChunkError, recoverFromStaleChunk } from '../utils/chunkRecovery';
 import { useCardStore } from './cardStoreContext';
 import { useNotifications } from './NotificationContext';
 
@@ -14,7 +16,7 @@ const ExportContext = createContext(null);
 
 // The export dialog pulls MUI Select/Radio/Switch/Tabs and the validation stack into the
 // entry chunk. Split it out and only fetch it once the user actually opens the dialog.
-const ExportDialog = lazy(() => import('../components/dialogs/ExportDialog'));
+const ExportDialog = lazyWithRetry(() => import('../components/dialogs/ExportDialog'), 'ExportDialog');
 
 const FORMAT_EXTENSION = { charx: 'charx', json: 'json', png: 'png' };
 const FORMAT_LABEL = { charx: 'CHARX', json: 'V3 JSON', png: 'V3 PNG' };
@@ -123,6 +125,11 @@ export function ExportProvider({ children }) {
 
             return { ok: true, warnings, result };
         } catch (error) {
+            // The exporter modules are chunks too; a deploy can remove them mid-session.
+            if (isStaleChunkError(error)) {
+                await recoverFromStaleChunk({ label: `export-${format}` });
+                return { ok: false, error };
+            }
             notify({
                 title: `${FORMAT_LABEL[format] ?? 'Card'} export failed`,
                 severity: 'error',
