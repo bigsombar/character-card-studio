@@ -6,6 +6,8 @@ All notable changes to Character Card Studio are documented here. The format fol
 
 ## [Unreleased]
 
+## [1.5.2] - 2026-12-13
+
 ### Added
 
 - Opening the editor in a second tab now shows a blocking notice instead of letting both tabs edit
