@@ -342,6 +342,10 @@ const CardWorkspace = ({ activeSection = 0, onSectionChange }) => {
                         onFileProgress: importTask.setFileProgress,
                         onFileDetail: importTask.setFileDetail,
                         onFileDone: importTask.finishFile,
+                        // A lorebook-only import applies character_book and nothing else, and asset
+                        // URIs are global: storing the archive's files would overwrite the media of
+                        // the card that is currently open.
+                        importAssets: !lorebookOnly,
                     });
                     if (lorebookOnly) {
                         const lorebook = imported.card?.data?.character_book;

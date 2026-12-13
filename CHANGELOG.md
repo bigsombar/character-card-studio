@@ -6,6 +6,12 @@ All notable changes to Character Card Studio are documented here. The format fol
 
 ## [Unreleased]
 
+### Fixed
+
+- Importing only the lorebook from a CHARX archive reads its `card.json` and no longer writes the
+  archive's media. Asset URIs are shared between cards, so the referenced files used to replace the
+  portrait, emotions and audio of the card that was open.
+
 ### Changed
 
 - The update banner also mentions a browser extension as a possible cause, matching the section

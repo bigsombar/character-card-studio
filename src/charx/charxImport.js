@@ -77,6 +77,10 @@ async function probeBlob(blob) {
  * the *current file*, split across the real sub-steps (read, sniff/strip, thumbnail, store), so the
  * bar moves even when a stored ZIP entry arrives in one chunk.
  *
+ * Set `importAssets` to `false` when only the card payload is needed (lorebook-only import). The
+ * archive is then read for `card.json` alone: embedded URIs are global, so writing the referenced
+ * files would overwrite the media of the card that is currently open.
+ *
  * @param {File|Blob} file
  * @param {{
  *   onProgress?: Function,
@@ -88,6 +92,7 @@ async function probeBlob(blob) {
  *   onFileProgress?: Function,
  *   onFileDetail?: Function,
  *   onFileDone?: Function,
+ *   importAssets?: boolean,
  * }} [options]
  * @returns {Promise<{card: Object, warnings: Array, entries: Array}>}
  */
@@ -102,6 +107,7 @@ export default async function importCharx(file, options = {}) {
         onFileProgress = () => {},
         onFileDetail = () => {},
         onFileDone = () => {},
+        importAssets = true,
     } = options;
     const warnings = [];
 
@@ -174,7 +180,10 @@ export default async function importCharx(file, options = {}) {
         onEntryCount(entries.length);
 
         const entriesByPath = new Map(entries.map((entry) => [entry.filename, entry]));
-        const assets = cardData.data.assets ?? [];
+        const cardAssets = cardData.data.assets ?? [];
+        // Asset URIs are global, so a lorebook-only import must never write the referenced files:
+        // they would replace the media of the card that is currently open.
+        const assets = importAssets ? cardAssets : [];
         const nextAssets = [];
         let importedBytes = 0;
 
@@ -199,7 +208,7 @@ export default async function importCharx(file, options = {}) {
             });
         }
         onFiles(planned);
-        onStage('assets');
+        if (importAssets) onStage('assets');
 
         for (let index = 0; index < assets.length; index++) {
             const asset = assets[index];
@@ -300,12 +309,17 @@ export default async function importCharx(file, options = {}) {
 
         onProgress({phase: 'done', message: 'CHARX imported.'});
 
+        // A lorebook-only read keeps the archive's asset metadata exactly as card.json declared it.
+        const outputAssets = importAssets
+            ? (nextAssets.length > 0 ? nextAssets : undefined)
+            : (cardAssets.length > 0 ? cardAssets : undefined);
+
         return {
             card: {
                 ...cardData,
                 data: {
                     ...cardData.data,
-                    assets: nextAssets.length > 0 ? nextAssets : undefined,
+                    assets: outputAssets,
                 },
             },
             warnings,

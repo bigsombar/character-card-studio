@@ -4,6 +4,7 @@ import { BlobWriter, TextReader, ZipWriter } from '@zip.js/zip.js';
 
 import exportCharx from './charxExport';
 import importCharx from './charxImport';
+import { getAsset, putAsset } from '../storage/assetStore';
 import { resetEditorDb } from '../storage/db';
 import { sampleCard } from '../test/cardFixtures';
 import { makePngFixture, encodePngBase64 } from '../test/pngTestKit';
@@ -127,6 +128,54 @@ describe('CHARX export/import', () => {
         expect(imported.card.data.name).toBe('CHARX Roundtrip');
         expect(imported.card.data.assets).toHaveLength(1);
         expect(imported.card.data.assets[0].uri).toMatch(/^embeded:\/\/assets\/icon\/images\//);
+    });
+
+    test('importAssets: false reads card.json without overwriting stored media', async () => {
+        const card = sampleCard({
+            name: 'Lorebook donor',
+            character_book: {
+                name: 'Donor book',
+                extensions: {},
+                entries: [{
+                    keys: ['donor'],
+                    content: 'Entry from the donor archive.',
+                    enabled: true,
+                    insertion_order: 0,
+                    use_regex: false,
+                    extensions: {},
+                }],
+            },
+            assets: [{type: 'icon', name: 'main', ext: 'png', uri: `data:image/png;base64,${BLANK_PNG}`}],
+        });
+
+        const exported = await exportCharx(card, {useWebWorkers: false});
+        const uri = exported.card.data.assets[0].uri;
+        const openCardBytes = new Blob(['x'.repeat(1234)]);
+
+        // The open card already owns the same global URI with different bytes.
+        await putAsset({
+            uri,
+            blob: openCardBytes,
+            mime: 'image/png',
+            size: openCardBytes.size,
+            ext: 'png',
+            mediaKind: 'image',
+            name: 'main',
+        });
+
+        const file = await asFile(exported.blob, 'lorebook-only.charx');
+        const imported = await importCharx(file, {useWebWorkers: false, importAssets: false});
+
+        expect(imported.card.data.character_book.name).toBe('Donor book');
+        expect(imported.card.data.assets).toHaveLength(1);
+        expect(imported.card.data.assets[0].uri).toBe(uri);
+        const untouched = await getAsset(uri);
+        expect(untouched.blob.size).toBe(1234);
+
+        // Control: a full import still stores the archive asset, so the guard is not a no-op.
+        await importCharx(await asFile(exported.blob, 'full-import.charx'), {useWebWorkers: false});
+        const replaced = await getAsset(uri);
+        expect(replaced.blob.size).not.toBe(1234);
     });
 
     test('warns and omits an embedded asset whose data is missing', async () => {
