@@ -4,6 +4,7 @@ import { createExportSnapshot } from '../png/cardPng';
 import { dataUrlToBlob } from '../utils/blob';
 import { extensionFromFilename, mediaKindForExtension, mimeForExtension, safeExtension } from '../assets/media';
 import { downloadRemoteMedia } from '../assets/downloadMedia';
+import { replaceTextReferences } from '../assets/remoteMedia';
 import { sanitizeBlobForExport } from '../assets/sanitizeMedia';
 import { getAsset } from '../storage/assetStore';
 import {
@@ -189,13 +190,21 @@ export default async function exportCharx(card, options = {}) {
         if (result.entry) entries.push(result.entry);
     }
 
-    const cardForArchive = {
+    let cardForArchive = {
         ...outgoing,
         data: {
             ...outgoing.data,
             assets: outputAssets.length > 0 ? outputAssets : undefined,
         },
     };
+
+    // Materializing an asset can normalise its path (non-ASCII name, path outside assets/, a
+    // collision). The editable text still points at the old URI, so the archive would ship with
+    // references to files that are not there. Rewrite the text before the compat converters, which
+    // resolve the same aliases themselves.
+    if (aliases.size > 0) {
+        cardForArchive = replaceTextReferences(cardForArchive, aliases).card;
+    }
 
     let risuSummary = null;
     let sillyTavernSummary = null;

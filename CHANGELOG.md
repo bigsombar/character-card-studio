@@ -8,6 +8,10 @@ All notable changes to Character Card Studio are documented here. The format fol
 
 ### Fixed
 
+- CHARX export keeps inline `embeded://` references in sync when it normalises an asset path (a
+  space, a non-ASCII name, or a path outside `assets/`). Previously the archive file was renamed but
+  the description, greetings and lorebook entries still pointed at the old path.
+
 - Importing only the lorebook from a CHARX archive reads its `card.json` and no longer writes the
   archive's media. Asset URIs are shared between cards, so the referenced files used to replace the
   portrait, emotions and audio of the card that was open.

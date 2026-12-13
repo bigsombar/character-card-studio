@@ -130,6 +130,50 @@ describe('CHARX export/import', () => {
         expect(imported.card.data.assets[0].uri).toMatch(/^embeded:\/\/assets\/icon\/images\//);
     });
 
+    test('rewrites text references when an asset path is normalised for the archive', async () => {
+        const oldUri = 'embeded://assets/icon/images/my portrait.png';
+        const png = new Blob([Buffer.from(BLANK_PNG, 'base64')], {type: 'image/png'});
+        await putAsset({
+            uri: oldUri,
+            blob: png,
+            mime: 'image/png',
+            size: png.size,
+            ext: 'png',
+            mediaKind: 'image',
+            name: 'main',
+        });
+
+        const card = sampleCard({
+            name: 'Normalised path',
+            description: `![Portrait](${oldUri}) and more`,
+            first_mes: `Hello ![Portrait](${oldUri})`,
+            character_book: {
+                name: 'Book',
+                extensions: {},
+                entries: [{
+                    keys: ['k'],
+                    content: `Lore ![Portrait](${oldUri})`,
+                    enabled: true,
+                    insertion_order: 0,
+                    use_regex: false,
+                    extensions: {},
+                }],
+            },
+            assets: [{type: 'icon', name: 'main', ext: 'png', uri: oldUri}],
+        });
+
+        const exported = await exportCharx(card, {useWebWorkers: false});
+        const newUri = exported.card.data.assets[0].uri;
+
+        expect(newUri).not.toBe(oldUri);
+        expect(exported.card.data.description).toBe(`![Portrait](${newUri}) and more`);
+        expect(exported.card.data.first_mes).toBe(`Hello ![Portrait](${newUri})`);
+        expect(exported.card.data.character_book.entries[0].content).toBe(`Lore ![Portrait](${newUri})`);
+        // The archive really contains the file the rewritten text points at.
+        expect(exported.entries.map((entry) => entry.path)).toContain(newUri.slice('embeded://'.length));
+        expect(exported.warnings).toEqual([]);
+    });
+
     test('importAssets: false reads card.json without overwriting stored media', async () => {
         const card = sampleCard({
             name: 'Lorebook donor',
