@@ -163,13 +163,9 @@ const CardWorkspace = ({ activeSection = 0, onSectionChange }) => {
         setCardData(cardDataToLoad);
         maybePromptForLinkedMedia(cardDataToLoad);
 
-        // A new card must not inherit the previous card's cached portrait. The cache is only a
-        // rehydration fallback; a remote main icon is intentionally not loaded automatically.
-        const mainIcon = (cardDataToLoad.data.assets ?? [])
-            .find((asset) => asset.type === 'icon' && asset.name === 'main');
-        if (!importMeta.portraitFile && (!mainIcon || /^https:\/\//i.test(mainIcon.uri))) {
-            resetPortrait();
-        }
+        // The cached portrait belongs to the browser profile, not to this card. A card that does not
+        // carry its own portrait file must never inherit the previous card's picture.
+        if (!importMeta.portraitFile) resetPortrait();
 
         const warnings = [...(importMeta.warnings ?? []), ...(check.warnings ?? [])];
         if (warnings.length > 0) {

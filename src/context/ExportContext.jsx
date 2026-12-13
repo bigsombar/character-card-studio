@@ -2,7 +2,6 @@ import { createContext, Suspense, useCallback, useContext, useMemo, useRef, useS
 
 import exampleAvatar from '../assets/example_avatar.png';
 import useAssetUrl from '../hooks/useAssetUrl';
-import { PORTRAIT_STORAGE_KEY } from '../hooks/usePortraitPipeline';
 import validateCardV3 from '../spec/validateCardV3';
 import { createExportSnapshot } from '../png/cardPng';
 import { downloadBlob } from '../utils/blob';
@@ -21,14 +20,6 @@ const ExportDialog = lazyWithRetry(() => import('../components/dialogs/ExportDia
 const FORMAT_EXTENSION = { charx: 'charx', json: 'json', png: 'png' };
 const FORMAT_LABEL = { charx: 'CHARX', json: 'V3 JSON', png: 'V3 PNG' };
 
-function storedPortrait() {
-    try {
-        return localStorage.getItem(PORTRAIT_STORAGE_KEY) || exampleAvatar;
-    } catch {
-        return exampleAvatar;
-    }
-}
-
 /**
  * Owns export state so the top bar, toolbar and export dialog all trigger the same flow.
  * Heavy archive/PNG modules are imported on demand to keep the initial bundle small.
@@ -44,10 +35,12 @@ export function ExportProvider({ children }) {
 
     const mainIconAsset = (cardData?.data?.assets ?? [])
         .find((asset) => asset.type === 'icon' && asset.name === 'main');
-    const { url: mainIconUrl } = useAssetUrl(mainIconAsset?.uri, { allowRemote: true });
-    // Export is an explicit action, so a remote icon may be fetched. Without a main icon, never
-    // fall back to the cached portrait of a previously opened card.
-    const pngPortrait = mainIconUrl || (mainIconAsset ? storedPortrait() : exampleAvatar);
+    const { url: mainIconUrl, loading: mainIconLoading } = useAssetUrl(mainIconAsset?.uri, { allowRemote: true });
+    // The cached portrait belongs to this browser profile, not to the card, so it must never become
+    // export artwork. When the declared main icon cannot be resolved, the PNG gets the default
+    // avatar and `exportV3Png` reports it instead of silently shipping another card's picture.
+    const pngPortrait = mainIconUrl || exampleAvatar;
+    const pngPortraitFallback = Boolean(mainIconAsset) && !mainIconUrl;
 
     const exportCard = useCallback(async (format, options = {}) => {
         if (busyRef.current) return { ok: false, reason: 'busy' };
@@ -88,9 +81,18 @@ export function ExportProvider({ children }) {
                     onProgress: setProgress,
                 });
             } else if (format === 'png') {
+                if (mainIconLoading) {
+                    notify({
+                        title: 'Portrait is still loading',
+                        severity: 'warning',
+                        message: 'The main icon is still being read. Try the PNG export again in a moment.',
+                    });
+                    return { ok: false, reason: 'loading' };
+                }
                 const { default: exportV3Png } = await import('../export/pngExport');
                 result = await exportV3Png(cardData, pngPortrait, {
                     stripMetadata: options.stripMetadata ?? true,
+                    portraitFallback: pngPortraitFallback,
                 });
             } else {
                 throw new Error(`Unknown export format: ${format}`);
@@ -141,7 +143,7 @@ export function ExportProvider({ children }) {
             setExporting(false);
             setProgress(null);
         }
-    }, [cardData, notify, pngPortrait]);
+    }, [cardData, mainIconLoading, notify, pngPortrait, pngPortraitFallback]);
 
     const openExportDialog = useCallback(() => {
         setDialogLoaded(true);

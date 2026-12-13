@@ -14,6 +14,10 @@ All notable changes to Character Card Studio are documented here. The format fol
 
 ### Fixed
 
+- PNG export no longer embeds a portrait that was cached for another card when the card's main icon
+  cannot be read. The export keeps the default avatar and reports a `PNG_PORTRAIT_FALLBACK` warning;
+  importing a card without its own portrait file now clears the cached portrait as well.
+
 - The lorebook entry title now uses the same 2px rounded focus ring as every other field on
   desktop and a standard bordered input in the compact mobile editor, instead of a square outline
   around the bare text line.

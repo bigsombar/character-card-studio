@@ -34,4 +34,20 @@ describe('exportV3Png', () => {
             new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
         );
     });
+
+    test('warns when the declared main icon falls back to the default avatar', async () => {
+        const result = await exportV3Png(pngExportCard(), BLANK_PNG_DATA_URL, {portraitFallback: true});
+
+        expect(result.warnings.map((warning) => warning.code)).toContain('PNG_PORTRAIT_FALLBACK');
+        // The card still claims ccdefault:, which is exactly why the fallback must be reported.
+        expect(result.card.data.assets).toEqual([
+            {type: 'icon', name: 'main', ext: 'png', uri: 'ccdefault:'},
+        ]);
+    });
+
+    test('does not report a portrait fallback when the icon resolved', async () => {
+        const result = await exportV3Png(pngExportCard(), BLANK_PNG_DATA_URL);
+
+        expect(result.warnings.map((warning) => warning.code)).not.toContain('PNG_PORTRAIT_FALLBACK');
+    });
 });

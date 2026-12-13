@@ -8,11 +8,13 @@ import { imageSourceToPngArrayBuffer } from '../utils/imageToPng';
  *
  * @param {Object} card
  * @param {string} portraitSource Object/data URL used as the actual PNG image
- * @param {{stripMetadata?: boolean}} [options]
+ * @param {{stripMetadata?: boolean, portraitFallback?: boolean}} [options] `portraitFallback` is
+ *   set when the card declares a main icon whose data could not be resolved, so the PNG contains
+ *   the default avatar instead of the real portrait.
  * @returns {Promise<{blob: Blob, card: Object, warnings: Array}>}
  */
 export default async function exportV3Png(card, portraitSource, options = {}) {
-    const {stripMetadata = true} = options;
+    const {stripMetadata = true, portraitFallback = false} = options;
     const outgoing = createExportSnapshot(card);
     const assets = outgoing.data.assets ?? [];
     const mainIcon = assets.find((asset) => asset.type === 'icon' && asset.name === 'main');
@@ -28,6 +30,12 @@ export default async function exportV3Png(card, portraitSource, options = {}) {
         warnings.push({
             code: 'PNG_NO_MAIN_ICON',
             message: 'No icon/main asset was found; the PNG uses the current portrait image.',
+        });
+    }
+    if (portraitFallback) {
+        warnings.push({
+            code: 'PNG_PORTRAIT_FALLBACK',
+            message: 'The main icon data could not be read, so the PNG contains the default avatar while the card still declares its main icon as ccdefault:. Re-add the icon to export the real portrait.',
         });
     }
 
