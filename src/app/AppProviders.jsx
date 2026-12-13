@@ -3,6 +3,7 @@ import { ThemeProvider } from '@mui/material/styles';
 
 import ErrorBoundary from '../components/feedback/ErrorBoundary';
 import UpdateBanner from '../components/feedback/UpdateBanner';
+import SingleTabGuard from './SingleTabGuard';
 import { AssetProvider } from '../context/AssetContext';
 import { CardStoreProvider } from '../context/CardStoreProvider';
 import { ExportProvider } from '../context/ExportContext';
@@ -20,17 +21,19 @@ export default function AppProviders({ children }) {
         <ThemeProvider theme={theme}>
             <CssBaseline />
             <ErrorBoundary>
-                <CardStoreProvider>
-                    <AssetProvider>
-                        <NotificationProvider>
-                            <ExportProvider>
-                                {children}
-                            </ExportProvider>
-                            {/* Outside both shells: an import must stay visible across section and shell switches. */}
-                            <ImportProgressOverlay />
-                        </NotificationProvider>
-                    </AssetProvider>
-                </CardStoreProvider>
+                <SingleTabGuard>
+                    <CardStoreProvider>
+                        <AssetProvider>
+                            <NotificationProvider>
+                                <ExportProvider>
+                                    {children}
+                                </ExportProvider>
+                                {/* Outside both shells: an import must stay visible across section and shell switches. */}
+                                <ImportProgressOverlay />
+                            </NotificationProvider>
+                        </AssetProvider>
+                    </CardStoreProvider>
+                </SingleTabGuard>
             </ErrorBoundary>
             {/* Outside the boundary: an update notice must survive whatever the editor renders. */}
             <UpdateBanner />

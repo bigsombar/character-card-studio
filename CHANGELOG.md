@@ -6,6 +6,12 @@ All notable changes to Character Card Studio are documented here. The format fol
 
 ## [Unreleased]
 
+### Added
+
+- Opening the editor in a second tab now shows a blocking notice instead of letting both tabs edit
+  the same local card. The notice clears by itself when the other tab is closed, and the blocked tab
+  never reads or writes IndexedDB.
+
 ### Fixed
 
 - The lorebook entry title now uses the same 2px rounded focus ring as every other field on
