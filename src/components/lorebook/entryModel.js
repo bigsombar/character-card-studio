@@ -133,3 +133,24 @@ export function customEntryIdExamples(entries, limit = 3) {
         .slice(0, limit)
         .map((entry) => String(entry.id));
 }
+
+function numericId(value) {
+    if (typeof value === 'number') return Number.isFinite(value) ? value : null;
+    if (typeof value === 'string' && value.trim() !== '') {
+        const numeric = Number(value);
+        return Number.isFinite(numeric) ? numeric : null;
+    }
+    return null;
+}
+
+/**
+ * New entries continue after the highest numeric id in the book, not after the last entry.
+ * Imported books can store ids out of order (for example [5, 4]); using the last one would hand the
+ * new entry id 5 and duplicate an existing reference.
+ */
+export function nextEntryId(entries) {
+    const ids = (Array.isArray(entries) ? entries : [])
+        .map((entry) => numericId(entry?.id))
+        .filter((id) => id !== null);
+    return ids.length > 0 ? Math.max(...ids) + 1 : 1;
+}

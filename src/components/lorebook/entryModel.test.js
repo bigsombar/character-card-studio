@@ -10,6 +10,7 @@ import {
     invalidRegexKeys,
     mergeKeys,
     modePatch,
+    nextEntryId,
     splitKeyInput,
 } from './entryModel';
 
@@ -83,5 +84,15 @@ describe('entryModel', () => {
         expect(customEntryIdExamples(entries)).toEqual(['34', '467', '5']);
         expect(customEntryIdExamples(entries, 2)).toEqual(['34', '467']);
         expect(customEntryIdExamples([{ id: undefined }])).toEqual([]);
+    });
+
+    it('continues after the highest id, not the last one', () => {
+        expect(nextEntryId([{ id: 5 }, { id: 4 }])).toBe(6);
+        expect(nextEntryId([{ id: 4 }, { id: 5 }, { id: 4 }])).toBe(6);
+        expect(nextEntryId([])).toBe(1);
+        expect(nextEntryId([{}, {}])).toBe(1);
+        expect(nextEntryId([{ id: 'court' }, { id: 42 }])).toBe(43);
+        expect(nextEntryId([{ id: 'a' }])).toBe(1);
+        expect(nextEntryId([{ id: '7' }])).toBe(8);
     });
 });
