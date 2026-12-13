@@ -8,6 +8,10 @@ All notable changes to Character Card Studio are documented here. The format fol
 
 ### Fixed
 
+- The lorebook entry title now uses the same 2px rounded focus ring as every other field on
+  desktop and a standard bordered input in the compact mobile editor, instead of a square outline
+  around the bare text line.
+
 - CHARX export keeps inline `embeded://` references in sync when it normalises an asset path (a
   space, a non-ASCII name, or a path outside `assets/`). Previously the archive file was renamed but
   the description, greetings and lorebook entries still pointed at the old path.

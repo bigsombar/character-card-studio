@@ -7,6 +7,7 @@ import DeferredTextInput from '../fields/DeferredTextInput';
 import JsonObjectField from '../fields/JsonObjectField';
 import useDebouncedFieldDraft from '../../hooks/useDebouncedFieldDraft';
 import Surface from '../layout/Surface';
+import { tokens } from '../../theme/tokens';
 import { entryTitle, estimateEntryTokens } from './entryModel';
 
 /**
@@ -45,16 +46,33 @@ export function EntryTitleField({ entry, index, onTitleChange, compact = false }
                 border: 0,
                 color: 'text.primary',
                 display: 'block',
-                fontFamily: '"Space Grotesk Variable", "Space Grotesk", sans-serif',
-                fontSize: compact ? '1.05rem' : { xs: '1.35rem', md: '1.7rem' },
-                fontWeight: 600,
-                letterSpacing: '-0.02em',
-                lineHeight: 1.2,
+                fontFamily: compact ? 'inherit' : '"Space Grotesk Variable", "Space Grotesk", sans-serif',
+                fontSize: compact ? '1rem' : { xs: '1.35rem', md: '1.7rem' },
+                fontWeight: compact ? 400 : 600,
+                letterSpacing: compact ? 0 : '-0.02em',
+                lineHeight: compact ? 1.5 : 1.2,
                 outline: 'none',
                 p: 0,
                 width: '100%',
                 '&::placeholder': { color: 'text.placeholder', opacity: 1 },
-                '&:focus-visible': { outline: '2px solid', outlineColor: 'primary.main', outlineOffset: 2 },
+                // The compact editor is a form field: same deep well, 1px border and 8px radius as
+                // every other input. The writing desk keeps the document-title look instead.
+                ...(compact ? {
+                    backgroundColor: tokens.color.bgDeep,
+                    border: 1,
+                    borderColor: 'divider',
+                    borderRadius: 1,
+                    px: 1.75,
+                    py: 1.25,
+                    '&:hover': { borderColor: tokens.color.borderStrong },
+                } : {
+                    borderRadius: 1,
+                }),
+                // Desktop keeps the yellow focus ring, but it follows the field shape instead of a
+                // square box around the text. Mobile shows focus with the caret, so no ring there.
+                '&:focus-visible': compact
+                    ? { outline: 'none' }
+                    : { borderRadius: 1, outline: '2px solid', outlineColor: 'primary.main', outlineOffset: 2 },
             }}
             value={draft ?? ''}
         />
