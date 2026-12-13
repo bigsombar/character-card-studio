@@ -12,8 +12,16 @@ import useBackClose from '../../mobile/useBackClose';
  * @param {React.ReactNode} dialogTitle
  * @param {React.ReactNode} dialogContent
  * @param {Function} handleConfirm Confirmation handler
+ * @param {string} [confirmLabel] Verb on the confirm button, defaults to "Confirm"
  */
-export default function ConfirmActionDialog({ open, handleClose, dialogTitle, dialogContent, handleConfirm }) {
+export default function ConfirmActionDialog({
+    open,
+    handleClose,
+    dialogTitle,
+    dialogContent,
+    handleConfirm,
+    confirmLabel = 'Confirm',
+}) {
     const isMobile = useIsMobile();
     useBackClose(open && isMobile, handleClose);
 
@@ -32,7 +40,7 @@ export default function ConfirmActionDialog({ open, handleClose, dialogTitle, di
             </DialogContent>
             <DialogActions>
                 <Button color="primary" onClick={handleClose} variant="contained">Cancel</Button>
-                <Button color="error" onClick={handleConfirm} variant="contained">Confirm</Button>
+                <Button color="error" onClick={handleConfirm} variant="contained">{confirmLabel}</Button>
             </DialogActions>
         </Dialog>
     );

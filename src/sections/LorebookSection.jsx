@@ -33,7 +33,14 @@ import EntryDocument, {
     EntryTitleField,
 } from '../components/lorebook/EntryDocument';
 import EntryOutline from '../components/lorebook/EntryOutline';
-import { entryTitle, estimateEntryTokens, modePatch } from '../components/lorebook/entryModel';
+import {
+    customEntryIdExamples,
+    entryTitle,
+    estimateEntryTokens,
+    hasCustomEntryIds,
+    modePatch,
+} from '../components/lorebook/entryModel';
+import { readBooleanCookie, writeBooleanCookie } from '../hooks/useCookiePreference';
 import { useCardStore } from '../context/cardStoreContext';
 import { useNotifications } from '../context/NotificationContext';
 import { downloadBlob } from '../utils/blob';
@@ -94,6 +101,9 @@ function withPositionalIds(entries) {
     return entries.map((entry, index) => ({ ...entry, id: index + 1 }));
 }
 
+// Set once the user accepts that a reorder renumbers custom entry ids.
+const RENUMBER_ACK_COOKIE = 'ccs_ack_renumber_ids';
+
 export default function LorebookSection({ onImportFile, phone = false }) {
     const theme = useTheme();
     // The three-column desk needs the full desktop width. Below lg it becomes the same list +
@@ -113,6 +123,7 @@ export default function LorebookSection({ onImportFile, phone = false }) {
     const [confirmDeleteBook, setConfirmDeleteBook] = useState(false);
     const [confirmSyncLabels, setConfirmSyncLabels] = useState(false);
     const [pendingDeleteEntry, setPendingDeleteEntry] = useState(-1);
+    const [pendingReorder, setPendingReorder] = useState(null);
 
     const selectedIndexSafe = entries.length > 0 ? Math.min(selectedIndex, entries.length - 1) : 0;
     const selectedEntry = entries[selectedIndexSafe];
@@ -195,10 +206,16 @@ export default function LorebookSection({ onImportFile, phone = false }) {
         const deletedIndex = pendingDeleteEntry;
         if (deletedIndex < 0 || !book) return;
 
-        updateBook((previous) => ({
-            ...previous,
-            entries: withPositionalIds((previous.entries ?? []).filter((_entry, index) => index !== deletedIndex)),
-        }));
+        updateBook((previous) => {
+            const currentEntries = previous.entries ?? [];
+            const remaining = currentEntries.filter((_entry, index) => index !== deletedIndex);
+            // Custom ids are references imported from another frontend: deleting an entry must not
+            // rewrite the ids of the entries that stay.
+            return {
+                ...previous,
+                entries: hasCustomEntryIds(currentEntries) ? remaining : withPositionalIds(remaining),
+            };
+        });
 
         const newLength = Math.max(0, entries.length - 1);
         setSelectedIndex((current) => {
@@ -213,7 +230,7 @@ export default function LorebookSection({ onImportFile, phone = false }) {
         setPendingDeleteEntry(-1);
     };
 
-    const moveEntry = (index, direction) => {
+    const applyMove = (index, direction) => {
         const target = index + direction;
         if (target < 0 || target >= entries.length) return;
 
@@ -236,7 +253,7 @@ export default function LorebookSection({ onImportFile, phone = false }) {
         });
     };
 
-    const reorderEntry = (source, destination) => {
+    const applyReorder = (source, destination) => {
         updateBook((previous) => {
             const nextEntries = [...(previous.entries ?? [])];
             const [moved] = nextEntries.splice(source, 1);
@@ -257,6 +274,36 @@ export default function LorebookSection({ onImportFile, phone = false }) {
             if (source > destination && current >= destination && current < source) return current + 1;
             return current;
         });
+    };
+
+    // Reordering always renumbers, so a book with meaningful ids (34, 467, 5) asks once before the
+    // first move. Deleting does not ask: it keeps the remaining ids untouched instead.
+    const needsRenumberConfirm = () => hasCustomEntryIds(entries)
+        && !readBooleanCookie(RENUMBER_ACK_COOKIE, false);
+
+    const requestMove = (index, direction) => {
+        if (needsRenumberConfirm()) {
+            setPendingReorder({kind: 'move', index, direction});
+            return;
+        }
+        applyMove(index, direction);
+    };
+
+    const requestReorder = (source, destination) => {
+        if (needsRenumberConfirm()) {
+            setPendingReorder({kind: 'reorder', source, destination});
+            return;
+        }
+        applyReorder(source, destination);
+    };
+
+    const confirmPendingReorder = () => {
+        const pending = pendingReorder;
+        setPendingReorder(null);
+        if (!pending) return;
+        writeBooleanCookie(RENUMBER_ACK_COOKIE, true);
+        if (pending.kind === 'move') applyMove(pending.index, pending.direction);
+        else applyReorder(pending.source, pending.destination);
     };
 
     const onBookSettingChange = (fieldKey, value) => {
@@ -533,6 +580,14 @@ export default function LorebookSection({ onImportFile, phone = false }) {
                 handleConfirm={syncEntryLabels}
                 open={confirmSyncLabels}
             />
+            <ConfirmActionDialog
+                confirmLabel="Renumber and reorder"
+                dialogContent={`This book uses custom entry IDs (${customEntryIdExamples(entries).join(', ')}). Reordering entries renumbers every ID to 1…N, so references to the old IDs stop matching.`}
+                dialogTitle="Renumber entry IDs?"
+                handleClose={() => setPendingReorder(null)}
+                handleConfirm={confirmPendingReorder}
+                open={Boolean(pendingReorder)}
+            />
         </>
     );
 
@@ -627,8 +682,8 @@ export default function LorebookSection({ onImportFile, phone = false }) {
                 <EntryOutline
                     entries={entries}
                     isMobile
-                    onMove={moveEntry}
-                    onReorder={reorderEntry}
+                    onMove={requestMove}
+                    onReorder={requestReorder}
                     onSelect={openMobileEntry}
                     phone
                     selectedIndex={selectedIndexSafe}
@@ -711,8 +766,8 @@ export default function LorebookSection({ onImportFile, phone = false }) {
                     entries={entries}
                     isMobile
                     onDuplicate={duplicateSelectedEntry}
-                    onMove={moveEntry}
-                    onReorder={reorderEntry}
+                    onMove={requestMove}
+                    onReorder={requestReorder}
                     onSelect={openMobileEntry}
                     selectedIndex={selectedIndexSafe}
                     showDuplicate
@@ -735,8 +790,8 @@ export default function LorebookSection({ onImportFile, phone = false }) {
                     <EntryOutline
                         entries={entries}
                         isMobile={false}
-                        onMove={moveEntry}
-                        onReorder={reorderEntry}
+                        onMove={requestMove}
+                        onReorder={requestReorder}
                         onSelect={setSelectedIndex}
                         selectedIndex={selectedIndexSafe}
                         sx={{ gridArea: 'outline' }}

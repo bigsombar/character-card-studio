@@ -111,3 +111,25 @@ export function countKeyCollisions(entries, entry) {
         return (other?.keys ?? []).some((key) => keys.has(String(key).toLowerCase()));
     }).length;
 }
+
+/**
+ * True when at least one entry carries an explicit id that is not its position.
+ *
+ * Imported books often use these ids as stable references, so the editor keeps them when an entry
+ * is deleted and asks before a reorder renumbers the whole book.
+ */
+export function hasCustomEntryIds(entries) {
+    return (Array.isArray(entries) ? entries : []).some((entry, index) => {
+        const id = entry?.id;
+        if (id === undefined || id === null || id === '') return false;
+        return id !== index + 1;
+    });
+}
+
+/** Up to `limit` explicit ids, used in the renumber confirmation text. */
+export function customEntryIdExamples(entries, limit = 3) {
+    return (Array.isArray(entries) ? entries : [])
+        .filter((entry) => entry?.id !== undefined && entry?.id !== null && entry?.id !== '')
+        .slice(0, limit)
+        .map((entry) => String(entry.id));
+}

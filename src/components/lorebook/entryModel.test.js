@@ -2,9 +2,11 @@ import { describe, expect, it } from 'vitest';
 
 import {
     countKeyCollisions,
+    customEntryIdExamples,
     detectEntryMode,
     entryTitle,
     estimateTokens,
+    hasCustomEntryIds,
     invalidRegexKeys,
     mergeKeys,
     modePatch,
@@ -65,5 +67,21 @@ describe('entryModel', () => {
         const third = { keys: ['mine'] };
         expect(countKeyCollisions([first, second, third], first)).toBe(1);
         expect(countKeyCollisions([first, second], { keys: [] })).toBe(0);
+    });
+
+    it('detects custom entry ids that are not positional', () => {
+        expect(hasCustomEntryIds([{ id: 1 }, { id: 2 }])).toBe(false);
+        expect(hasCustomEntryIds([{}, {}])).toBe(false);
+        expect(hasCustomEntryIds([{ id: 34 }, { id: 467 }, { id: 5 }])).toBe(true);
+        expect(hasCustomEntryIds([{ id: 'court' }, { id: 2 }])).toBe(true);
+        expect(hasCustomEntryIds([{ id: 1 }, { id: 1 }])).toBe(true);
+        expect(hasCustomEntryIds([])).toBe(false);
+    });
+
+    it('lists a few custom ids for the renumber confirmation', () => {
+        const entries = [{ id: 34 }, { id: undefined }, { id: 467 }, { id: 5 }, { id: 9 }];
+        expect(customEntryIdExamples(entries)).toEqual(['34', '467', '5']);
+        expect(customEntryIdExamples(entries, 2)).toEqual(['34', '467']);
+        expect(customEntryIdExamples([{ id: undefined }])).toEqual([]);
     });
 });

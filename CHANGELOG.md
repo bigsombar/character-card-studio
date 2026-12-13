@@ -32,6 +32,10 @@ All notable changes to Character Card Studio are documented here. The format fol
 
 ### Changed
 
+- Deleting a lorebook entry keeps the remaining custom entry IDs untouched, and the first reorder
+  of a book with non-positional IDs asks before renumbering the whole book; the choice is remembered
+  in the `ccs_ack_renumber_ids` cookie. Books with positional IDs keep renumbering silently.
+
 - The update banner also mentions a browser extension as a possible cause, matching the section
   notice, instead of claiming that a newer version is definitely available.
 
