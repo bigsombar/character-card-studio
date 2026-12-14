@@ -6,6 +6,13 @@ All notable changes to Character Card Studio are documented here. The format fol
 
 ## [Unreleased]
 
+### Fixed
+
+- Importing a lorebook entry whose `position` is a legacy numeric value now converts `0` and `1` to
+  `before_char` and `after_char` (with a `POSITION_NUMERIC_MAPPED` warning) instead of dropping the
+  position. Numeric slots without a CCv3 equivalent (`2`–`6`) are still cleared with a
+  `POSITION_INVALID` warning; custom `extensions.position` values are left untouched.
+
 ## [1.5.2] - 2026-12-13
 
 ### Added

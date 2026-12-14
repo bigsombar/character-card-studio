@@ -182,6 +182,39 @@ describe('card normalization', () => {
             expect(normalized.position).toBeUndefined();
             expect(normalized.extensions).toEqual({});
         });
+
+        test('maps legacy numeric positions 0 and 1 to CCv3 strings', () => {
+            const result = normalizeImportedCard(sampleCard({
+                character_book: sampleBook({
+                    entries: [
+                        sampleEntry({ position: 0, extensions: { position: 0 } }),
+                        sampleEntry({ position: 1, extensions: { position: 1 } }),
+                    ],
+                }),
+            }));
+            const [first, second] = result.cardData.data.character_book.entries;
+
+            expect(result.ok).toBe(true);
+            expect(first.position).toBe('before_char');
+            expect(second.position).toBe('after_char');
+            expect(warningCodes(result)).toEqual(['POSITION_NUMERIC_MAPPED', 'POSITION_NUMERIC_MAPPED']);
+        });
+
+        test('drops unsupported numeric positions and keeps custom extensions untouched', () => {
+            for (const entryPosition of [2, 3, 4, 5, 6]) {
+                const result = normalizeImportedCard(sampleCard({
+                    character_book: sampleBook({
+                        entries: [sampleEntry({ position: entryPosition, extensions: { position: entryPosition } })],
+                    }),
+                }));
+                const normalized = result.cardData.data.character_book.entries[0];
+
+                expect(result.ok).toBe(true);
+                expect(normalized.position).toBeUndefined();
+                expect(normalized.extensions).toEqual({ position: entryPosition });
+                expect(warningCodes(result)).toEqual(['POSITION_INVALID']);
+            }
+        });
     });
 });
 

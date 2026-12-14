@@ -18,6 +18,13 @@ const CARD_TEXT_KEYS = [
 
 const CARD_LIST_KEYS = ['tags', 'alternate_greetings', 'group_only_greetings'];
 const POSITIONS = new Set(['before_char', 'after_char']);
+// Legacy V2/SillyTavern cards stored the insertion point as a number. Only 0 and 1 map to a
+// CCv3 position; the remaining numeric slots (author's note, example messages) have no V3
+// equivalent and are dropped.
+const LEGACY_NUMERIC_POSITIONS = new Map([
+    [0, 'before_char'],
+    [1, 'after_char'],
+]);
 const LANGUAGE_CODE = /^[a-z]{2}$/;
 
 function isObject(value) {
@@ -191,12 +198,27 @@ function normalizeEntry(entry, index, warnings) {
     }
 
     const position = entry.position;
-    const normalizedPosition = position === undefined || position === null
-        ? undefined
-        : (POSITIONS.has(position) ? position : undefined);
-
-    if (position !== undefined && position !== null && normalizedPosition === undefined) {
-        pushWarning(warnings, 'POSITION_INVALID', `${path}.position must be "before_char" or "after_char".`, `${path}.position`);
+    let normalizedPosition;
+    if (position === undefined || position === null) {
+        normalizedPosition = undefined;
+    } else if (POSITIONS.has(position)) {
+        normalizedPosition = position;
+    } else if (typeof position === 'number' && LEGACY_NUMERIC_POSITIONS.has(position)) {
+        normalizedPosition = LEGACY_NUMERIC_POSITIONS.get(position);
+        pushWarning(
+            warnings,
+            'POSITION_NUMERIC_MAPPED',
+            `${path}.position used the legacy numeric value ${position} and was converted to "${normalizedPosition}".`,
+            `${path}.position`,
+        );
+    } else {
+        normalizedPosition = undefined;
+        pushWarning(
+            warnings,
+            'POSITION_INVALID',
+            `${path}.position must be "before_char" or "after_char"; the unsupported value was dropped.`,
+            `${path}.position`,
+        );
     }
 
     const id = entry.id;
