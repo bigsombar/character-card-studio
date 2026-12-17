@@ -21,6 +21,7 @@ import UploadFileOutlined from '@mui/icons-material/UploadFileOutlined';
 
 import {
     ACCEPTED_FILE_EXTENSIONS,
+    EXTENSIONS_BY_MEDIA,
     MAX_TOTAL_ASSET_BYTES,
     defaultTypeForMedia,
     typeOptionsForMedia,
@@ -162,10 +163,12 @@ export default function AddAssetsDialog({open, onClose}) {
                     <UploadFileOutlined sx={{color: 'primary.main', fontSize: 34}} />
                     <Typography sx={{fontWeight: 600}}>Drop files here or click to choose</Typography>
                     <Typography color="text.secondary" variant="body2">
-                        Images: {ACCEPTED_FILE_EXTENSIONS.filter((ext) => ['png', 'jpg', 'jpeg', 'webp', 'avif', 'gif'].includes(ext)).map((ext) => `.${ext}`).join(', ')}
+                        Images: {EXTENSIONS_BY_MEDIA.image.map((ext) => `.${ext}`).join(', ')}
                     </Typography>
                     <Typography color="text.secondary" variant="body2">
-                        Audio: .mp3, .wav, .ogg · Video: .mp4, .webm
+                        Audio: {EXTENSIONS_BY_MEDIA.audio.map((ext) => `.${ext}`).join(', ')}
+                        {' · '}
+                        Video: {EXTENSIONS_BY_MEDIA.video.map((ext) => `.${ext}`).join(', ')}
                     </Typography>
                     <input
                         ref={inputRef}

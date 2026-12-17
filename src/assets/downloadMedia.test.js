@@ -72,6 +72,10 @@ describe('extensionFromMime', () => {
     test('maps supported MIME types', () => {
         expect(extensionFromMime('image/png')).toBe('png');
         expect(extensionFromMime('audio/mpeg; codecs=mp3')).toBe('mp3');
+        expect(extensionFromMime('audio/mp4')).toBe('m4a');
+        expect(extensionFromMime('audio/aac')).toBe('aac');
+        expect(extensionFromMime('audio/flac')).toBe('flac');
+        expect(extensionFromMime('video/quicktime')).toBe('mov');
         expect(extensionFromMime('video/webm')).toBe('webm');
         expect(extensionFromMime('text/html')).toBe('');
     });

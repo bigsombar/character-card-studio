@@ -185,6 +185,37 @@ describe('AssetProvider', () => {
         expect(unchanged.data.assets).toHaveLength(1);
     });
 
+    test('rejects replacing an image asset with audio content', async () => {
+        const {result} = renderHook(() => ({card: useCardStore(), assets: useAssets()}), {wrapper});
+        await waitFor(() => expect(result.current.assets).toBeDefined());
+
+        let icon;
+        await act(async () => {
+            icon = await result.current.assets.addFile(
+                pngFixtureFile('main.png'),
+                {type: 'icon', name: 'main', main: true},
+            );
+        });
+        await waitFor(() => expect(result.current.card.cardData.data.assets).toHaveLength(1));
+
+        const wav = new File(
+            [new Uint8Array([0x52, 0x49, 0x46, 0x46, 0, 0, 0, 0, 0x57, 0x41, 0x56, 0x45])],
+            'voice.wav',
+            {type: 'audio/wav'},
+        );
+
+        await expect(
+            result.current.assets.replaceAsset(icon.uri, wav),
+        ).rejects.toThrow('expects image content');
+
+        expect(result.current.card.cardData.data.assets[0]).toMatchObject({
+            type: 'icon',
+            ext: 'png',
+            uri: icon.uri,
+        });
+        expect((await getAsset(icon.uri)).ext).toBe('png');
+    });
+
     test('changes a local asset type, moves the blob and rewrites card references', async () => {
         const {result} = renderHook(() => ({card: useCardStore(), assets: useAssets()}), {wrapper});
         await waitFor(() => expect(result.current.assets).toBeDefined());

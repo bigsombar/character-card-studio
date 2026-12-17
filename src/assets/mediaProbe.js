@@ -17,6 +17,9 @@ const PNG_SIGNATURE = Uint8Array.of(0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x
 const JPEG_SIGNATURE = Uint8Array.of(0xff, 0xd8, 0xff);
 const AVIF_BRANDS = new Set(['avif', 'avis']);
 const HEIC_BRAND_PREFIXES = ['heic', 'heix', 'hevc', 'hevx', 'mif1', 'msf1'];
+const ISO_AUDIO_BRANDS = new Set(['M4A ', 'M4B ', 'M4P ', 'F4A ', 'F4B ']);
+const ISO_MOV_BRANDS = new Set(['qt  ']);
+const ISO_M4V_BRANDS = new Set(['M4V ', 'M4VH', 'M4VP']);
 const PNG_PROTECTED_TEXT_KEYWORDS = new Set(['ccv3', 'chara', 'chara-ext-asset_']);
 const PNG_PROTECTED_TEXT_PREFIX = 'chara-ext-asset_';
 const ISO_CONTAINER_BOXES = new Set(['meta', 'iprp', 'ipco', 'moov', 'trak', 'mdia', 'minf', 'stbl']);
@@ -131,6 +134,17 @@ function isWav(data) {
     return (riff === 'RIFF' || riff === 'RF64') && ascii(data, 8, 4) === 'WAVE';
 }
 
+function isFlac(data) {
+    return ascii(data, 0, 4) === 'fLaC';
+}
+
+function isOggOpus(data) {
+    if (ascii(data, 0, 4) !== 'OggS' || data.length < 27) return false;
+    const segments = data[26];
+    const payload = 27 + segments;
+    return payload + 8 <= data.length && ascii(data, payload, 8) === 'OpusHead';
+}
+
 function isWebm(data) {
     return data.length >= 4
         && data[0] === 0x1a
@@ -200,6 +214,23 @@ function hasTwoMpegFrames(data) {
     return mpegFrameLength(data, first) > 0;
 }
 
+/** Length of a raw AAC ADTS frame header, or 0 when the bytes do not look like ADTS. */
+function adtsFrameLength(data, offset) {
+    if (offset < 0 || offset + 7 > data.length) return 0;
+    if (data[offset] !== 0xff || (data[offset + 1] & 0xf6) !== 0xf0) return 0;
+    if (((data[offset + 2] >> 2) & 0x0f) > 12) return 0;
+    const length = ((data[offset + 3] & 0x03) << 11)
+        | (data[offset + 4] << 3)
+        | (data[offset + 5] >> 5);
+    return length >= 7 ? length : 0;
+}
+
+function hasTwoAdtsFrames(data) {
+    const first = adtsFrameLength(data, 0);
+    if (first <= 0 || first + 7 > data.length) return false;
+    return adtsFrameLength(data, first) > 0;
+}
+
 /**
  * Identify a media payload from its magic bytes. Returns null for anything outside the
  * allowlist (including SVG/XML/HTML/ZIP and HEIC/HEIF containers).
@@ -215,20 +246,35 @@ export function sniffMedia(bytes) {
     if (isGif(data)) return {ext: 'gif', kind: 'image', mime: 'image/gif', format: 'gif'};
     if (isWebp(data)) return {ext: 'webp', kind: 'image', mime: 'image/webp', format: 'webp'};
     if (isWav(data)) return {ext: 'wav', kind: 'audio', mime: 'audio/wav', format: 'wav'};
+    if (isFlac(data)) return {ext: 'flac', kind: 'audio', mime: 'audio/flac', format: 'flac'};
 
     const ftyp = readIsoFtyp(data);
     if (ftyp) {
         const kind = isoBrandKind(ftyp);
         if (kind === 'heic') return null;
         if (kind === 'avif') return {ext: 'avif', kind: 'image', mime: 'image/avif', format: 'avif'};
+        if (ftyp.brands.some((brand) => ISO_AUDIO_BRANDS.has(brand))) {
+            return {ext: 'm4a', kind: 'audio', mime: 'audio/mp4', format: 'm4a'};
+        }
+        if (ftyp.brands.some((brand) => ISO_MOV_BRANDS.has(brand))) {
+            return {ext: 'mov', kind: 'video', mime: 'video/quicktime', format: 'mov'};
+        }
+        if (ftyp.brands.some((brand) => ISO_M4V_BRANDS.has(brand))) {
+            return {ext: 'm4v', kind: 'video', mime: 'video/mp4', format: 'm4v'};
+        }
         return {ext: 'mp4', kind: 'video', mime: 'video/mp4', format: 'mp4'};
     }
 
     if (isWebm(data)) return {ext: 'webm', kind: 'video', mime: 'video/webm', format: 'webm'};
-    if (ascii(data, 0, 4) === 'OggS') return {ext: 'ogg', kind: 'audio', mime: 'audio/ogg', format: 'ogg'};
+    if (ascii(data, 0, 4) === 'OggS') {
+        return isOggOpus(data)
+            ? {ext: 'opus', kind: 'audio', mime: 'audio/ogg', format: 'opus'}
+            : {ext: 'ogg', kind: 'audio', mime: 'audio/ogg', format: 'ogg'};
+    }
 
     if (ascii(data, 0, 3) === 'ID3') return {ext: 'mp3', kind: 'audio', mime: 'audio/mpeg', format: 'mp3'};
     if (hasTwoMpegFrames(data)) return {ext: 'mp3', kind: 'audio', mime: 'audio/mpeg', format: 'mp3'};
+    if (hasTwoAdtsFrames(data)) return {ext: 'aac', kind: 'audio', mime: 'audio/aac', format: 'aac'};
 
     return null;
 }

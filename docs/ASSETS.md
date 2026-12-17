@@ -29,9 +29,9 @@ Unknown asset fields are preserved verbatim during editing and export.
 
 | Kind | Extensions | Per-file limit |
 |---|---|---|
-| Image | `png`, `jpg`, `jpeg`, `webp`, `avif`, `gif` | 20 MB |
-| Audio | `mp3`, `wav`, `ogg` | 50 MB |
-| Video | `mp4`, `webm` | 250 MB |
+| Image | `png`, `jpg`, `jpeg`, `jfif`, `webp`, `avif`, `gif` | 20 MB |
+| Audio | `mp3`, `wav`, `ogg`, `oga`, `opus`, `m4a`, `aac`, `flac` | 50 MB |
+| Video | `mp4`, `m4v`, `webm`, `mov` | 250 MB |
 
 Files added through the editor must use these extensions. The actual type is confirmed from magic
 bytes, not from the file name or `Content-Type`; a mismatched name is reported and the detected

@@ -1,6 +1,8 @@
 import {
     MEDIA_KIND,
     extensionFromFilename,
+    extensionsForAssetType,
+    mediaKindForAssetType,
     mediaKindForExtension,
     safeExtension,
     typeOptionsForMedia,
@@ -17,8 +19,29 @@ describe('media helpers', () => {
         expect(extensionFromFilename('no-extension')).toBe('');
         expect(mediaKindForExtension('jpg')).toBe(MEDIA_KIND.image);
         expect(mediaKindForExtension('webm')).toBe(MEDIA_KIND.video);
+        expect(mediaKindForExtension('mov')).toBe(MEDIA_KIND.video);
         expect(mediaKindForExtension('ogg')).toBe(MEDIA_KIND.audio);
+        expect(mediaKindForExtension('opus')).toBe(MEDIA_KIND.audio);
+        expect(mediaKindForExtension('m4a')).toBe(MEDIA_KIND.audio);
+        expect(mediaKindForExtension('aac')).toBe(MEDIA_KIND.audio);
+        expect(mediaKindForExtension('flac')).toBe(MEDIA_KIND.audio);
+        expect(mediaKindForExtension('jfif')).toBe(MEDIA_KIND.image);
         expect(mediaKindForExtension('exe')).toBe(MEDIA_KIND.other);
+    });
+
+    test('maps asset types to expected media kinds and picker extensions', () => {
+        expect(mediaKindForAssetType('icon')).toBe(MEDIA_KIND.image);
+        expect(mediaKindForAssetType('emotion')).toBe(MEDIA_KIND.image);
+        expect(mediaKindForAssetType('x_voice')).toBe(MEDIA_KIND.audio);
+        expect(mediaKindForAssetType('x_video')).toBe(MEDIA_KIND.video);
+        expect(mediaKindForAssetType('other')).toBeNull();
+        expect(mediaKindForAssetType('x_custom')).toBeNull();
+
+        expect(extensionsForAssetType('icon')).toContain('png');
+        expect(extensionsForAssetType('icon')).not.toContain('mp3');
+        expect(extensionsForAssetType('x_audio')).toEqual(expect.arrayContaining(['mp3', 'wav', 'ogg', 'm4a', 'flac']));
+        expect(extensionsForAssetType('x_audio')).not.toContain('png');
+        expect(extensionsForAssetType('other')).toEqual(expect.arrayContaining(['png', 'mp3', 'mp4']));
     });
 
     test('only accepts plain lowercase extensions', () => {

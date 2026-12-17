@@ -7,6 +7,7 @@ import {
     MAX_HEADER_PROBE_BYTES,
     MAX_TOTAL_ASSET_BYTES,
     mediaKindForAsset,
+    mediaKindForAssetType,
     mediaKindForExtension,
     mimeForExtension,
     typeOptionsForMedia,
@@ -233,6 +234,12 @@ export function AssetProvider({children}) {
         if (!baseValidation.ok) throw new Error(baseValidation.errors.join(' '));
         const probe = await probeHead(file);
         if (!probe.detected) throw new Error('The replacement is not a recognised image, audio or video.');
+        const expectedKind = mediaKindForAssetType(oldAsset.type);
+        if (expectedKind && probe.detected.kind !== expectedKind) {
+            throw new Error(
+                `This "${oldAsset.type}" asset expects ${expectedKind} content, but the replacement is ${probe.detected.kind}.`,
+            );
+        }
         const validation = applyProbe(baseValidation, probe);
 
         const currentAssets = cardData?.data?.assets ?? [];

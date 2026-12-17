@@ -6,7 +6,19 @@ All notable changes to Character Card Studio are documented here. The format fol
 
 ## [Unreleased]
 
+### Added
+
+- More browser-playable media formats are recognised by magic bytes and offered in the asset
+  picker: `.jfif` images; `.oga`, `.opus`, `.m4a`, `.aac` and `.flac` audio; `.m4v` and `.mov`
+  video.
+
 ### Fixed
+
+- Replacing an asset file now checks that the new file's media kind matches the asset type: an
+  `icon`, `background`, `emotion` or `user_icon` must stay an image, audio types must stay audio,
+  and video types must stay video. Generic `other` assets still accept any supported media. The
+  replace-file picker only offers the valid extensions, and image decoding failures during PNG
+  export now report an error message instead of an empty one.
 
 - CHARX export now keeps the `data.assets` entry of an `embeded://` asset whose blob is missing
   from IndexedDB, with the existing `CHARX_ASSET_MISSING` warning, instead of silently deleting

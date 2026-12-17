@@ -21,7 +21,7 @@ import StarBorder from '@mui/icons-material/StarBorder';
 import UploadFileOutlined from '@mui/icons-material/UploadFileOutlined';
 
 import {
-    ACCEPTED_FILE_EXTENSIONS,
+    extensionsForAssetType,
     mediaKindForAsset,
     MEDIA_LABELS,
     typeOptionsForMedia,
@@ -99,7 +99,7 @@ export default function AssetDetailsDialog({
             : isRecordMissing
                 ? 'The stored file is missing. Replace it before renaming.'
                 : `File: ${fileName}`);
-    const accept = ACCEPTED_FILE_EXTENSIONS.map((ext) => `.${ext}`).join(',');
+    const accept = extensionsForAssetType(asset?.type).map((ext) => `.${ext}`).join(',');
 
     useEffect(() => {
         setNameDraft(asset?.name ?? '');

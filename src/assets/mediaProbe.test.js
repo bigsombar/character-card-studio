@@ -128,6 +128,19 @@ function mp3Frames() {
     return concat(frame, frame);
 }
 
+function adtsFrames() {
+    // AAC-LC, 44.1 kHz stereo, frame length 20 bytes (header is 7 bytes).
+    const header = Uint8Array.of(0xff, 0xf1, 0x50, 0x80, 0x02, 0x80, 0x00);
+    const frame = new Uint8Array(20);
+    frame.set(header);
+    return concat(frame, header);
+}
+
+function oggOpusHead() {
+    // 27-byte Ogg header, one-segment table entry, then the OpusHead packet.
+    return concat(ascii('OggS'), new Uint8Array(22), Uint8Array.of(1, 0), ascii('OpusHead'));
+}
+
 function readPngChunks(data) {
     const view = new DataView(data.buffer, data.byteOffset, data.byteLength);
     const chunks = [];
@@ -200,6 +213,19 @@ describe('sniffMedia', () => {
         expect(sniffMedia(ascii('OggS'))).toEqual({
             ext: 'ogg', kind: 'audio', mime: 'audio/ogg', format: 'ogg',
         });
+        expect(sniffMedia(ascii('fLaC'))).toEqual({
+            ext: 'flac', kind: 'audio', mime: 'audio/flac', format: 'flac',
+        });
+        expect(sniffMedia(oggOpusHead())).toEqual({
+            ext: 'opus', kind: 'audio', mime: 'audio/ogg', format: 'opus',
+        });
+        expect(sniffMedia(ftypBox('M4A ', ['M4A ', 'mp42', 'isom']))).toEqual({
+            ext: 'm4a', kind: 'audio', mime: 'audio/mp4', format: 'm4a',
+        });
+        expect(sniffMedia(adtsFrames())).toEqual({
+            ext: 'aac', kind: 'audio', mime: 'audio/aac', format: 'aac',
+        });
+        expect(sniffMedia(adtsFrames().subarray(0, 7))).toBeNull();
     });
 
     test('requires two consecutive MPEG frames without an ID3 tag', () => {
@@ -216,6 +242,12 @@ describe('sniffMedia', () => {
         });
         expect(sniffMedia(ftypBox('isom', ['isom', 'iso2', 'avc1']))).toEqual({
             ext: 'mp4', kind: 'video', mime: 'video/mp4', format: 'mp4',
+        });
+        expect(sniffMedia(ftypBox('qt  ', ['qt  ']))).toEqual({
+            ext: 'mov', kind: 'video', mime: 'video/quicktime', format: 'mov',
+        });
+        expect(sniffMedia(ftypBox('M4V ', ['M4V ', 'mp42', 'isom']))).toEqual({
+            ext: 'm4v', kind: 'video', mime: 'video/mp4', format: 'm4v',
         });
         expect(sniffMedia(ftypBox('msdh', ['msdh', 'msix'], 'styp'))).toEqual({
             ext: 'mp4', kind: 'video', mime: 'video/mp4', format: 'mp4',

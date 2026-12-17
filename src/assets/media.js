@@ -13,9 +13,9 @@ export const MEDIA_LABELS = {
 };
 
 export const EXTENSIONS_BY_MEDIA = {
-    image: ['png', 'jpg', 'jpeg', 'webp', 'avif', 'gif'],
-    audio: ['mp3', 'wav', 'ogg'],
-    video: ['mp4', 'webm'],
+    image: ['png', 'jpg', 'jpeg', 'jfif', 'webp', 'avif', 'gif'],
+    audio: ['mp3', 'wav', 'ogg', 'oga', 'opus', 'm4a', 'aac', 'flac'],
+    video: ['mp4', 'm4v', 'webm', 'mov'],
 };
 
 const SUPPORTED_EXTENSIONS = new Set(Object.values(EXTENSIONS_BY_MEDIA).flat());
@@ -24,14 +24,22 @@ const MIME_BY_EXTENSION = {
     png: 'image/png',
     jpg: 'image/jpeg',
     jpeg: 'image/jpeg',
+    jfif: 'image/jpeg',
     webp: 'image/webp',
     avif: 'image/avif',
     gif: 'image/gif',
     mp3: 'audio/mpeg',
     wav: 'audio/wav',
     ogg: 'audio/ogg',
+    oga: 'audio/ogg',
+    opus: 'audio/ogg',
+    m4a: 'audio/mp4',
+    aac: 'audio/aac',
+    flac: 'audio/flac',
     mp4: 'video/mp4',
+    m4v: 'video/mp4',
     webm: 'video/webm',
+    mov: 'video/quicktime',
 };
 
 export const MAX_FILE_BYTES = {
@@ -115,6 +123,26 @@ export function defaultTypeForMedia(mediaKind, hasIcon = false) {
     if (mediaKind === MEDIA_KIND.audio) return 'x_audio';
     if (mediaKind === MEDIA_KIND.video) return 'x_video';
     return 'other';
+}
+
+/**
+ * Media kind a CCv3 asset type is expected to hold, or null when the type is generic
+ * (`other` or an unknown custom x_ type) and may contain any supported media.
+ *
+ * @param {string} type
+ * @returns {'image'|'audio'|'video'|null}
+ */
+export function mediaKindForAssetType(type) {
+    if (['icon', 'background', 'emotion', 'user_icon'].includes(type)) return MEDIA_KIND.image;
+    if (['x_audio', 'x_voice', 'x_sfx', 'x_bgm'].includes(type)) return MEDIA_KIND.audio;
+    if (['x_video', 'x_background'].includes(type)) return MEDIA_KIND.video;
+    return null;
+}
+
+/** File extensions the replace-file picker should offer for an asset of this type. */
+export function extensionsForAssetType(type) {
+    const kind = mediaKindForAssetType(type);
+    return kind ? EXTENSIONS_BY_MEDIA[kind] : ACCEPTED_FILE_EXTENSIONS;
 }
 
 export function typeOptionsForMedia(mediaKind) {

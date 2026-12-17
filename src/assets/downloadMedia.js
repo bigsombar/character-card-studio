@@ -26,7 +26,15 @@ const MIME_EXTENSION = {
     'audio/wave': 'wav',
     'audio/x-wav': 'wav',
     'audio/ogg': 'ogg',
+    'audio/opus': 'opus',
+    'audio/mp4': 'm4a',
+    'audio/x-m4a': 'm4a',
+    'audio/aac': 'aac',
+    'audio/flac': 'flac',
+    'audio/x-flac': 'flac',
     'video/mp4': 'mp4',
+    'video/x-m4v': 'm4v',
+    'video/quicktime': 'mov',
     'video/webm': 'webm',
 };
 

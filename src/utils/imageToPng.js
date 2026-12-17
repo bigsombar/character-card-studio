@@ -47,7 +47,7 @@ export async function imageSourceToPngArrayBuffer(source) {
         image = await new Promise((resolve, reject) => {
             const element = new Image();
             element.onload = () => resolve(element);
-            element.onerror = reject;
+            element.onerror = () => reject(new Error('The image could not be decoded.'));
             element.src = url;
         });
 

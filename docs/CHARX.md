@@ -20,9 +20,9 @@ my-card.charx
 - Asset URIs inside `card.json` use `embeded://` (one `d`, as defined by the spec).
 - The path after `embeded://` is the exact, case-sensitive path inside the ZIP.
 - Media is grouped by extension:
-  - `images`: png, jpg, jpeg, webp, avif, gif
-  - `audio`: mp3, wav, ogg
-  - `video`: mp4, webm
+  - `images`: png, jpg, jpeg, jfif, webp, avif, gif
+  - `audio`: mp3, wav, ogg, oga, opus, m4a, aac, flac
+  - `video`: mp4, m4v, webm, mov
   - `other`: anything else
 - Media is stored without ZIP compression (level 0) because it is already compressed, while
   `card.json` is deflated (level 6).
