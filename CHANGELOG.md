@@ -14,6 +14,11 @@ All notable changes to Character Card Studio are documented here. The format fol
 
 ### Fixed
 
+- Deleting a local asset now clears its `embeded://` references from card text (markdown images and
+  links, HTML media tags and bare URIs). The delete dialog lists every field, greeting and lorebook
+  entry that references the asset, and points to **Replace file** in asset details when the goal is
+  to swap the file while keeping those references.
+
 - Replacing an asset file now checks that the new file's media kind matches the asset type: an
   `icon`, `background`, `emotion` or `user_icon` must stay an image, audio types must stay audio,
   and video types must stay video. Generic `other` assets still accept any supported media. The

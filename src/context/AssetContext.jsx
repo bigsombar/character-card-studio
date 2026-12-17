@@ -20,6 +20,7 @@ import {
     stripTrailingData,
 } from '../assets/mediaProbe';
 import { createAssetUri, makeUniqueUri } from '../assets/paths';
+import { removeAssetReferencesInData } from '../assets/references';
 import { createThumbnail } from '../assets/thumbnails';
 import {
     clearAssets as clearStoredAssets,
@@ -216,7 +217,8 @@ export function AssetProvider({children}) {
             let assets = (prev.data.assets ?? []).filter((item) => item.uri !== uri);
             assets = chooseFallbackMain(assets, 'icon');
             assets = chooseFallbackMain(assets, 'background');
-            return { assets };
+            const data = removeAssetReferencesInData(prev.data, uri);
+            return {...data, assets};
         });
 
         try {

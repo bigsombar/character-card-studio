@@ -17,6 +17,7 @@ import Search from '@mui/icons-material/Search';
 
 import { mediaKindForAsset, MEDIA_KIND } from '../../assets/media';
 import { assetMarkdownLink } from '../../assets/markdownLink';
+import { findAssetReferences } from '../../assets/references';
 import { useAssets } from '../../context/AssetContext';
 import { useCardStore } from '../../context/cardStoreContext';
 import { useNotifications } from '../../context/NotificationContext';
@@ -76,6 +77,10 @@ export default function AssetsPanel({ phone = false }) {
 
     const assets = useMemo(() => cardData.data.assets ?? [], [cardData.data.assets]);
     const selectedAsset = assets.find((asset) => asset.uri === selectedUri) ?? null;
+    const deleteReferences = useMemo(
+        () => (pendingDelete ? findAssetReferences(cardData.data, pendingDelete.uri) : []),
+        [cardData.data, pendingDelete],
+    );
 
     const counts = useMemo(() => {
         const result = {all: assets.length, image: 0, audio: 0, video: 0, other: 0};
@@ -418,7 +423,53 @@ export default function AssetsPanel({ phone = false }) {
                 open={Boolean(selectedAsset)}
             />
             <ConfirmActionDialog
-                dialogContent={`Are you sure you want to delete "${pendingDelete?.name ?? 'this asset'}"? The file will be removed from IndexedDB.`}
+                confirmLabel={deleteReferences.length > 0 ? 'Delete and clear' : 'Delete'}
+                dialogContent={(
+                    <Box>
+                        <Box component="span" sx={{display: 'block'}}>
+                            {deleteReferences.length > 0
+                                ? `Deleting "${pendingDelete?.name ?? 'this asset'}" removes the file from IndexedDB and clears these references from the card text:`
+                                : `Are you sure you want to delete "${pendingDelete?.name ?? 'this asset'}"? The file will be removed from IndexedDB.`}
+                        </Box>
+                        {deleteReferences.length > 0 && (
+                            <Box
+                                component="ul"
+                                sx={{
+                                    border: 1,
+                                    borderColor: 'divider',
+                                    borderRadius: 1.5,
+                                    listStyle: 'none',
+                                    m: 0,
+                                    maxHeight: 220,
+                                    mt: 1.5,
+                                    overflowY: 'auto',
+                                    p: 0,
+                                }}
+                            >
+                                {deleteReferences.map((reference, index) => (
+                                    <Box
+                                        component="li"
+                                        key={reference.path}
+                                        sx={{
+                                            borderTop: index === 0 ? 0 : 1,
+                                            borderColor: 'divider',
+                                            fontSize: '0.8rem',
+                                            px: 1.25,
+                                            py: 0.75,
+                                        }}
+                                    >
+                                        {reference.label}
+                                        {reference.occurrences > 1 ? ` · ×${reference.occurrences}` : ''}
+                                    </Box>
+                                ))}
+                            </Box>
+                        )}
+                        <Typography color="text.secondary" sx={{fontSize: '0.78rem', mt: 1.5}} variant="body2">
+                            Want to keep these references? Cancel and use <strong>Replace file</strong> in the
+                            asset details to swap the file instead of deleting it.
+                        </Typography>
+                    </Box>
+                )}
                 dialogTitle="Delete asset?"
                 handleClose={() => setPendingDelete(null)}
                 handleConfirm={handleDelete}

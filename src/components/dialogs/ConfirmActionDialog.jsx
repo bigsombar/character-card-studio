@@ -34,7 +34,7 @@ export default function ConfirmActionDialog({
         >
             <DialogTitle id="confirm-action-title">{dialogTitle}</DialogTitle>
             <DialogContent>
-                <DialogContentText id="confirm-action-description">
+                <DialogContentText component="div" id="confirm-action-description">
                     {dialogContent}
                 </DialogContentText>
             </DialogContent>

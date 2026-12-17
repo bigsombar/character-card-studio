@@ -185,6 +185,42 @@ describe('AssetProvider', () => {
         expect(unchanged.data.assets).toHaveLength(1);
     });
 
+    test('clears text references when deleting an asset', async () => {
+        const {result} = renderHook(() => ({card: useCardStore(), assets: useAssets()}), {wrapper});
+        await waitFor(() => expect(result.current.assets).toBeDefined());
+
+        let asset;
+        await act(async () => {
+            asset = await result.current.assets.addFile(
+                pngFixtureFile('scene.png'),
+                {type: 'emotion', name: 'scene'},
+            );
+        });
+        await waitFor(() => expect(result.current.card.cardData.data.assets).toHaveLength(1));
+
+        await act(async () => {
+            result.current.card.patchCardData({
+                description: `Scene: ![Scene](${asset.uri})`,
+                character_book: {
+                    entries: [{name: 'Lore', content: `<audio src="${asset.uri}"></audio>Text ${asset.uri}`}],
+                },
+            });
+        });
+        await waitFor(() => {
+            expect(result.current.card.cardData.data.description).toContain(asset.uri);
+        });
+
+        await act(async () => {
+            await result.current.assets.deleteAsset(asset.uri);
+        });
+
+        await waitFor(() => {
+            expect(result.current.card.cardData.data.assets ?? []).toHaveLength(0);
+        });
+        expect(result.current.card.cardData.data.description).toBe('Scene:');
+        expect(result.current.card.cardData.data.character_book.entries[0].content).toBe('Text');
+    });
+
     test('rejects replacing an image asset with audio content', async () => {
         const {result} = renderHook(() => ({card: useCardStore(), assets: useAssets()}), {wrapper});
         await waitFor(() => expect(result.current.assets).toBeDefined());
