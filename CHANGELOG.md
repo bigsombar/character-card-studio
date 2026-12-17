@@ -8,6 +8,10 @@ All notable changes to Character Card Studio are documented here. The format fol
 
 ### Fixed
 
+- CHARX export now keeps the `data.assets` entry of an `embeded://` asset whose blob is missing
+  from IndexedDB, with the existing `CHARX_ASSET_MISSING` warning, instead of silently deleting
+  its type, name, URI, extension and custom fields. No file is written to the archive for it.
+
 - Importing a lorebook entry whose `position` is a legacy numeric value now converts `0` and `1` to
   `before_char` and `after_char` (with a `POSITION_NUMERIC_MAPPED` warning) instead of dropping the
   position. Numeric slots without a CCv3 equivalent (`2`–`6`) are still cleared with a

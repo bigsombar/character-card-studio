@@ -222,15 +222,20 @@ describe('CHARX export/import', () => {
         expect(replaced.blob.size).not.toBe(1234);
     });
 
-    test('warns and omits an embedded asset whose data is missing', async () => {
-        const card = sampleCard({
-            name: 'Missing asset',
-            assets: [{type: 'icon', name: 'main', ext: 'png', uri: 'embeded://assets/icon/images/missing.png'}],
-        });
+    test('warns and keeps the metadata of an embedded asset whose data is missing', async () => {
+        const asset = {
+            type: 'icon',
+            name: 'main',
+            ext: 'png',
+            uri: 'embeded://assets/icon/images/missing.png',
+            custom_field: {keep: true},
+        };
+        const card = sampleCard({name: 'Missing asset', assets: [asset]});
 
         const exported = await exportCharx(card, {useWebWorkers: false});
         expect(exported.warnings.map((warning) => warning.code)).toContain('CHARX_ASSET_MISSING');
-        expect(exported.card.data.assets).toBeUndefined();
+        expect(exported.card.data.assets).toEqual([asset]);
+        expect(exported.entries).toEqual([]);
     });
 
     test('adds a RisuAI compatibility layer without duplicating archive entries', async () => {

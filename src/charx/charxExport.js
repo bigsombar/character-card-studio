@@ -87,9 +87,9 @@ async function materializeAsset(asset, {embedRemote, reserved, stripMetadata, wa
         if (!record) {
             warnings.push({
                 code: 'CHARX_ASSET_MISSING',
-                message: `Asset "${asset.name ?? asset.uri}" is referenced by the card but missing from IndexedDB; it was omitted.`,
+                message: `Asset "${asset.name ?? asset.uri}" is referenced by the card but missing from IndexedDB; it was kept in the card metadata without a file.`,
             });
-            return {asset: null, entry: null};
+            return {asset, entry: null};
         }
 
         const existingPath = embededUriToPath(asset.uri);
