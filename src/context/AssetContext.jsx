@@ -136,9 +136,13 @@ export function AssetProvider({children}) {
         setBusy(true);
         const currentAssets = cardData?.data?.assets ?? [];
         const reserved = new Set(currentAssets.map((asset) => asset.uri));
+        const prepared = [];
+        const writtenUris = [];
         const added = [];
 
         try {
+            // Validate and prepare the whole batch before writing anything, so one bad file
+            // cannot leave previously written blobs orphaned in IndexedDB.
             for (let index = 0; index < files.length; index++) {
                 const file = files[index];
                 const options = optionsList[index] ?? {};
@@ -161,24 +165,40 @@ export function AssetProvider({children}) {
                 const uri = makeUniqueUri(baseUri, reserved);
                 reserved.add(uri);
 
-                const thumb = await createThumbnail(file, mediaKind);
-                await putAsset({
-                    uri,
-                    blob: file,
-                    thumb: thumb ?? undefined,
-                    mime: validation.mime,
-                    size: validation.size,
-                    ext: validation.ext,
+                prepared.push({
+                    file,
+                    options,
+                    validation,
                     mediaKind,
+                    type,
                     name,
-                    ...(options.origin ? {origin: options.origin} : {}),
-                });
-
-                added.push({
-                    metadata: {type, uri, name, ext: validation.ext},
-                    mediaKind,
+                    uri,
+                    thumb: await createThumbnail(file, mediaKind),
                 });
             }
+
+            for (const item of prepared) {
+                await putAsset({
+                    uri: item.uri,
+                    blob: item.file,
+                    thumb: item.thumb ?? undefined,
+                    mime: item.validation.mime,
+                    size: item.validation.size,
+                    ext: item.validation.ext,
+                    mediaKind: item.mediaKind,
+                    name: item.name,
+                    ...(item.options.origin ? {origin: item.options.origin} : {}),
+                });
+                writtenUris.push(item.uri);
+                added.push({
+                    metadata: {type: item.type, uri: item.uri, name: item.name, ext: item.validation.ext},
+                    mediaKind: item.mediaKind,
+                });
+            }
+        } catch (error) {
+            // A storage failure halfway through the write pass must not leave orphan blobs either.
+            await Promise.allSettled(writtenUris.map((uri) => deleteStoredAsset(uri)));
+            throw error;
         } finally {
             setBusy(false);
         }

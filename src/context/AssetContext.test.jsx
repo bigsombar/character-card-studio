@@ -5,7 +5,7 @@ import { AssetProvider, useAssets } from './AssetContext';
 import { CardStoreProvider } from './CardStoreProvider';
 import { useCardStore } from './cardStoreContext';
 import { resetEditorDb } from '../storage/db';
-import { getAsset, putAsset } from '../storage/assetStore';
+import { getAsset, listAssetUris, putAsset } from '../storage/assetStore';
 import { compressImageAssets as compressStoredImageAssets } from '../assets/assetCompression';
 import { makePngFixture, pngFixtureDataUrl } from '../test/pngTestKit';
 
@@ -183,6 +183,29 @@ describe('AssetProvider', () => {
             unchanged = await result.current.assets.ensureMainIcon(next, pngFixtureFile('second.png'));
         });
         expect(unchanged.data.assets).toHaveLength(1);
+    });
+
+    test('validates the whole batch before writing any blob', async () => {
+        const {result} = renderHook(() => ({card: useCardStore(), assets: useAssets()}), {wrapper});
+        await waitFor(() => expect(result.current.assets).toBeDefined());
+
+        const good = pngFixtureFile('good.png');
+        const broken = new File(['not an image'], 'broken.png', {type: 'image/png'});
+        let error;
+        await act(async () => {
+            try {
+                await result.current.assets.addFiles(
+                    [good, broken],
+                    [{type: 'icon', name: 'good'}, {type: 'other', name: 'broken'}],
+                );
+            } catch (caught) {
+                error = caught;
+            }
+        });
+
+        expect(error?.message).toMatch(/broken\.png/);
+        expect(await listAssetUris()).toEqual([]);
+        expect(result.current.card.cardData.data.assets ?? []).toHaveLength(0);
     });
 
     test('rejects local images above the decode limits', async () => {

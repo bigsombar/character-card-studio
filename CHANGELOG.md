@@ -14,6 +14,10 @@ All notable changes to Character Card Studio are documented here. The format fol
 
 ### Fixed
 
+- Adding several asset files now validates and prepares the whole batch before writing any blob,
+  and rolls back written blobs if IndexedDB fails halfway. One invalid file no longer leaves
+  orphan blobs behind while the dialog reports that nothing was added.
+
 - Local image uploads (Add media, Replace file and portrait import) now enforce the same header
   limits as remote downloads: at most 8192 px per side, 32 MP per image and 8 MP per frame for
   animated images. Oversized images are rejected with a clear message instead of being accepted and
