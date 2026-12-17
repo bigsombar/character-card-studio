@@ -59,9 +59,20 @@ export default function useDebouncedFieldDraft({
     const caretRef = useRef(null);
     const composingRef = useRef(false);
 
+    const cancel = useCallback(() => {
+        if (timerRef.current !== null) {
+            clearTimeout(timerRef.current);
+            timerRef.current = null;
+        }
+        pendingValueRef.current = null;
+    }, []);
+
     useEffect(() => {
+        // An external value replacement (import, card switch) must drop any stale pending draft
+        // instead of committing the old field text into the new card.
+        cancel();
         setDraft(value);
-    }, [value]);
+    }, [value, cancel]);
 
     const commitPending = useCallback((source) => {
         if (timerRef.current !== null) {
@@ -98,14 +109,6 @@ export default function useDebouncedFieldDraft({
     }, [commitPending]);
 
     useEffect(() => registerDraftFlush(flush), [flush]);
-
-    const cancel = useCallback(() => {
-        if (timerRef.current !== null) {
-            clearTimeout(timerRef.current);
-            timerRef.current = null;
-        }
-        pendingValueRef.current = null;
-    }, []);
 
     const handleChange = useCallback((event) => {
         const nextValue = event.target.value;

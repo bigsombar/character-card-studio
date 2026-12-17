@@ -14,6 +14,9 @@ All notable changes to Character Card Studio are documented here. The format fol
 
 ### Fixed
 
+- Replacing the card externally (import or embedded-copy choice) while a debounced field commit
+  is pending now cancels the stale draft, so old text is no longer committed into the new card.
+
 - Pending text-field drafts are now committed together with the card save on `pagehide` and when
   the page becomes hidden (`visibilitychange`), so typing a character and immediately closing or
   backgrounding the tab/app no longer drops the last edits.
