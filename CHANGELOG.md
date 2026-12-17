@@ -14,6 +14,9 @@ All notable changes to Character Card Studio are documented here. The format fol
 
 ### Fixed
 
+- When adding a batch fails, the Add assets dialog scrolls the error into view automatically, so a
+  long file list does not hide why nothing was added.
+
 - Adding several asset files now validates and prepares the whole batch before writing any blob,
   and rolls back written blobs if IndexedDB fails halfway. One invalid file no longer leaves
   orphan blobs behind while the dialog reports that nothing was added.

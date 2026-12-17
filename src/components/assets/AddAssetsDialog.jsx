@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
     Alert,
     Box,
@@ -39,10 +39,18 @@ export default function AddAssetsDialog({open, onClose}) {
     const { cardData } = useCardStore();
     const { addFiles } = useAssets();
     const inputRef = useRef(null);
+    const errorRef = useRef(null);
     const isMobile = useIsMobile();
     const [drafts, setDrafts] = useState([]);
     const [error, setError] = useState(null);
     const [adding, setAdding] = useState(false);
+
+    useEffect(() => {
+        if (!error) return;
+        const reduceMotion = typeof window !== 'undefined'
+            && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+        errorRef.current?.scrollIntoView?.({block: 'nearest', behavior: reduceMotion ? 'auto' : 'smooth'});
+    }, [error]);
 
     const hasIcon = (cardData.data.assets ?? []).some((asset) => asset.type === 'icon' && asset.name === 'main');
     const accept = ACCEPTED_FILE_EXTENSIONS.map((ext) => `.${ext}`).join(',');
@@ -183,7 +191,11 @@ export default function AddAssetsDialog({open, onClose}) {
                     />
                 </Box>
 
-                {error && <Alert severity="error" sx={{mt: 2}}>{error}</Alert>}
+                {error && (
+                    <Box ref={errorRef} sx={{mt: 2}}>
+                        <Alert severity="error">{error}</Alert>
+                    </Box>
+                )}
 
                 {drafts.length > 0 && (
                     <Box sx={{display: 'flex', flexDirection: 'column', gap: 1.5, mt: 2}}>
