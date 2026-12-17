@@ -3,6 +3,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState } 
 import { compressImageAssets as compressStoredImageAssets } from '../assets/assetCompression';
 import {
     defaultTypeForMedia,
+    imageLimitError,
     MAX_FILE_BYTES,
     MAX_HEADER_PROBE_BYTES,
     MAX_TOTAL_ASSET_BYTES,
@@ -149,6 +150,8 @@ export function AssetProvider({children}) {
                 if (!probe.detected) {
                     throw new Error(`${file.name}: the file is not a recognised image, audio or video.`);
                 }
+                const limitError = imageLimitError(probe.dimensions, probe.animated);
+                if (limitError) throw new Error(`${file.name}: ${limitError}`);
                 const validation = applyProbe(baseValidation, probe);
 
                 const mediaKind = validation.mediaKind;
@@ -242,6 +245,8 @@ export function AssetProvider({children}) {
                 `This "${oldAsset.type}" asset expects ${expectedKind} content, but the replacement is ${probe.detected.kind}.`,
             );
         }
+        const limitError = imageLimitError(probe.dimensions, probe.animated);
+        if (limitError) throw new Error(limitError);
         const validation = applyProbe(baseValidation, probe);
 
         const currentAssets = cardData?.data?.assets ?? [];
@@ -497,6 +502,8 @@ export function AssetProvider({children}) {
         if (!baseValidation.ok) throw new Error(baseValidation.errors.join(' '));
         const probe = await probeHead(iconFile);
         if (!probe.detected) throw new Error('The portrait is not a recognised image.');
+        const limitError = imageLimitError(probe.dimensions, probe.animated);
+        if (limitError) throw new Error(limitError);
         const validation = applyProbe(baseValidation, probe);
 
         const existing = existingIndex === -1 ? null : assets[existingIndex];

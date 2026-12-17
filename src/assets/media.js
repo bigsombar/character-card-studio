@@ -1,3 +1,5 @@
+import { detectAnimation, readImageDimensions, sniffMedia } from './mediaProbe';
+
 export const MEDIA_KIND = {
     image: 'image',
     audio: 'audio',
@@ -116,6 +118,44 @@ export function mimeForExtension(ext) {
 
 export function isSupportedExtension(ext) {
     return SUPPORTED_EXTENSIONS.has(normalizeExtension(ext));
+}
+
+/**
+ * Checks decoded image header dimensions against the editor's decode limits.
+ * Returns a user-facing error message, or null when the image is within limits.
+ *
+ * @param {{width: number, height: number}|null} dimensions
+ * @param {boolean} [animated]
+ * @returns {string|null}
+ */
+export function imageLimitError(dimensions, animated = false) {
+    if (!dimensions) return null;
+    const width = Math.max(0, Number(dimensions.width) || 0);
+    const height = Math.max(0, Number(dimensions.height) || 0);
+    const maxPixels = animated ? MAX_ANIMATED_IMAGE_PIXELS : MAX_IMAGE_PIXELS;
+    if (width <= MAX_IMAGE_SIDE && height <= MAX_IMAGE_SIDE && width * height <= maxPixels) return null;
+    const limit = `${MAX_IMAGE_SIDE} px per side and ${maxPixels / 1_000_000} MP${animated ? ' per frame' : ''}`;
+    return `Image is too large (${width}×${height}). The limit is ${limit}.`;
+}
+
+/**
+ * Reads only the blob header (never decodes pixels) and returns an error when the image exceeds
+ * the decode limits. Used to guard stored/imported assets before creating a preview URL.
+ *
+ * @param {Blob} blob
+ * @returns {Promise<string|null>}
+ */
+export async function blobImageLimitError(blob) {
+    if (!blob || !blob.size) return null;
+    try {
+        const bytes = new Uint8Array(await blob.slice(0, MAX_HEADER_PROBE_BYTES).arrayBuffer());
+        const detected = sniffMedia(bytes);
+        if (!detected || detected.kind !== 'image') return null;
+        const animated = Boolean(detectAnimation(bytes)?.animated);
+        return imageLimitError(readImageDimensions(bytes), animated);
+    } catch {
+        return null;
+    }
 }
 
 export function defaultTypeForMedia(mediaKind, hasIcon = false) {

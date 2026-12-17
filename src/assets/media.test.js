@@ -1,13 +1,16 @@
 import {
     MEDIA_KIND,
+    blobImageLimitError,
     extensionFromFilename,
     extensionsForAssetType,
+    imageLimitError,
     mediaKindForAssetType,
     mediaKindForExtension,
     safeExtension,
     typeOptionsForMedia,
     validateAssetFile,
 } from './media';
+import { makePngFixture } from '../test/pngTestKit';
 
 function makeFile(name, type, size = 10) {
     return new File([new Uint8Array(size)], name, {type});
@@ -58,6 +61,26 @@ describe('media helpers', () => {
         expect(typeOptionsForMedia(MEDIA_KIND.image)).toContain('icon');
         expect(typeOptionsForMedia(MEDIA_KIND.audio)).toContain('x_audio');
         expect(typeOptionsForMedia(MEDIA_KIND.video)).toContain('x_video');
+    });
+
+    test('checks image header dimensions against decode limits', () => {
+        expect(imageLimitError(null)).toBeNull();
+        expect(imageLimitError({width: 8192, height: 2048})).toBeNull();
+        expect(imageLimitError({width: 8193, height: 10})).toMatch(/too large/i);
+        expect(imageLimitError({width: 9000, height: 10})).toMatch(/too large/i);
+        expect(imageLimitError({width: 6000, height: 6000})).toMatch(/too large/i);
+        expect(imageLimitError({width: 3000, height: 3000})).toBeNull();
+        expect(imageLimitError({width: 3000, height: 3000}, true)).toMatch(/per frame/i);
+        expect(imageLimitError({width: 2000, height: 2000}, true)).toBeNull();
+    });
+
+    test('reads image limits from a blob header without decoding pixels', async () => {
+        const small = new Blob([makePngFixture({width: 10, height: 10})], {type: 'image/png'});
+        const huge = new Blob([makePngFixture({width: 9000, height: 9000})], {type: 'image/png'});
+
+        expect(await blobImageLimitError(small)).toBeNull();
+        expect(await blobImageLimitError(huge)).toMatch(/Image is too large/);
+        expect(await blobImageLimitError(new Blob(['not an image']))).toBeNull();
     });
 
     test('accepts supported files', () => {

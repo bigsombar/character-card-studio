@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 
 import { getAsset } from '../storage/assetStore';
 import { useAssets } from '../context/AssetContext';
+import { blobImageLimitError } from '../assets/media';
 import {
     cachedUrl,
     ensureUrl,
@@ -105,6 +106,13 @@ export default function useAssetUrl(uri, {thumb = false, fallbackToFull = false,
                     ? (record.thumb ?? (fallbackToFull ? record.blob : null))
                     : record.blob;
                 if (!blob) throw new Error('Asset preview is not available.');
+                if (blob === record.blob) {
+                    // Stored images may predate local size checks or come from a CHARX archive.
+                    // Refuse to create an object URL for an oversized full-size image: decoding it
+                    // can exhaust the tab's memory.
+                    const tooLarge = await blobImageLimitError(blob);
+                    if (tooLarge) throw new Error(tooLarge);
+                }
 
                 // Another mount may have stored this exact variant while the record was loading.
                 // ensureUrl reuses that URL instead of creating a second one and revoking the

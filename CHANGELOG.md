@@ -14,6 +14,12 @@ All notable changes to Character Card Studio are documented here. The format fol
 
 ### Fixed
 
+- Local image uploads (Add media, Replace file and portrait import) now enforce the same header
+  limits as remote downloads: at most 8192 px per side, 32 MP per image and 8 MP per frame for
+  animated images. Oversized images are rejected with a clear message instead of being accepted and
+  failing during preview. Stored or imported images that exceed the limits show a placeholder in
+  previews instead of decoding the full blob.
+
 - Deleting a local asset now clears its `embeded://` references from card text (markdown images and
   links, HTML media tags and bare URIs). The delete dialog lists every field, greeting and lorebook
   entry that references the asset, and points to **Replace file** in asset details when the goal is

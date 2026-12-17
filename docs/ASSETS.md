@@ -44,8 +44,9 @@ SVG is never downloaded automatically. HEIC/HEIF is not supported by the browser
 rejected as a download, even though a CHARX can still carry such a file as opaque data.
 
 Image headers are checked before decoding: a side above 8192 px or more than 32 MP (8 MP per frame
-for animated files) is rejected on download. On import the bytes are kept and only the thumbnail is
-skipped, so an existing card never fails to load because of a large image.
+for animated files) is rejected on download and when an image is added or replaced locally. On
+import the bytes are kept and only the thumbnail is skipped, so an existing card never fails to load
+because of a large image; previews show a placeholder instead of decoding the oversized blob.
 
 ## IndexedDB record
 

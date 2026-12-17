@@ -185,6 +185,51 @@ describe('AssetProvider', () => {
         expect(unchanged.data.assets).toHaveLength(1);
     });
 
+    test('rejects local images above the decode limits', async () => {
+        const {result} = renderHook(() => ({card: useCardStore(), assets: useAssets()}), {wrapper});
+        await waitFor(() => expect(result.current.assets).toBeDefined());
+
+        const huge = new File(
+            [makePngFixture({width: 9000, height: 9000})],
+            'huge.png',
+            {type: 'image/png'},
+        );
+        let error;
+        await act(async () => {
+            try {
+                await result.current.assets.addFile(huge, {type: 'icon', name: 'main', main: true});
+            } catch (caught) {
+                error = caught;
+            }
+        });
+
+        expect(error?.message).toMatch(/Image is too large/);
+        expect(result.current.card.cardData.data.assets ?? []).toHaveLength(0);
+    });
+
+    test('rejects replacing an asset with an oversized image', async () => {
+        const {result} = renderHook(() => ({card: useCardStore(), assets: useAssets()}), {wrapper});
+        await waitFor(() => expect(result.current.assets).toBeDefined());
+
+        let icon;
+        await act(async () => {
+            icon = await result.current.assets.addFile(
+                pngFixtureFile('main.png'),
+                {type: 'icon', name: 'main', main: true},
+            );
+        });
+        await waitFor(() => expect(result.current.card.cardData.data.assets).toHaveLength(1));
+
+        const huge = new File(
+            [makePngFixture({width: 9000, height: 9000})],
+            'huge.png',
+            {type: 'image/png'},
+        );
+        await expect(
+            result.current.assets.replaceAsset(icon.uri, huge),
+        ).rejects.toThrow('Image is too large');
+    });
+
     test('clears text references when deleting an asset', async () => {
         const {result} = renderHook(() => ({card: useCardStore(), assets: useAssets()}), {wrapper});
         await waitFor(() => expect(result.current.assets).toBeDefined());
