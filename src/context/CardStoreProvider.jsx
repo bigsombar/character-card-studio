@@ -20,6 +20,7 @@ export const CardStoreProvider = ({children}) => {
     }, [setCardData]);
     const [isHydrating, setIsHydrating] = useState(true);
     const [initialWarnings, setInitialWarnings] = useState([]);
+    const [recovery, setRecovery] = useState(null);
     const [saveState, setSaveState] = useState({status: 'idle', savedAt: null, error: null});
 
     useEffect(() => {
@@ -29,6 +30,7 @@ export const CardStoreProvider = ({children}) => {
             try {
                 const loaded = await loadInitialProject();
                 if (cancelled) return;
+                if (loaded?.recovery) setRecovery(loaded.recovery);
                 if (loaded?.card) setCardData(loaded.card);
                 if (loaded?.warnings?.length) setInitialWarnings(loaded.warnings);
             } catch (error) {
@@ -65,9 +67,16 @@ export const CardStoreProvider = ({children}) => {
     cardRef.current = cardData;
     const isHydratingRef = useRef(isHydrating);
     isHydratingRef.current = isHydrating;
+    const recoveryRef = useRef(recovery);
+    recoveryRef.current = recovery;
+
+    const resolveRecovery = useCallback(() => {
+        recoveryRef.current = null;
+        setRecovery(null);
+    }, []);
 
     const flushSave = useCallback(async () => {
-        if (isHydratingRef.current) return;
+        if (isHydratingRef.current || recoveryRef.current) return;
 
         // Commit pending field drafts synchronously so the render updates cardRef before the save.
         flushSync(() => {
@@ -78,8 +87,8 @@ export const CardStoreProvider = ({children}) => {
     }, [queueProjectSave, writeProject]);
 
     useEffect(() => {
-        if (!isHydrating) queueProjectSave(cardData);
-    }, [cardData, isHydrating, queueProjectSave]);
+        if (!isHydrating && !recovery) queueProjectSave(cardData);
+    }, [cardData, isHydrating, queueProjectSave, recovery]);
 
     useEffect(() => () => {
         queueProjectSave.cancel();
@@ -104,7 +113,16 @@ export const CardStoreProvider = ({children}) => {
     }, [flushSave]);
 
     return(
-        <CardStoreContext.Provider value={{ cardData, setCardData, patchCardData, isHydrating, initialWarnings, saveState }}>
+        <CardStoreContext.Provider value={{
+            cardData,
+            setCardData,
+            patchCardData,
+            isHydrating,
+            initialWarnings,
+            recovery,
+            resolveRecovery,
+            saveState,
+        }}>
             {children}
         </CardStoreContext.Provider>
     );

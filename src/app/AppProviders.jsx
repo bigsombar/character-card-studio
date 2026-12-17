@@ -3,6 +3,7 @@ import { ThemeProvider } from '@mui/material/styles';
 
 import ErrorBoundary from '../components/feedback/ErrorBoundary';
 import UpdateBanner from '../components/feedback/UpdateBanner';
+import ProjectRecoveryDialog from '../components/dialogs/ProjectRecoveryDialog';
 import SingleTabGuard from './SingleTabGuard';
 import { AssetProvider } from '../context/AssetContext';
 import { CardStoreProvider } from '../context/CardStoreProvider';
@@ -32,6 +33,7 @@ export default function AppProviders({ children }) {
                                 <ImportProgressOverlay />
                             </NotificationProvider>
                         </AssetProvider>
+                        <ProjectRecoveryDialog />
                     </CardStoreProvider>
                 </SingleTabGuard>
             </ErrorBoundary>

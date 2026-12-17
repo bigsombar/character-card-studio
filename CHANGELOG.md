@@ -14,6 +14,11 @@ All notable changes to Character Card Studio are documented here. The format fol
 
 ### Fixed
 
+- When the saved project in IndexedDB cannot be normalized, the editor no longer silently
+  replaces it with an empty card. Autosave stays paused and a recovery dialog offers downloading
+  the raw project JSON, downloading an emergency CHARX with `card.json` plus all locally stored
+  asset files, or explicitly discarding the damaged project and starting fresh.
+
 - Replacing the card externally (import or embedded-copy choice) while a debounced field commit
   is pending now cancels the stale draft, so old text is no longer committed into the new card.
 

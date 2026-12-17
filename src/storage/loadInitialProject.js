@@ -84,10 +84,21 @@ export default async function loadInitialProject() {
                 }
                 return {card: normalized.cardData, warnings: normalized.warnings ?? [], source: 'indexeddb'};
             }
-            warnings.push({
-                code: 'PROJECT_NORMALIZE_FAILED',
-                message: normalized.error ?? 'The stored project could not be normalized.',
-            });
+            let rawJson = null;
+            try {
+                rawJson = JSON.stringify(existing.card, null, 2);
+            } catch {
+                rawJson = null;
+            }
+            return {
+                card: createNewCard(),
+                warnings: [],
+                source: 'recovery',
+                recovery: {
+                    rawJson,
+                    error: normalized.error ?? 'The stored project could not be normalized.',
+                },
+            };
         }
     } catch (error) {
         warnings.push({
