@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 import debounce from 'lodash.debounce';
 
 import { CardStoreContext } from './cardStoreContext';
@@ -6,6 +7,7 @@ import { createNewCard } from '../spec/emptyCard';
 import loadInitialProject from '../storage/loadInitialProject';
 import { saveProject } from '../storage/projectStore';
 import { registerFlushHandler } from '../utils/chunkRecovery';
+import { flushActiveDrafts } from '../hooks/draftFlushRegistry';
 
 export const CardStoreProvider = ({children}) => {
     const [cardData, setCardData] = useState(createNewCard);
@@ -67,6 +69,10 @@ export const CardStoreProvider = ({children}) => {
     const flushSave = useCallback(async () => {
         if (isHydratingRef.current) return;
 
+        // Commit pending field drafts synchronously so the render updates cardRef before the save.
+        flushSync(() => {
+            flushActiveDrafts('unload');
+        });
         queueProjectSave.cancel();
         await writeProject(cardRef.current);
     }, [queueProjectSave, writeProject]);
@@ -82,12 +88,19 @@ export const CardStoreProvider = ({children}) => {
     useEffect(() => registerFlushHandler(flushSave), [flushSave]);
 
     useEffect(() => {
-        const handlePageHide = () => {
+        const flushNow = () => {
             void flushSave();
         };
+        const handleVisibilityChange = () => {
+            if (document.visibilityState === 'hidden') flushNow();
+        };
 
-        window.addEventListener('pagehide', handlePageHide);
-        return () => window.removeEventListener('pagehide', handlePageHide);
+        window.addEventListener('pagehide', flushNow);
+        document.addEventListener('visibilitychange', handleVisibilityChange);
+        return () => {
+            window.removeEventListener('pagehide', flushNow);
+            document.removeEventListener('visibilitychange', handleVisibilityChange);
+        };
     }, [flushSave]);
 
     return(

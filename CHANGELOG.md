@@ -14,6 +14,10 @@ All notable changes to Character Card Studio are documented here. The format fol
 
 ### Fixed
 
+- Pending text-field drafts are now committed together with the card save on `pagehide` and when
+  the page becomes hidden (`visibilitychange`), so typing a character and immediately closing or
+  backgrounding the tab/app no longer drops the last edits.
+
 - When adding a batch fails, the Add assets dialog scrolls the error into view automatically, so a
   long file list does not hide why nothing was added.
 

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 
 import useLatestValue from './useLatestValue';
+import { registerDraftFlush } from './draftFlushRegistry';
 
 function readCaretPosition(input) {
     if (!input) return null;
@@ -95,6 +96,8 @@ export default function useDebouncedFieldDraft({
     const flush = useCallback((source = 'manual') => {
         commitPending(source);
     }, [commitPending]);
+
+    useEffect(() => registerDraftFlush(flush), [flush]);
 
     const cancel = useCallback(() => {
         if (timerRef.current !== null) {
