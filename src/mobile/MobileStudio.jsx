@@ -19,6 +19,7 @@ import { useExport } from '../context/ExportContext';
 import exampleAvatar from '../assets/example_avatar.png';
 import { SectionIcon, Chevron } from './MobilePrimitives';
 import useBackClose, { skipNextHistoryBack } from './useBackClose';
+import useModalFocus from './useModalFocus';
 import { CharacterSection, GreetingsSection, CreatorSection, PromptsSection, LorebookSection, AssetsSection, GroupsSection, ToolsSection, AdvancedSection } from './MobileSections';
 import './mobile.css';
 
@@ -132,6 +133,8 @@ function Dock({ pins, activeSection, onSelect, onOpenSections }) {
 
 function SectionSheet({ activeSection, pins, metaFor, onClose, onSelect, onTogglePin }) {
     useBackClose(true, onClose);
+    const sheetRef = useRef(null);
+    useModalFocus(sheetRef);
     const [query, setQuery] = useState('');
     const filtered = useMemo(() => {
         const value = query.trim().toLowerCase();
@@ -145,7 +148,7 @@ function SectionSheet({ activeSection, pins, metaFor, onClose, onSelect, onToggl
     })).filter((group) => group.sections.length > 0);
 
     return (
-        <div className="m-sheet" role="dialog" aria-modal="true" aria-label="All sections">
+        <div className="m-sheet" ref={sheetRef} role="dialog" aria-modal="true" aria-label="All sections" tabIndex={-1}>
             <header className="m-sheet-head">
                 <h2>All sections</h2>
                 <button className="m-iconbtn" onClick={onClose} aria-label="Close">
@@ -230,10 +233,12 @@ function SectionSheet({ activeSection, pins, metaFor, onClose, onSelect, onToggl
 
 function CardMenu({ file, onChooseFile, onClose, onExport, onOpenPortrait, onRemoveFile, onSectionChange }) {
     useBackClose(true, onClose);
+    const sheetRef = useRef(null);
+    useModalFocus(sheetRef);
     return (
         <>
         <div className="m-scrim" onClick={onClose} />
-        <div className="m-sheet bottom" role="dialog" aria-modal="true" aria-label="Card menu">
+        <div className="m-sheet bottom" ref={sheetRef} role="dialog" aria-modal="true" aria-label="Card menu" tabIndex={-1}>
             <header className="m-sheet-head">
                 <h2>Card</h2>
                 <button className="m-iconbtn" onClick={onClose} aria-label="Close">
@@ -275,9 +280,11 @@ function CardMenu({ file, onChooseFile, onClose, onExport, onOpenPortrait, onRem
 function PortraitSheet({ portraitSource, onUpload, onCompress, onClose }) {
     useBackClose(true, onClose);
     const inputRef = useRef(null);
+    const sheetRef = useRef(null);
+    useModalFocus(sheetRef);
     const canCompress = portraitSource && portraitSource !== exampleAvatar;
     return (
-        <div className="m-sheet" role="dialog" aria-modal="true" aria-label="Portrait">
+        <div className="m-sheet" ref={sheetRef} role="dialog" aria-modal="true" aria-label="Portrait" tabIndex={-1}>
             <header className="m-sheet-head">
                 <h2>Portrait</h2>
                 <button className="m-iconbtn" onClick={onClose} aria-label="Close">

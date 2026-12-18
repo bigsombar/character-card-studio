@@ -1,4 +1,4 @@
-import { Suspense, useEffect, useMemo, useState } from 'react';
+import { Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import {
     Add,
     MoreHoriz,
@@ -37,6 +37,7 @@ import lazyWithRetry from '../utils/lazyWithRetry';
 import ConfirmActionDialog from '../components/dialogs/ConfirmActionDialog';
 import MobileFieldEditor from './MobileFieldEditor';
 import useBackClose from './useBackClose';
+import useModalFocus from './useModalFocus';
 import {
     Empty,
     Group,
@@ -78,10 +79,23 @@ function formatDate(seconds) {
     return new Date(seconds * 1000).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' });
 }
 
+function ModalPanel({ className = 'm-sheet', label, onClose, children }) {
+    const panelRef = useRef(null);
+    useBackClose(true, onClose);
+    useModalFocus(panelRef);
+    return (
+        <div className={className} ref={panelRef} role="dialog" aria-modal="true" aria-label={label} tabIndex={-1}>
+            {children}
+        </div>
+    );
+}
+
 function Overlay({ title, crumb, onClose, children, footer }) {
     useBackClose(true, onClose);
+    const sheetRef = useRef(null);
+    useModalFocus(sheetRef);
     return (
-        <div className="m-sheet" role="dialog" aria-modal="true" aria-label={title}>
+        <div className="m-sheet" ref={sheetRef} role="dialog" aria-modal="true" aria-label={title} tabIndex={-1}>
             <header className="m-sheet-head">
                 <button className="m-iconbtn" onClick={onClose} aria-label="Back">
                     <ArrowBack className="m-icon" />
@@ -102,10 +116,12 @@ function Overlay({ title, crumb, onClose, children, footer }) {
 
 function ActionSheet({ title, children, onClose }) {
     useBackClose(true, onClose);
+    const sheetRef = useRef(null);
+    useModalFocus(sheetRef);
     return (
         <>
             <div className="m-scrim" onClick={onClose} />
-            <div className="m-sheet bottom" role="dialog" aria-modal="true" aria-label={title}>
+            <div className="m-sheet bottom" ref={sheetRef} role="dialog" aria-modal="true" aria-label={title} tabIndex={-1}>
                 <header className="m-sheet-head">
                     <h2 style={{ fontSize: 17 }}>{title}</h2>
                     <button className="m-iconbtn" onClick={onClose} aria-label="Close">
@@ -733,8 +749,6 @@ export function ToolsSection({ onSectionChange }) {
     const [find, setFind] = useState('');
     const [replace, setReplace] = useState('');
     const [pendingReplace, setPendingReplace] = useState(null);
-    useBackClose(findOpen, () => setFindOpen(false));
-    useBackClose(linkedOpen, () => setLinkedOpen(false));
 
     const remoteCount = useMemo(() => collectRemoteMedia(cardData).length, [cardData]);
 
@@ -847,7 +861,7 @@ export function ToolsSection({ onSectionChange }) {
             </div>
 
             {linkedOpen && (
-                <div className="m-sheet" role="dialog" aria-modal="true" aria-label="Linked media">
+                <ModalPanel className="m-sheet" label="Linked media" onClose={() => setLinkedOpen(false)}>
                     <header className="m-sheet-head">
                         <h2>Linked media</h2>
                         <button className="m-iconbtn" onClick={() => setLinkedOpen(false)} aria-label="Close">
@@ -859,11 +873,11 @@ export function ToolsSection({ onSectionChange }) {
                             <LinkedMediaPanel compact />
                         </Suspense>
                     </div>
-                </div>
+                </ModalPanel>
             )}
 
             {findOpen && (
-                <div className="m-editor" role="dialog" aria-modal="true" aria-label="Find and replace">
+                <ModalPanel className="m-editor" label="Find and replace" onClose={() => setFindOpen(false)}>
                     <header className="m-sheet-head">
                         <button className="m-iconbtn" onClick={() => setFindOpen(false)} aria-label="Back">
                             <ArrowBack className="m-icon" />
@@ -880,7 +894,7 @@ export function ToolsSection({ onSectionChange }) {
                     <div className="m-editor-foot">
                         <button className="m-btn primary" onClick={requestReplace}>Find and replace</button>
                     </div>
-                </div>
+                </ModalPanel>
             )}
 
             <ConfirmActionDialog
@@ -933,10 +947,6 @@ export function AdvancedSection({ onApplyCard }) {
         closeRawSheet();
         return true;
     };
-
-    useBackClose(rawOpen, requestRawClose);
-    useBackClose(extensionsOpen, () => setExtensionsOpen(false));
-    useBackClose(validationOpen, () => setValidationOpen(false));
 
     useEffect(() => {
         if (!rawDirty) return undefined;
@@ -1063,7 +1073,7 @@ export function AdvancedSection({ onApplyCard }) {
             </Group>
 
             {rawOpen && (
-                <div className="m-editor" role="dialog" aria-modal="true" aria-label="Raw card JSON">
+                <ModalPanel className="m-editor" label="Raw card JSON" onClose={requestRawClose}>
                     <header className="m-sheet-head">
                         <button className="m-iconbtn" onClick={requestRawClose} aria-label="Back">
                             <ArrowBack className="m-icon" />
@@ -1100,7 +1110,7 @@ export function AdvancedSection({ onApplyCard }) {
                         open={confirmRawClose}
                         useSystemBack={false}
                     />
-                </div>
+                </ModalPanel>
             )}
 
             {extensionsOpen && (

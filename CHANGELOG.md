@@ -14,6 +14,10 @@ All notable changes to Character Card Studio are documented here. The format fol
 
 ### Fixed
 
+- Mobile sheets and full-screen editors now manage keyboard focus: opening moves focus to the
+  dialog container (never to a text field, so the software keyboard stays closed), Tab/Shift+Tab
+  cycle inside the dialog, and closing returns focus to the trigger.
+
 - Leaving the Advanced section or closing the mobile raw JSON editor with unapplied changes now
   asks **Discard unapplied JSON changes?** (Cancel stays, Discard drops the draft). Section switches
   on desktop/mobile and browser hash/back navigation go through the same guard; the card is never

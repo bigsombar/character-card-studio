@@ -6,6 +6,7 @@ import useDebouncedFieldDraft from '../hooks/useDebouncedFieldDraft';
 import { splitHighlightSegments } from '../components/fields/MacroHighlight';
 import { tokens } from '../theme/tokens';
 import useBackClose from './useBackClose';
+import useModalFocus from './useModalFocus';
 
 const SEGMENT_STYLES = {
     italic: { color: tokens.color.textMuted, fontStyle: 'italic' },
@@ -38,12 +39,9 @@ export default function MobileFieldEditor({
     const [showNativeText, setShowNativeText] = useState(false);
     const { saveState } = useCardStore();
     useBackClose(true, onClose);
-
-    // Move focus into the dialog without focusing the textarea: the user can read the field first,
-    // and the software keyboard only appears when they tap the text.
-    useEffect(() => {
-        dialogRef.current?.focus({ preventScroll: true });
-    }, []);
+    // Focus goes to the dialog container, never the textarea: the software keyboard only appears
+    // when the user taps the text.
+    useModalFocus(dialogRef);
     const {
         draft,
         flush,
