@@ -49,6 +49,37 @@ export const createNewCard = () => {
     return card;
 };
 
+const IGNORED_BLANK_KEYS = new Set(['creation_date', 'modification_date']);
+
+function hasMeaningfulValue(value) {
+    if (value === undefined || value === null) return false;
+    if (typeof value === 'string') return value.trim().length > 0;
+    if (typeof value === 'number') return Number.isFinite(value) && value !== 0;
+    if (typeof value === 'boolean') return value;
+    if (Array.isArray(value)) return value.some(hasMeaningfulValue);
+    if (typeof value === 'object') {
+        return Object.entries(value).some(([key, item]) => (
+            !IGNORED_BLANK_KEYS.has(key) && hasMeaningfulValue(item)
+        ));
+    }
+    return false;
+}
+
+/**
+ * True for the untouched new-card preset (empty strings/arrays/objects and timestamps only).
+ * Importing a file over this preset does not need an overwrite confirmation.
+ *
+ * @param {Object|null|undefined} card
+ * @returns {boolean}
+ */
+export function isBlankCard(card) {
+    const data = card?.data;
+    if (!data || typeof data !== 'object') return true;
+    return !Object.entries(data).some(([key, value]) => (
+        !IGNORED_BLANK_KEYS.has(key) && hasMeaningfulValue(value)
+    ));
+}
+
 export const emptyCharacterBook = () => ({
     description: undefined,
     entries: [],

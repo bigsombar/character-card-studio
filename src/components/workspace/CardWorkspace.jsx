@@ -29,7 +29,7 @@ import { useCardStore } from '../../context/cardStoreContext';
 import { useAssets } from '../../context/AssetContext';
 import { useExport } from '../../context/ExportContext';
 import { useNotifications } from '../../context/NotificationContext';
-import { createNewCard } from '../../spec/emptyCard';
+import { createNewCard, isBlankCard } from '../../spec/emptyCard';
 import PortraitPanel from '../portrait/PortraitPanel';
 
 // Section modules are split into their own chunks: the lorebook and greeting editors pull in
@@ -87,6 +87,7 @@ const CardWorkspace = ({ activeSection = 0, onSectionChange }) => {
     const [linkedMediaPromptOpen, setLinkedMediaPromptOpen] = useState(false);
     const [resizeDialogOpen, setResizeDialogOpen] = useState(false);
     const [embeddedChoice, setEmbeddedChoice] = useState(null);
+    const [pendingFileImport, setPendingFileImport] = useState(null);
 
     const mainIconAsset = (cardData.data.assets ?? []).find((asset) => asset.type === 'icon' && asset.name === 'main');
     const { url: mainIconUrl } = useAssetUrl(mainIconAsset?.uri);
@@ -228,41 +229,10 @@ const CardWorkspace = ({ activeSection = 0, onSectionChange }) => {
         });
     };
 
-    async function handleCardFile(event, lorebookOnly = false) {
-        const pickedFile = event.target.files?.[0];
-        if (!pickedFile) return;
-
-        // One writer at a time: a second card must not interleave asset writes with the first.
-        if (importTask.isActive()) {
-            notify({
-                title: 'Import already running',
-                severity: 'warning',
-                message: 'Wait for the current import to finish before choosing another file.',
-            });
-            event.target.value = '';
-            return;
-        }
-
+    async function importCardFile(pickedFile, lorebookOnly = false) {
         const isPng = /.png$/i.test(pickedFile.name);
         const isJson = /.json$/i.test(pickedFile.name);
         const isCharx = /.charx$/i.test(pickedFile.name);
-
-        if (isPng && pickedFile.size > MAX_PNG_IMPORT_BYTES) {
-            notify({
-                title: 'PNG import failed',
-                severity: 'error',
-                message: `PNG is larger than ${Math.round(MAX_PNG_IMPORT_BYTES / 1024 / 1024)} MB and was not read.`,
-            });
-            return;
-        }
-        if (isJson && pickedFile.size > MAX_JSON_IMPORT_BYTES) {
-            notify({
-                title: 'JSON import failed',
-                severity: 'error',
-                message: `JSON is larger than ${Math.round(MAX_JSON_IMPORT_BYTES / 1024 / 1024)} MB and was not read.`,
-            });
-            return;
-        }
 
         if (!lorebookOnly) setFile(pickedFile);
 
@@ -420,6 +390,66 @@ const CardWorkspace = ({ activeSection = 0, onSectionChange }) => {
         }
     }
 
+    async function handleCardFile(event, lorebookOnly = false) {
+        const pickedFile = event.target.files?.[0];
+        if (!pickedFile) return;
+        // Reset the input so choosing the same file again after Cancel still fires onChange.
+        event.target.value = '';
+
+        // One writer at a time: a second card must not interleave asset writes with the first.
+        if (importTask.isActive()) {
+            notify({
+                title: 'Import already running',
+                severity: 'warning',
+                message: 'Wait for the current import to finish before choosing another file.',
+            });
+            return;
+        }
+
+        const isPng = /.png$/i.test(pickedFile.name);
+        const isJson = /.json$/i.test(pickedFile.name);
+        const isCharx = /.charx$/i.test(pickedFile.name);
+
+        if (!isPng && !isJson && !isCharx) {
+            notify({
+                title: 'Unsupported file type',
+                severity: 'error',
+                message: 'Unsupported file. Choose a .charx, .json, or .png card.',
+            });
+            return;
+        }
+        if (isPng && pickedFile.size > MAX_PNG_IMPORT_BYTES) {
+            notify({
+                title: 'PNG import failed',
+                severity: 'error',
+                message: `PNG is larger than ${Math.round(MAX_PNG_IMPORT_BYTES / 1024 / 1024)} MB and was not read.`,
+            });
+            return;
+        }
+        if (isJson && pickedFile.size > MAX_JSON_IMPORT_BYTES) {
+            notify({
+                title: 'JSON import failed',
+                severity: 'error',
+                message: `JSON is larger than ${Math.round(MAX_JSON_IMPORT_BYTES / 1024 / 1024)} MB and was not read.`,
+            });
+            return;
+        }
+
+        if (!lorebookOnly && !isBlankCard(cardData)) {
+            setPendingFileImport({ file: pickedFile, lorebookOnly });
+            return;
+        }
+
+        await importCardFile(pickedFile, lorebookOnly);
+    }
+
+    const cancelFileImport = () => setPendingFileImport(null);
+    const confirmFileImport = () => {
+        const pending = pendingFileImport;
+        setPendingFileImport(null);
+        if (pending) void importCardFile(pending.file, pending.lorebookOnly);
+    };
+
     const applyPortraitResize = async (dataUrl) => {
         await applyCompression(dataUrl);
         setResizeDialogOpen(false);
@@ -558,6 +588,15 @@ const CardWorkspace = ({ activeSection = 0, onSectionChange }) => {
             handleClose={cancelOverwrite}
             handleConfirm={confirmOverwrite}
             open={replacementPending}
+        />
+        <ConfirmActionDialog
+            dialogContent={pendingFileImport
+                ? `Replace the current card with "${pendingFileImport.file.name}"? This will replace every field in the current card. Export a backup first if you may need the old version.`
+                : ''}
+            dialogTitle="Replace the entire card?"
+            handleClose={cancelFileImport}
+            handleConfirm={confirmFileImport}
+            open={Boolean(pendingFileImport)}
         />
         </>
     );

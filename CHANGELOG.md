@@ -14,6 +14,11 @@ All notable changes to Character Card Studio are documented here. The format fol
 
 ### Fixed
 
+- Choosing a card file (JSON, PNG or CHARX) now asks **Replace the entire card?** before doing
+  anything when the editor holds a non-blank card, so a wrong file selection no longer overwrites
+  the current card. Importing over the untouched empty preset still applies immediately. Lorebook-
+  only imports stay confirmation-free.
+
 - Mobile action buttons in the project recovery and asset details dialogs are wrapped in a single
   stack so the full-width buttons align evenly instead of inheriting the dialog-actions sibling
   offset.
