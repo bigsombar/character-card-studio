@@ -14,6 +14,10 @@ All notable changes to Character Card Studio are documented here. The format fol
 
 ### Fixed
 
+- Mobile action buttons in the project recovery and asset details dialogs are wrapped in a single
+  stack so the full-width buttons align evenly instead of inheriting the dialog-actions sibling
+  offset.
+
 - When the saved project in IndexedDB cannot be normalized, the editor no longer silently
   replaces it with an empty card. Autosave stays paused and a recovery dialog offers downloading
   the raw project JSON, downloading an emergency CHARX with `card.json` plus all locally stored

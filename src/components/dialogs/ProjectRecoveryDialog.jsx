@@ -6,6 +6,7 @@ import {
     DialogActions,
     DialogContent,
     DialogTitle,
+    Stack,
     Typography,
 } from '@mui/material';
 
@@ -112,44 +113,48 @@ export default function ProjectRecoveryDialog() {
             </DialogContent>
             <DialogActions
                 sx={isMobile
-                    ? {
-                        alignItems: 'stretch',
-                        flexDirection: 'column',
-                        gap: 1,
-                        p: 2,
-                        pb: 'calc(16px + env(safe-area-inset-bottom))',
-                        '& > span': { display: 'flex' },
-                        '& .MuiButton-root': { width: '100%' },
-                    }
-                    : { flexWrap: 'wrap', gap: 1 }}
+                    ? { p: 2, pb: 'calc(16px + env(safe-area-inset-bottom))' }
+                    : { flexWrap: 'wrap' }}
             >
-                <Button
-                    disabled={!canDownload || working}
-                    onClick={handleDownloadJson}
-                    variant="contained"
+                <Stack
+                    direction={isMobile ? 'column' : 'row'}
+                    spacing={1}
+                    sx={{
+                        alignItems: isMobile ? 'stretch' : 'center',
+                        flexWrap: 'wrap',
+                        justifyContent: 'flex-end',
+                        width: isMobile ? '100%' : 'auto',
+                        ...(isMobile ? { '& .MuiButton-root': { width: '100%' } } : {}),
+                    }}
                 >
-                    Download JSON
-                </Button>
-                <Button
-                    disabled={!canDownload || working}
-                    onClick={handleDownloadCharx}
-                    variant="contained"
-                >
-                    {busy === 'charx' ? 'Preparing CHARX…' : 'Download CHARX'}
-                </Button>
-                <Button
-                    color="error"
-                    disabled={working}
-                    onClick={handleDiscard}
-                    variant={confirmDiscard ? 'contained' : 'outlined'}
-                >
-                    {confirmDiscard ? 'Confirm discard' : 'Discard and start fresh'}
-                </Button>
-                {confirmDiscard && (
-                    <Button disabled={working} onClick={() => setConfirmDiscard(false)} variant="outlined">
-                        Cancel
+                    <Button
+                        disabled={!canDownload || working}
+                        onClick={handleDownloadJson}
+                        variant="contained"
+                    >
+                        Download JSON
                     </Button>
-                )}
+                    <Button
+                        disabled={!canDownload || working}
+                        onClick={handleDownloadCharx}
+                        variant="contained"
+                    >
+                        {busy === 'charx' ? 'Preparing CHARX…' : 'Download CHARX'}
+                    </Button>
+                    <Button
+                        color="error"
+                        disabled={working}
+                        onClick={handleDiscard}
+                        variant={confirmDiscard ? 'contained' : 'outlined'}
+                    >
+                        {confirmDiscard ? 'Confirm discard' : 'Discard and start fresh'}
+                    </Button>
+                    {confirmDiscard && (
+                        <Button disabled={working} onClick={() => setConfirmDiscard(false)} variant="outlined">
+                            Cancel
+                        </Button>
+                    )}
+                </Stack>
             </DialogActions>
         </Dialog>
     );

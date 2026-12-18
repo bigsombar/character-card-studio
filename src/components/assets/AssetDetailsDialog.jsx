@@ -223,54 +223,74 @@ export default function AssetDetailsDialog({
                     )}
                 </Stack>
             </DialogContent>
-            <DialogActions sx={isMobile ? { alignItems: 'stretch', flexDirection: 'column', gap: 1, p: 2, pb: 'calc(16px + env(safe-area-inset-bottom))', '& > span': { display: 'flex' }, '& .MuiButton-root': { width: '100%' } } : {flexWrap: 'wrap', gap: 1}}>
-                {canBeMain && (
-                    <Tooltip title={isMain ? 'Already the main asset' : 'Use as the main icon/background'}>
+            <DialogActions
+                sx={isMobile
+                    ? { p: 2, pb: 'calc(16px + env(safe-area-inset-bottom))' }
+                    : { flexWrap: 'wrap' }}
+            >
+                <Stack
+                    direction={isMobile ? 'column' : 'row'}
+                    spacing={1}
+                    sx={{
+                        alignItems: isMobile ? 'stretch' : 'center',
+                        flexWrap: 'wrap',
+                        width: '100%',
+                        ...(isMobile
+                            ? {
+                                '& > span': { display: 'flex' },
+                                '& .MuiButton-root': { width: '100%' },
+                            }
+                            : {}),
+                    }}
+                >
+                    {canBeMain && (
+                        <Tooltip title={isMain ? 'Already the main asset' : 'Use as the main icon/background'}>
+                            <span>
+                                <Button
+                                    disabled={isMain || savingName}
+                                    onClick={() => onSetMain(asset.uri)}
+                                    startIcon={isMain ? <Star /> : <StarBorder />}
+                                    variant="outlined"
+                                >
+                                    {isMain ? 'Main asset' : 'Set as main'}
+                                </Button>
+                            </span>
+                        </Tooltip>
+                    )}
+                    <input
+                        ref={replaceRef}
+                        accept={accept}
+                        hidden
+                        onChange={(event) => {
+                            const file = event.target.files?.[0];
+                            event.target.value = null;
+                            if (file) onReplace(asset.uri, file);
+                        }}
+                        type="file"
+                    />
+                    <Button disabled={savingName} onClick={() => replaceRef.current?.click()} startIcon={<UploadFileOutlined />} variant="outlined">
+                        Replace file
+                    </Button>
+                    <Tooltip title={copied
+                        ? 'Copied to the clipboard'
+                        : canCopyLink ? 'Copy a markdown image link' : 'Data URLs cannot be copied as a short link'}>
                         <span>
                             <Button
-                                disabled={isMain || savingName}
-                                onClick={() => onSetMain(asset.uri)}
-                                startIcon={isMain ? <Star /> : <StarBorder />}
+                                color={copied ? 'success' : undefined}
+                                disabled={!canCopyLink || savingName}
+                                onClick={() => onCopyLink?.(asset)}
+                                startIcon={copied ? <Check /> : <LinkOutlined />}
                                 variant="outlined"
                             >
-                                {isMain ? 'Main asset' : 'Set as main'}
+                                {copied ? 'Copied' : 'Copy Link'}
                             </Button>
                         </span>
                     </Tooltip>
-                )}
-                <input
-                    ref={replaceRef}
-                    accept={accept}
-                    hidden
-                    onChange={(event) => {
-                        const file = event.target.files?.[0];
-                        event.target.value = null;
-                        if (file) onReplace(asset.uri, file);
-                    }}
-                    type="file"
-                />
-                <Button disabled={savingName} onClick={() => replaceRef.current?.click()} startIcon={<UploadFileOutlined />} variant="outlined">
-                    Replace file
-                </Button>
-                <Tooltip title={copied
-                    ? 'Copied to the clipboard'
-                    : canCopyLink ? 'Copy a markdown image link' : 'Data URLs cannot be copied as a short link'}>
-                    <span>
-                        <Button
-                            color={copied ? 'success' : undefined}
-                            disabled={!canCopyLink || savingName}
-                            onClick={() => onCopyLink?.(asset)}
-                            startIcon={copied ? <Check /> : <LinkOutlined />}
-                            variant="outlined"
-                        >
-                            {copied ? 'Copied' : 'Copy Link'}
-                        </Button>
-                    </span>
-                </Tooltip>
-                <Button color="error" disabled={savingName} onClick={() => onDelete(asset)} startIcon={<DeleteOutlineOutlined />} variant="outlined">
-                    Delete
-                </Button>
-                <Button disabled={savingName} onClick={onClose} sx={{ ml: isMobile ? 0 : 'auto' }} variant="contained">Close</Button>
+                    <Button color="error" disabled={savingName} onClick={() => onDelete(asset)} startIcon={<DeleteOutlineOutlined />} variant="outlined">
+                        Delete
+                    </Button>
+                    <Button disabled={savingName} onClick={onClose} sx={{ ml: isMobile ? 0 : 'auto' }} variant="contained">Close</Button>
+                </Stack>
             </DialogActions>
         </Dialog>
     );
