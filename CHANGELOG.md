@@ -14,6 +14,11 @@ All notable changes to Character Card Studio are documented here. The format fol
 
 ### Fixed
 
+- Leaving the Advanced section or closing the mobile raw JSON editor with unapplied changes now
+  asks **Discard unapplied JSON changes?** (Cancel stays, Discard drops the draft). Section switches
+  on desktop/mobile and browser hash/back navigation go through the same guard; the card is never
+  changed until Apply.
+
 - Choosing a card file (JSON, PNG or CHARX) now asks **Replace the entire card?** before doing
   anything when the editor holds a non-blank card, so a wrong file selection no longer overwrites
   the current card. Importing over the untouched empty preset still applies immediately. Lorebook-

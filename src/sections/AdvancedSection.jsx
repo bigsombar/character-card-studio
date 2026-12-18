@@ -16,6 +16,7 @@ import MetaValue from '../components/fields/MetaValue';
 import ValidationPanel from '../components/feedback/ValidationPanel';
 import { useCardStore } from '../context/cardStoreContext';
 import { useNotifications } from '../context/NotificationContext';
+import { useNavigationGuard } from '../app/NavigationGuardContext';
 import validateCardV3 from '../spec/validateCardV3';
 import { createExportSnapshot } from '../png/cardPng';
 import normalizeImportedCard from '../spec/normalizeImportedCard';
@@ -57,6 +58,7 @@ function editorReducer(state, action) {
 export default function AdvancedSection({ onApplyCard }) {
     const { cardData, patchCardData, setCardData } = useCardStore();
     const { notify } = useNotifications();
+    const { registerGuard } = useNavigationGuard();
     const [editor, dispatch] = useReducer(editorReducer, cardData, (card) => ({
         ...EMPTY_EDITOR,
         text: serializeCard(card),
@@ -66,6 +68,16 @@ export default function AdvancedSection({ onApplyCard }) {
     useEffect(() => {
         dispatch({ type: 'load', text: serializeCard(cardData) });
     }, [cardData]);
+
+    useEffect(() => {
+        if (!editor.dirty) return undefined;
+        return registerGuard(() => ({
+            title: 'Discard unapplied JSON changes?',
+            message: 'The raw JSON in Advanced has not been applied. Leaving this section will discard those changes; the card itself is unchanged.',
+            confirmLabel: 'Discard changes',
+            discard: () => dispatch({ type: 'reset', text: serializeCard(cardData) }),
+        }));
+    }, [cardData, editor.dirty, registerGuard]);
 
     const validation = useMemo(() => validateCardV3(createExportSnapshot(cardData)), [cardData]);
 

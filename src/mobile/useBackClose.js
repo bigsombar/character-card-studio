@@ -44,8 +44,14 @@ export default function useBackClose(open, onClose) {
         skipNextBack = false;
         let popped = false;
         const handlePop = () => {
+            const result = closeRef.current?.();
+            if (result === false) {
+                // The overlay wants to stay open (for example to ask about unapplied edits).
+                // Push the marker back so the next hardware back still reaches this overlay.
+                window.history.pushState({ ...(window.history.state ?? {}), mobileOverlay: true }, '');
+                return;
+            }
             popped = true;
-            closeRef.current?.();
         };
         const handleKey = (event) => {
             if (event.key !== 'Escape' || event.defaultPrevented) return;

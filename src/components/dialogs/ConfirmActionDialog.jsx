@@ -21,9 +21,10 @@ export default function ConfirmActionDialog({
     dialogContent,
     handleConfirm,
     confirmLabel = 'Confirm',
+    useSystemBack = true,
 }) {
     const isMobile = useIsMobile();
-    useBackClose(open && isMobile, handleClose);
+    useBackClose(open && isMobile && useSystemBack, handleClose);
 
     return (
         <Dialog

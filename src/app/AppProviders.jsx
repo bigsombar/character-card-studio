@@ -5,6 +5,7 @@ import ErrorBoundary from '../components/feedback/ErrorBoundary';
 import UpdateBanner from '../components/feedback/UpdateBanner';
 import ProjectRecoveryDialog from '../components/dialogs/ProjectRecoveryDialog';
 import SingleTabGuard from './SingleTabGuard';
+import { NavigationGuardProvider } from './NavigationGuardContext';
 import { AssetProvider } from '../context/AssetContext';
 import { CardStoreProvider } from '../context/CardStoreProvider';
 import { ExportProvider } from '../context/ExportContext';
@@ -22,20 +23,22 @@ export default function AppProviders({ children }) {
         <ThemeProvider theme={theme}>
             <CssBaseline />
             <ErrorBoundary>
-                <SingleTabGuard>
-                    <CardStoreProvider>
-                        <AssetProvider>
-                            <NotificationProvider>
-                                <ExportProvider>
-                                    {children}
-                                </ExportProvider>
-                                {/* Outside both shells: an import must stay visible across section and shell switches. */}
-                                <ImportProgressOverlay />
-                            </NotificationProvider>
-                        </AssetProvider>
-                        <ProjectRecoveryDialog />
-                    </CardStoreProvider>
-                </SingleTabGuard>
+                <NavigationGuardProvider>
+                    <SingleTabGuard>
+                        <CardStoreProvider>
+                            <AssetProvider>
+                                <NotificationProvider>
+                                    <ExportProvider>
+                                        {children}
+                                    </ExportProvider>
+                                    {/* Outside both shells: an import must stay visible across section and shell switches. */}
+                                    <ImportProgressOverlay />
+                                </NotificationProvider>
+                            </AssetProvider>
+                            <ProjectRecoveryDialog />
+                        </CardStoreProvider>
+                    </SingleTabGuard>
+                </NavigationGuardProvider>
             </ErrorBoundary>
             {/* Outside the boundary: an update notice must survive whatever the editor renders. */}
             <UpdateBanner />

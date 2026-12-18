@@ -1,4 +1,4 @@
-import { Suspense, useMemo, useState } from 'react';
+import { Suspense, useEffect, useMemo, useState } from 'react';
 import {
     Add,
     MoreHoriz,
@@ -27,6 +27,7 @@ import useAssetUrl from '../hooks/useAssetUrl';
 import { useCardStore } from '../context/cardStoreContext';
 import { useExport } from '../context/ExportContext';
 import { useNotifications } from '../context/NotificationContext';
+import { useNavigationGuard } from '../app/NavigationGuardContext';
 import { collectRemoteMedia } from '../assets/remoteMedia';
 import { createExportSnapshot } from '../png/cardPng';
 import normalizeImportedCard from '../spec/normalizeImportedCard';
@@ -907,17 +908,46 @@ export function ToolsSection({ onSectionChange }) {
 export function AdvancedSection({ onApplyCard }) {
     const { cardData, patchCardData, setCardData } = useCardStore();
     const { notify } = useNotifications();
+    const { registerGuard } = useNavigationGuard();
     const [rawOpen, setRawOpen] = useState(false);
     const [rawText, setRawText] = useState('');
     const [rawError, setRawError] = useState(null);
+    const [confirmRawClose, setConfirmRawClose] = useState(false);
     const [extensionsOpen, setExtensionsOpen] = useState(false);
     const [validationOpen, setValidationOpen] = useState(false);
-    useBackClose(rawOpen, () => setRawOpen(false));
+    const validation = useMemo(() => validateCardV3(createExportSnapshot(cardData)), [cardData]);
+    const serialized = useMemo(() => JSON.stringify(cardData, null, 2), [cardData]);
+    const rawDirty = rawOpen && rawText !== serialized;
+
+    const closeRawSheet = () => {
+        setConfirmRawClose(false);
+        setRawOpen(false);
+        setRawError(null);
+    };
+
+    const requestRawClose = () => {
+        if (rawText !== serialized) {
+            setConfirmRawClose(true);
+            return false;
+        }
+        closeRawSheet();
+        return true;
+    };
+
+    useBackClose(rawOpen, requestRawClose);
     useBackClose(extensionsOpen, () => setExtensionsOpen(false));
     useBackClose(validationOpen, () => setValidationOpen(false));
 
-    const validation = useMemo(() => validateCardV3(createExportSnapshot(cardData)), [cardData]);
-    const serialized = useMemo(() => JSON.stringify(cardData, null, 2), [cardData]);
+    useEffect(() => {
+        if (!rawDirty) return undefined;
+        return registerGuard(() => ({
+            title: 'Discard unapplied JSON changes?',
+            message: 'The raw JSON in this editor has not been applied. Leaving will discard those changes; the card itself is unchanged.',
+            confirmLabel: 'Discard changes',
+            discard: closeRawSheet,
+        }));
+    }, [rawDirty, registerGuard]);
+
     const entryCount = cardData.data.character_book?.entries?.length ?? 0;
     const assetCount = cardData.data.assets?.length ?? 0;
     const extensionCount = Object.keys(cardData.data.extensions ?? {}).length;
@@ -925,6 +955,7 @@ export function AdvancedSection({ onApplyCard }) {
     const openRaw = () => {
         setRawText(serialized);
         setRawError(null);
+        setConfirmRawClose(false);
         setRawOpen(true);
     };
 
@@ -1034,12 +1065,14 @@ export function AdvancedSection({ onApplyCard }) {
             {rawOpen && (
                 <div className="m-editor" role="dialog" aria-modal="true" aria-label="Raw card JSON">
                     <header className="m-sheet-head">
-                        <button className="m-iconbtn" onClick={() => setRawOpen(false)} aria-label="Back">
+                        <button className="m-iconbtn" onClick={requestRawClose} aria-label="Back">
                             <ArrowBack className="m-icon" />
                         </button>
                         <div style={{ flex: 1, minWidth: 0 }}>
                             <h2 style={{ fontSize: 18 }}>Raw JSON</h2>
-                            <div className="m-crumb">{rawText.length} characters · apply replaces the card</div>
+                            <div className="m-crumb">
+                                {rawText.length} characters · {rawDirty ? 'unapplied changes · ' : ''}apply replaces the card
+                            </div>
                         </div>
                         <button className="m-iconbtn" onClick={copy} aria-label="Copy JSON"><ContentCopyOutlined className="m-icon" /></button>
                     </header>
@@ -1058,6 +1091,15 @@ export function AdvancedSection({ onApplyCard }) {
                             <button className="m-btn primary" onClick={applyRaw} style={{ flex: 1 }}>Apply JSON</button>
                         </div>
                     </div>
+                    <ConfirmActionDialog
+                        confirmLabel="Discard changes"
+                        dialogContent="The raw JSON in this editor has not been applied. Closing it will discard those changes; the card itself is unchanged."
+                        dialogTitle="Discard unapplied JSON changes?"
+                        handleClose={() => setConfirmRawClose(false)}
+                        handleConfirm={closeRawSheet}
+                        open={confirmRawClose}
+                        useSystemBack={false}
+                    />
                 </div>
             )}
 

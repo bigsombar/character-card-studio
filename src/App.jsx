@@ -1,6 +1,7 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
 import AppProviders from './app/AppProviders';
+import { useNavigationGuard } from './app/NavigationGuardContext';
 import { EDITOR_SECTIONS } from './app/editorSections';
 import AppShell from './components/layout/AppShell';
 import CardWorkspace from './components/workspace/CardWorkspace';
@@ -43,31 +44,53 @@ function useSectionShortcuts(setSection) {
     }, [setSection]);
 }
 
-function App() {
+function AppContent() {
     const [sectionIndex, setSectionIndex] = useState(sectionFromHash);
+    const sectionRef = useRef(sectionIndex);
+    sectionRef.current = sectionIndex;
+    const { confirmNavigation } = useNavigationGuard();
 
     const changeSection = useCallback((value) => {
-        setSectionIndex(value);
-        writeSectionHash(value);
-    }, []);
+        if (value === sectionRef.current) return;
+        confirmNavigation(
+            () => {
+                setSectionIndex(value);
+                writeSectionHash(value);
+            },
+            () => writeSectionHash(sectionRef.current),
+        );
+    }, [confirmNavigation]);
 
     useEffect(() => {
         writeSectionHash(sectionIndex);
     }, [sectionIndex]);
 
     useEffect(() => {
-        const handleHashChange = () => setSectionIndex(sectionFromHash());
+        const handleHashChange = () => {
+            const target = sectionFromHash();
+            if (target === sectionRef.current) return;
+            confirmNavigation(
+                () => setSectionIndex(target),
+                () => writeSectionHash(sectionRef.current),
+            );
+        };
         window.addEventListener('hashchange', handleHashChange);
         return () => window.removeEventListener('hashchange', handleHashChange);
-    }, []);
+    }, [confirmNavigation]);
 
     useSectionShortcuts(changeSection);
 
     return (
+        <AppShell activeSection={sectionIndex} onSectionChange={changeSection}>
+            <CardWorkspace activeSection={sectionIndex} onSectionChange={changeSection} />
+        </AppShell>
+    );
+}
+
+function App() {
+    return (
         <AppProviders>
-            <AppShell activeSection={sectionIndex} onSectionChange={changeSection}>
-                <CardWorkspace activeSection={sectionIndex} onSectionChange={changeSection} />
-            </AppShell>
+            <AppContent />
         </AppProviders>
     );
 }
