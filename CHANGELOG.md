@@ -6,6 +6,8 @@ All notable changes to Character Card Studio are documented here. The format fol
 
 ## [Unreleased]
 
+## [1.5.3] - 2026-12-18
+
 ### Added
 
 - More browser-playable media formats are recognised by magic bytes and offered in the asset
