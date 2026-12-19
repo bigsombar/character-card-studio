@@ -6,6 +6,13 @@ All notable changes to Character Card Studio are documented here. The format fol
 
 ## [Unreleased]
 
+### Fixed
+
+- Lorebook key and pattern chips now expose a real keyboard-focusable remove button with an
+  accessible name (`Remove key …` / `Remove pattern …`), while the chip itself is no longer a
+  duplicate tab stop. After keyboard removal focus moves to the next remove button or back to the
+  input; the desktop yellow focus ring stays and compact mobile shows no yellow outline or border.
+
 ## [1.5.3] - 2026-12-18
 
 ### Added

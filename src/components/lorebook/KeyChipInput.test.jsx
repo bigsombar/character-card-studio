@@ -1,7 +1,14 @@
+import { useState } from 'react';
 import { fireEvent, render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 
 import KeyChipInput from './KeyChipInput';
+
+function ControlledKeys({ initial, ...props }) {
+    const [value, setValue] = useState(initial);
+    return <KeyChipInput {...props} onChange={setValue} value={value} />;
+}
 
 describe('KeyChipInput', () => {
     it('adds pasted comma-separated keys and removes duplicates', () => {
@@ -41,5 +48,40 @@ describe('KeyChipInput', () => {
         fireEvent.keyDown(input, { key: 'Backspace' });
 
         expect(onChange).toHaveBeenCalledWith(['one']);
+    });
+
+    it('labels each remove control and keeps the chip itself out of the tab order', () => {
+        const onChange = vi.fn();
+        render(<KeyChipInput label="Primary keys" onChange={onChange} value={['fourth floor', 'office']} />);
+
+        const remove = screen.getByRole('button', { name: 'Remove key fourth floor' });
+        expect(remove).toHaveAttribute('type', 'button');
+        expect(screen.getAllByRole('button')).toHaveLength(2);
+
+        const chipRoot = remove.closest('.MuiChip-root');
+        expect(chipRoot).toHaveAttribute('tabindex', '-1');
+        expect(chipRoot).not.toHaveAttribute('role');
+
+        fireEvent.click(remove);
+        expect(onChange).toHaveBeenCalledWith(['office']);
+    });
+
+    it('names regex removal as a pattern', () => {
+        render(<KeyChipInput label="Patterns" onChange={() => {}} regex value={['^a$']} />);
+
+        expect(screen.getByRole('button', { name: 'Remove pattern ^a$' })).toBeInTheDocument();
+    });
+
+    it('moves keyboard focus after removal to the next chip and then the input', async () => {
+        const user = userEvent.setup();
+        render(<ControlledKeys initial={['one', 'two']} label="Primary keys" />);
+
+        screen.getByRole('button', { name: 'Remove key one' }).focus();
+        await user.keyboard('{Enter}');
+        expect(screen.queryByRole('button', { name: 'Remove key one' })).not.toBeInTheDocument();
+        expect(screen.getByRole('button', { name: 'Remove key two' })).toHaveFocus();
+
+        await user.keyboard(' ');
+        expect(screen.getByRole('textbox', { name: 'Primary keys' })).toHaveFocus();
     });
 });

@@ -483,6 +483,7 @@ export default function LorebookSection({ onImportFile, phone = false }) {
                             {mobileTab === 'activation' && (
                                 <ActivationPanel
                                     book={book}
+                                    compact
                                     entries={entries}
                                     entry={mobileEntry}
                                     index={mobileEntryIndex}

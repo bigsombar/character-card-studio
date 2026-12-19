@@ -151,6 +151,7 @@ export default function ActivationPanel({
     onKeysChange,
     onModeChange,
     onOpenBookSettings,
+    compact = false,
     sx,
 }) {
     const mode = detectEntryMode(entry);
@@ -322,6 +323,7 @@ export default function ActivationPanel({
 
             <Box>
                 <KeyChipInput
+                    compact={compact}
                     helpKey="character_book.entry.keys"
                     label={regex ? 'Patterns' : 'Primary keys'}
                     onChange={(next) => onKeysChange('keys', next)}
@@ -333,6 +335,7 @@ export default function ActivationPanel({
 
             {mode !== 'always' && mode !== 'custom' && selective && (
                 <KeyChipInput
+                    compact={compact}
                     helpKey="character_book.entry.secondary_keys"
                     label="Also requires one of"
                     onChange={(next) => onKeysChange('secondary_keys', next)}

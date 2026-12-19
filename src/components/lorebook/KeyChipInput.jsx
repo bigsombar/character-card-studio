@@ -1,5 +1,6 @@
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Box, Chip, InputBase, Typography } from '@mui/material';
+import CancelIcon from '@mui/icons-material/Cancel';
 
 import FieldLabel from '../fields/FieldLabel';
 import { invalidRegexKeys, mergeKeys, splitKeyInput } from './entryModel';
@@ -30,11 +31,26 @@ export default function KeyChipInput({
     tone = 'primary',
     regex = false,
     disabled = false,
+    compact = false,
 }) {
     const [draft, setDraft] = useState('');
     const inputRef = useRef(null);
+    const deleteButtonRefs = useRef([]);
+    const pendingFocusRef = useRef(null);
     const invalid = useMemo(() => (regex ? invalidRegexKeys(value) : []), [regex, value]);
     const invalidSet = useMemo(() => new Set(invalid), [invalid]);
+    const removeNoun = regex ? 'pattern' : 'key';
+
+    useEffect(() => {
+        const pending = pendingFocusRef.current;
+        if (!pending || value.length !== pending.nextLength) return;
+        pendingFocusRef.current = null;
+        if (pending.focus === 'delete' && value.length > 0) {
+            deleteButtonRefs.current[Math.min(pending.index, value.length - 1)]?.focus();
+            return;
+        }
+        inputRef.current?.focus();
+    }, [value]);
 
     const commit = (text = draft) => {
         const incoming = splitKeyInput(text, { regex });
@@ -47,7 +63,10 @@ export default function KeyChipInput({
         setDraft('');
     };
 
-    const removeAt = (index) => {
+    const removeAt = (index, focus = null) => {
+        if (focus && onChange) {
+            pendingFocusRef.current = { index, focus, nextLength: value.length - 1 };
+        }
         onChange?.(value.filter((_key, keyIndex) => keyIndex !== index));
     };
 
@@ -94,7 +113,7 @@ export default function KeyChipInput({
                     p: 0.75,
                     transition: 'border-color 120ms ease',
                     '&:focus-within': {
-                        borderColor: disabled ? 'divider' : 'primary.main',
+                        borderColor: disabled || compact ? 'divider' : 'primary.main',
                     },
                 }}
             >
@@ -102,10 +121,24 @@ export default function KeyChipInput({
                     const isInvalid = invalidSet.has(key);
                     return (
                         <Chip
+                            deleteIcon={(
+                                <button
+                                    aria-label={`Remove ${removeNoun} ${key}`}
+                                    ref={(node) => {
+                                        deleteButtonRefs.current[index] = node;
+                                    }}
+                                    type="button"
+                                >
+                                    <CancelIcon fontSize="inherit" />
+                                </button>
+                            )}
                             key={`${key}-${index}`}
                             label={key}
-                            onDelete={disabled ? undefined : () => removeAt(index)}
+                            onDelete={disabled
+                                ? undefined
+                                : (event) => removeAt(index, event?.detail === 0 ? 'delete' : 'input')}
                             size="small"
+                            slotProps={disabled ? undefined : { root: { role: undefined, tabIndex: -1 } }}
                             title={isInvalid ? 'Invalid regular expression' : key}
                             sx={{
                                 border: '1px solid',
@@ -120,9 +153,26 @@ export default function KeyChipInput({
                                     textOverflow: 'ellipsis',
                                 },
                                 '& .MuiChip-deleteIcon': {
+                                    alignItems: 'center',
+                                    appearance: 'none',
+                                    background: 'none',
+                                    border: 0,
+                                    borderRadius: '50%',
                                     color: 'text.secondary',
+                                    cursor: 'pointer',
+                                    display: 'inline-flex',
+                                    flexShrink: 0,
                                     fontSize: 14,
+                                    height: 14,
+                                    justifyContent: 'center',
+                                    lineHeight: 0,
+                                    padding: 0,
+                                    width: 14,
+                                    WebkitAppearance: 'none',
                                     '&:hover': { color: 'text.primary' },
+                                    '&:focus-visible': compact
+                                        ? { outline: 'none' }
+                                        : { outline: '2px solid', outlineColor: 'primary.main', outlineOffset: 2 },
                                 },
                                 ...(isInvalid ? {
                                     backgroundColor: 'rgba(255, 101, 47, 0.1)',
