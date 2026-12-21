@@ -6,7 +6,6 @@ import {
     ButtonBase,
     Checkbox,
     Chip,
-    Dialog,
     DialogActions,
     DialogContent,
     DialogTitle,
@@ -25,9 +24,9 @@ import CloseOutlined from '@mui/icons-material/CloseOutlined';
 
 import useCookiePreference from '../../hooks/useCookiePreference';
 import useIsMobile from '../../hooks/useIsMobile';
-import useBackClose from '../../mobile/useBackClose';
 import { createExportSnapshot } from '../../png/cardPng';
 import validateCardV3 from '../../spec/validateCardV3';
+import AppDialog from './AppDialog';
 import ValidationPanel from '../feedback/ValidationPanel';
 
 const FORMATS = [
@@ -80,10 +79,10 @@ export default function ExportDialog({ cardData, exporting, onClose, onExport, o
     }, [cardData, open]);
 
     const handleClose = () => {
-        if (!exporting) onClose();
+        if (exporting) return false;
+        onClose();
+        return undefined;
     };
-
-    useBackClose(open && isMobile, handleClose);
 
     const handleExport = async () => {
         const result = await onExport(format, { embedRemote, inlineAssets, risuCompat, sillyTavernCompat, stripMetadata });
@@ -110,7 +109,7 @@ export default function ExportDialog({ cardData, exporting, onClose, onExport, o
             png: 'Main icon only · lossy',
         };
         return (
-            <Dialog fullScreen onClose={handleClose} open={open} aria-labelledby="export-dialog-title">
+            <AppDialog canClose={!exporting} fullScreen onClose={handleClose} open={open} aria-labelledby="export-dialog-title">
                 <Box sx={{ bgcolor: 'background.default', color: 'text.primary', display: 'flex', flexDirection: 'column', height: '100%' }}>
                     <Box component="header" sx={{ alignItems: 'center', display: 'flex', gap: 0.5, minHeight: 58, pt: 'env(safe-area-inset-top)', px: 1.5 }}>
                         <IconButton aria-label="Close export" disabled={exporting} onClick={handleClose}>
@@ -297,12 +296,12 @@ export default function ExportDialog({ cardData, exporting, onClose, onExport, o
                         </Button>
                     </Box>
                 </Box>
-            </Dialog>
+            </AppDialog>
         );
     }
 
     return (
-        <Dialog fullWidth maxWidth="md" onClose={handleClose} open={open} aria-labelledby="export-dialog-title">
+        <AppDialog canClose={!exporting} fullWidth maxWidth="md" onClose={handleClose} open={open} aria-labelledby="export-dialog-title">
             <DialogTitle id="export-dialog-title">Export card</DialogTitle>
             <DialogContent dividers>
                 <Typography color="text.secondary" sx={{ mb: 2 }} variant="body2">
@@ -462,6 +461,6 @@ export default function ExportDialog({ cardData, exporting, onClose, onExport, o
                     {exporting ? 'Exporting…' : `Export ${formatDescription(format)}`}
                 </Button>
             </DialogActions>
-        </Dialog>
+        </AppDialog>
     );
 }

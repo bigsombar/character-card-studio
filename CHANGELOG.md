@@ -8,6 +8,12 @@ All notable changes to Character Card Studio are documented here. The format fol
 
 ### Fixed
 
+- Mobile hardware Back / Escape now closes every dialog through one shared `AppDialog` wrapper and a
+  single overlay history stack: Back closes only the topmost open dialog (nested confirmations no
+  longer close the dialog underneath) and keeps the current editor section. Dialogs that must stay
+  open while work runs (`CompressAssetsDialog`, `AddAssetsDialog`, `ExportDialog`) block close
+  centrally via `canClose`.
+
 - Copying card JSON from Advanced and the mobile Tools/raw JSON screens now uses the shared
   clipboard helper with a legacy fallback, and only reports success after the copy actually
   succeeds; when no clipboard method is available it reports an error instead of a false

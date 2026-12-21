@@ -2,7 +2,6 @@ import { useMemo } from 'react';
 import {
     Alert,
     Button,
-    Dialog,
     DialogActions,
     DialogContent,
     DialogTitle,
@@ -11,6 +10,7 @@ import {
 
 import { collectRemoteMedia } from '../../assets/remoteMedia';
 import { useCardStore } from '../../context/cardStoreContext';
+import AppDialog from '../dialogs/AppDialog';
 import LinkedMediaPanel from './LinkedMediaPanel';
 
 /**
@@ -22,7 +22,7 @@ export default function LinkedMediaImportDialog({open, onClose}) {
     const references = useMemo(() => collectRemoteMedia(cardData), [cardData]);
 
     return (
-        <Dialog aria-labelledby="linked-media-title" fullWidth maxWidth="md" onClose={onClose} open={open}>
+        <AppDialog aria-labelledby="linked-media-title" fullWidth maxWidth="md" onClose={onClose} open={open}>
             <DialogTitle id="linked-media-title">Remote media found</DialogTitle>
             <DialogContent>
                 <Typography color="text.secondary" sx={{mb: 2}} variant="body2">
@@ -41,6 +41,6 @@ export default function LinkedMediaImportDialog({open, onClose}) {
             <DialogActions>
                 <Button onClick={onClose} variant="outlined">Skip for now</Button>
             </DialogActions>
-        </Dialog>
+        </AppDialog>
     );
 }

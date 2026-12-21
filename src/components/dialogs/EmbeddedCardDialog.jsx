@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react';
 import {
     Button,
-    Dialog,
     DialogActions,
     DialogContent,
     DialogContentText,
@@ -12,6 +11,8 @@ import {
     Stack,
     Typography,
 } from '@mui/material';
+
+import AppDialog from './AppDialog';
 
 function formatDate(value) {
     if (typeof value !== 'number' || !Number.isFinite(value)) return 'date not set';
@@ -42,7 +43,7 @@ export default function EmbeddedCardDialog({ candidates = [], onCancel, onSelect
     const selected = candidates.find((candidate) => candidate.keyword === selectedKeyword);
 
     return (
-        <Dialog
+        <AppDialog
             aria-describedby="embedded-card-hint"
             aria-labelledby="embedded-card-title"
             fullWidth
@@ -91,6 +92,6 @@ export default function EmbeddedCardDialog({ candidates = [], onCancel, onSelect
                     Import selected
                 </Button>
             </DialogActions>
-        </Dialog>
+        </AppDialog>
     );
 }

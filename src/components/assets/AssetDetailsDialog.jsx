@@ -3,7 +3,6 @@ import {
     Box,
     Button,
     Chip,
-    Dialog,
     DialogActions,
     DialogContent,
     DialogTitle,
@@ -30,8 +29,8 @@ import { assetMarkdownLink } from '../../assets/markdownLink';
 import { createAssetUri, safeSlug } from '../../assets/paths';
 import useAssetRecord from '../../hooks/useAssetRecord';
 import useIsMobile from '../../hooks/useIsMobile';
-import useBackClose from '../../mobile/useBackClose';
 import { formatByteSizeShort } from '../../utils/blob';
+import AppDialog from '../dialogs/AppDialog';
 import MediaPreview from './MediaPreview';
 
 export default function AssetDetailsDialog({
@@ -53,7 +52,6 @@ export default function AssetDetailsDialog({
     const [nameDraft, setNameDraft] = useState(asset?.name ?? '');
     const [nameError, setNameError] = useState('');
     const [savingName, setSavingName] = useState(false);
-    useBackClose(isMobile && open, onClose);
     const {loading, record} = useAssetRecord(asset?.uri);
     const kind = mediaKindForAsset(asset);
     const canBeMain = asset?.type === 'icon' || asset?.type === 'background';
@@ -134,7 +132,7 @@ export default function AssetDetailsDialog({
     };
 
     return (
-        <Dialog fullScreen={isMobile} fullWidth maxWidth="md" onClose={onClose} open={open}>
+        <AppDialog fullScreen={isMobile} fullWidth maxWidth="md" onClose={onClose} open={open}>
             <DialogTitle aria-label="Asset details" sx={{alignItems: 'flex-start', display: 'flex', gap: 1, justifyContent: 'space-between'}}>
                 <Box sx={{flex: 1, minWidth: 0}}>
                     {isLocalAsset ? (
@@ -292,6 +290,6 @@ export default function AssetDetailsDialog({
                     <Button disabled={savingName} onClick={onClose} sx={{ ml: isMobile ? 0 : 'auto' }} variant="contained">Close</Button>
                 </Stack>
             </DialogActions>
-        </Dialog>
+        </AppDialog>
     );
 }

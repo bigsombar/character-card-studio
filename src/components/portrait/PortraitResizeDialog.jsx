@@ -3,7 +3,6 @@ import {
     Box,
     Button,
     CircularProgress,
-    Dialog,
     DialogActions,
     DialogContent,
     DialogContentText,
@@ -15,6 +14,7 @@ import {
 } from "@mui/material";
 
 import formatByteSize from "../../utils/formatByteSize";
+import AppDialog from "../dialogs/AppDialog";
 import usePortraitResize, { ORIGINAL_TARGET } from "./usePortraitResize";
 import { formatMegapixels } from "./portraitResize";
 
@@ -144,7 +144,7 @@ const PortraitResizeDialog = ({ open, portraitSource, onDismiss, onCommit }) => 
     });
 
     return (
-        <Dialog
+        <AppDialog
             aria-describedby="portrait-resize-hint"
             fullWidth
             maxWidth="sm"
@@ -200,7 +200,7 @@ const PortraitResizeDialog = ({ open, portraitSource, onDismiss, onCommit }) => 
                     </Button>
                 </Stack>
             </DialogActions>
-        </Dialog>
+        </AppDialog>
     );
 };
 

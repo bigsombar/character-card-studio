@@ -3,7 +3,6 @@ import {
     Alert,
     Box,
     Button,
-    Dialog,
     IconButton,
     Stack,
     Switch,
@@ -23,6 +22,7 @@ import SettingsOutlined from '@mui/icons-material/SettingsOutlined';
 import UploadFileOutlined from '@mui/icons-material/UploadFileOutlined';
 
 import ConfirmActionDialog from '../components/dialogs/ConfirmActionDialog';
+import AppDialog from '../components/dialogs/AppDialog';
 import SectionHeader from '../components/layout/SectionHeader';
 import Surface from '../components/layout/Surface';
 import ActivationPanel from '../components/lorebook/ActivationPanel';
@@ -399,7 +399,7 @@ export default function LorebookSection({ onImportFile, phone = false }) {
                 open={bookSettingsOpen}
             />
 
-            <Dialog
+            <AppDialog
                 aria-labelledby="lorebook-mobile-entry-title"
                 fullScreen
                 onClose={() => setMobileEntryIndex(null)}
@@ -538,7 +538,7 @@ export default function LorebookSection({ onImportFile, phone = false }) {
                         </Box>
                     </Box>
                 )}
-            </Dialog>
+            </AppDialog>
 
             <ConfirmActionDialog
                 dialogContent="The whole lorebook and every entry will be removed from this card. There is no undo."

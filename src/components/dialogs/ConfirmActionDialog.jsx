@@ -1,7 +1,6 @@
-import { Button, Dialog, DialogActions, DialogContent, DialogContentText, DialogTitle } from "@mui/material";
+import { Button, DialogActions, DialogContent, DialogContentText, DialogTitle } from "@mui/material";
 
-import useIsMobile from '../../hooks/useIsMobile';
-import useBackClose from '../../mobile/useBackClose';
+import AppDialog from './AppDialog';
 
 /**
  * Generic confirmation dialog used for destructive actions. The app is dark-only, so the actions
@@ -23,15 +22,13 @@ export default function ConfirmActionDialog({
     confirmLabel = 'Confirm',
     useSystemBack = true,
 }) {
-    const isMobile = useIsMobile();
-    useBackClose(open && isMobile && useSystemBack, handleClose);
-
     return (
-        <Dialog
+        <AppDialog
             aria-describedby="confirm-action-description"
             aria-labelledby="confirm-action-title"
             onClose={handleClose}
             open={open}
+            useSystemBack={useSystemBack}
         >
             <DialogTitle id="confirm-action-title">{dialogTitle}</DialogTitle>
             <DialogContent>
@@ -43,6 +40,6 @@ export default function ConfirmActionDialog({
                 <Button color="primary" onClick={handleClose} variant="contained">Cancel</Button>
                 <Button color="error" onClick={handleConfirm} variant="contained">{confirmLabel}</Button>
             </DialogActions>
-        </Dialog>
+        </AppDialog>
     );
 }

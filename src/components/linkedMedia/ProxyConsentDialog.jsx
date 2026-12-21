@@ -2,7 +2,6 @@ import {
     Alert,
     Box,
     Button,
-    Dialog,
     DialogActions,
     DialogContent,
     DialogTitle,
@@ -13,6 +12,7 @@ import {
 import WarningAmberRounded from '@mui/icons-material/WarningAmberRounded';
 
 import { CORS_PROXIES } from '../../assets/corsProxies';
+import AppDialog from '../dialogs/AppDialog';
 
 /**
  * One-time risk acknowledgement for the opt-in CORS proxy fallback. The confirmation is stored in
@@ -20,7 +20,7 @@ import { CORS_PROXIES } from '../../assets/corsProxies';
  */
 export default function ProxyConsentDialog({open, onCancel, onConfirm}) {
     return (
-        <Dialog aria-labelledby="proxy-consent-title" fullWidth maxWidth="sm" onClose={onCancel} open={open}>
+        <AppDialog aria-labelledby="proxy-consent-title" fullWidth maxWidth="sm" onClose={onCancel} open={open}>
             <DialogTitle id="proxy-consent-title">Enable third-party proxies?</DialogTitle>
             <DialogContent sx={{maxHeight: '70vh'}}>
                 <Alert severity="error" sx={{mb: 2}}>
@@ -68,6 +68,6 @@ export default function ProxyConsentDialog({open, onCancel, onConfirm}) {
                     I understand, enable proxies
                 </Button>
             </DialogActions>
-        </Dialog>
+        </AppDialog>
     );
 }

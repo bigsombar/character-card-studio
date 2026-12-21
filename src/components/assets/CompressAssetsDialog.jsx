@@ -3,7 +3,6 @@ import {
     Alert,
     Box,
     Button,
-    Dialog,
     DialogActions,
     DialogContent,
     DialogContentText,
@@ -17,6 +16,7 @@ import {
 
 import { measureImageAssets, presetsForImages } from '../../assets/assetCompression';
 import { MP_PRESETS, shrinksAt } from '../../utils/imageSizing';
+import AppDialog from '../dialogs/AppDialog';
 
 /**
  * Batch megapixel picker for image assets. Unlike the portrait dialog it has no preview: the
@@ -77,8 +77,9 @@ export default function CompressAssetsDialog({ assets, onClose, onCompress, onCo
     }, [measurement, selected]);
 
     const handleClose = (event, reason) => {
-        if (running) return;
+        if (running) return false;
         onClose?.(event, reason);
+        return undefined;
     };
 
     const handleCompress = async () => {
@@ -103,9 +104,10 @@ export default function CompressAssetsDialog({ assets, onClose, onCompress, onCo
     const currentName = progress.asset?.name || progress.asset?.uri || '';
 
     return (
-        <Dialog
+        <AppDialog
             aria-describedby="compress-assets-hint"
             aria-labelledby="compress-assets-title"
+            canClose={!running}
             fullWidth
             maxWidth="sm"
             onClose={handleClose}
@@ -218,6 +220,6 @@ export default function CompressAssetsDialog({ assets, onClose, onCompress, onCo
                     </Button>
                 </Stack>
             </DialogActions>
-        </Dialog>
+        </AppDialog>
     );
 }

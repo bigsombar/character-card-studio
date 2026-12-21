@@ -4,7 +4,6 @@ import {
     Box,
     Button,
     Checkbox,
-    Dialog,
     DialogActions,
     DialogContent,
     DialogTitle,
@@ -29,9 +28,9 @@ import {
 } from '../../assets/media';
 import { useAssets } from '../../context/AssetContext';
 import useIsMobile from '../../hooks/useIsMobile';
-import useBackClose from '../../mobile/useBackClose';
 import { useCardStore } from '../../context/cardStoreContext';
 import { formatByteSizeShort } from '../../utils/blob';
+import AppDialog from '../dialogs/AppDialog';
 
 let draftCounter = 0;
 
@@ -97,13 +96,12 @@ export default function AddAssetsDialog({open, onClose}) {
     };
 
     const handleClose = () => {
-        if (adding) return;
+        if (adding) return false;
         setDrafts([]);
         setError(null);
         onClose();
+        return undefined;
     };
-
-    useBackClose(isMobile && open, handleClose);
 
     const handleAdd = async () => {
         const validDrafts = drafts.filter((draft) => draft.validation.ok);
@@ -133,7 +131,15 @@ export default function AddAssetsDialog({open, onClose}) {
     };
 
     return (
-        <Dialog fullScreen={isMobile} fullWidth maxWidth="md" onClose={handleClose} open={open} aria-labelledby="add-assets-title">
+        <AppDialog
+            canClose={!adding}
+            fullScreen={isMobile}
+            fullWidth
+            maxWidth="md"
+            onClose={handleClose}
+            open={open}
+            aria-labelledby="add-assets-title"
+        >
             <DialogTitle id="add-assets-title">Add assets</DialogTitle>
             <DialogContent dividers>
                 <Box
@@ -294,6 +300,6 @@ export default function AddAssetsDialog({open, onClose}) {
                     {adding ? 'Adding…' : 'Add assets'}
                 </Button>
             </DialogActions>
-        </Dialog>
+        </AppDialog>
     );
 }

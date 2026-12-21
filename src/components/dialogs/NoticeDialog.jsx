@@ -2,7 +2,6 @@ import {
     Alert,
     Box,
     Button,
-    Dialog,
     DialogActions,
     DialogContent,
     DialogTitle,
@@ -11,6 +10,8 @@ import {
     ListItemText,
     Typography,
 } from '@mui/material';
+
+import AppDialog from './AppDialog';
 
 function warningText(warning) {
     if (typeof warning === 'string') return warning;
@@ -28,7 +29,7 @@ export default function NoticeDialog({ open, notice, onClose }) {
     const errors = notice.errors ?? [];
 
     return (
-        <Dialog fullWidth maxWidth="sm" onClose={onClose} open={open} aria-labelledby="notice-dialog-title">
+        <AppDialog fullWidth maxWidth="sm" onClose={onClose} open={open} aria-labelledby="notice-dialog-title">
             <DialogTitle id="notice-dialog-title">{notice.title ?? 'Import result'}</DialogTitle>
             <DialogContent dividers>
                 <Alert severity={notice.severity ?? (errors.length ? 'error' : warnings.length ? 'warning' : 'success')}>
@@ -68,6 +69,6 @@ export default function NoticeDialog({ open, notice, onClose }) {
             <DialogActions>
                 <Button onClick={onClose} variant="contained">Close</Button>
             </DialogActions>
-        </Dialog>
+        </AppDialog>
     );
 }
