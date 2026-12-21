@@ -8,6 +8,11 @@ All notable changes to Character Card Studio are documented here. The format fol
 
 ### Fixed
 
+- Copying card JSON from Advanced and the mobile Tools/raw JSON screens now uses the shared
+  clipboard helper with a legacy fallback, and only reports success after the copy actually
+  succeeds; when no clipboard method is available it reports an error instead of a false
+  "JSON copied" notice.
+
 - Lorebook key and pattern chips now expose a real keyboard-focusable remove button with an
   accessible name (`Remove key …` / `Remove pattern …`), while the chip itself is no longer a
   duplicate tab stop. After keyboard removal focus moves to the next remove button or back to the

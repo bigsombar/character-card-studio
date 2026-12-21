@@ -33,6 +33,7 @@ import { createExportSnapshot } from '../png/cardPng';
 import normalizeImportedCard from '../spec/normalizeImportedCard';
 import validateCardV3 from '../spec/validateCardV3';
 import removeEmphasisMarkup from '../utils/emphasis';
+import { copyText } from '../utils/clipboard';
 import lazyWithRetry from '../utils/lazyWithRetry';
 import ConfirmActionDialog from '../components/dialogs/ConfirmActionDialog';
 import MobileFieldEditor from './MobileFieldEditor';
@@ -846,7 +847,7 @@ export function ToolsSection({ onSectionChange }) {
                         sub="Put the complete current card on the clipboard"
                         onClick={async () => {
                             try {
-                                await navigator.clipboard.writeText(JSON.stringify(cardData, null, 2));
+                                await copyText(JSON.stringify(cardData, null, 2));
                                 notify({ title: 'JSON copied', severity: 'success', message: 'The current card JSON is on the clipboard.' });
                             } catch (error) {
                                 notify({ title: 'Copy failed', severity: 'error', message: error.message });
@@ -992,7 +993,7 @@ export function AdvancedSection({ onApplyCard }) {
 
     const copy = async () => {
         try {
-            await navigator.clipboard.writeText(serialized);
+            await copyText(serialized);
             notify({ title: 'JSON copied', severity: 'success', message: 'The current card JSON is on the clipboard.' });
         } catch (error) {
             notify({ title: 'Copy failed', severity: 'error', message: error.message });

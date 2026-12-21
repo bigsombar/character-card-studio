@@ -20,6 +20,7 @@ import { useNavigationGuard } from '../app/NavigationGuardContext';
 import validateCardV3 from '../spec/validateCardV3';
 import { createExportSnapshot } from '../png/cardPng';
 import normalizeImportedCard from '../spec/normalizeImportedCard';
+import { copyText } from '../utils/clipboard';
 
 const serializeCard = (card) => JSON.stringify(card, null, 2);
 
@@ -110,7 +111,7 @@ export default function AdvancedSection({ onApplyCard }) {
 
     const handleCopy = async () => {
         try {
-            await navigator.clipboard?.writeText(serializeCard(cardData));
+            await copyText(serializeCard(cardData));
             notify({ title: 'JSON copied', severity: 'success', message: 'The current card JSON is on the clipboard.' });
         } catch (copyError) {
             notify({ title: 'Copy failed', severity: 'error', message: copyError.message });

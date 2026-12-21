@@ -29,4 +29,23 @@ describe('copyText', () => {
         expect(execCommand).toHaveBeenCalledWith('copy');
         expect(document.querySelector('textarea')).toBeNull();
     });
+
+    test('falls back to execCommand when the Clipboard API is missing', async () => {
+        delete navigator.clipboard;
+        const execCommand = vi.fn(() => true);
+        document.execCommand = execCommand;
+
+        await copyText('hello');
+
+        expect(execCommand).toHaveBeenCalledWith('copy');
+        expect(document.querySelector('textarea')).toBeNull();
+    });
+
+    test('rejects when neither clipboard path works', async () => {
+        delete navigator.clipboard;
+        document.execCommand = vi.fn(() => false);
+
+        await expect(copyText('hello')).rejects.toThrow('The clipboard is not available in this browser.');
+        expect(document.querySelector('textarea')).toBeNull();
+    });
 });
