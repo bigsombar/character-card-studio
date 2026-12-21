@@ -36,6 +36,7 @@ import removeEmphasisMarkup from '../utils/emphasis';
 import { copyText } from '../utils/clipboard';
 import lazyWithRetry from '../utils/lazyWithRetry';
 import ConfirmActionDialog from '../components/dialogs/ConfirmActionDialog';
+import useMultilingualNotes from '../components/fields/useMultilingualNotes';
 import MobileFieldEditor from './MobileFieldEditor';
 import useBackClose from './useBackClose';
 import useModalFocus from './useModalFocus';
@@ -72,8 +73,6 @@ const LANG_LABELS = {
     en: 'English', ru: 'Русский', ja: '日本語', zh: '中文', de: 'Deutsch',
     fr: 'Français', es: 'Español', pt: 'Português', ko: '한국어',
 };
-
-const LANG_SUGGESTIONS = ['en', 'ru', 'ja', 'zh', 'de', 'fr', 'es', 'pt', 'ko'];
 
 function formatDate(seconds) {
     if (typeof seconds !== 'number' || !Number.isFinite(seconds)) return 'Not set';
@@ -270,7 +269,12 @@ export function CharacterSection({ onChooseFile, onOpenPortrait, onSectionChange
 export function CreatorSection() {
     const { cardData, patchCardData } = useCardStore();
     const data = cardData.data;
-    const notes = data.creator_notes_multilingual ?? {};
+    const {
+        nextSuggestedCode,
+        removeLanguage,
+        rows: languageRows,
+        saveLanguage,
+    } = useMultilingualNotes();
     const [edit, setEdit] = useState(null);
     const [tagsEditor, setTagsEditor] = useState(false);
     const [language, setLanguage] = useState(null);
@@ -282,29 +286,18 @@ export function CreatorSection() {
     };
 
     const addLanguage = () => {
-        const code = LANG_SUGGESTIONS.find((candidate) => !Object.hasOwn(notes, candidate)) ?? '';
-        setLanguage({ code, isNew: true, text: '' });
+        setLanguage({ code: nextSuggestedCode(), isNew: true, text: '' });
     };
 
-    const saveLanguage = (code, text) => {
-        const nextCode = code.trim().toLowerCase();
-        if (!/^[a-z]{2}$/.test(nextCode)) return 'Use a two-letter ISO 639-1 code, for example “ru”.';
-        if (language?.isNew && Object.hasOwn(notes, nextCode)) return 'That language is already in the list.';
-        if (!language?.isNew && nextCode !== language?.code && Object.hasOwn(notes, nextCode)) {
-            return 'Another language already uses that code.';
-        }
-        const next = { ...notes };
-        if (!language?.isNew && language.code !== nextCode) delete next[language.code];
-        next[nextCode] = text;
-        patchCardData({ creator_notes_multilingual: next });
-        setLanguage(null);
-        return null;
+    const saveLanguageEntry = (code, text) => {
+        const originalCode = language?.isNew ? null : language?.code;
+        const error = saveLanguage({ code, originalCode, text });
+        if (!error) setLanguage(null);
+        return error;
     };
 
-    const removeLanguage = (code) => {
-        const next = { ...notes };
-        delete next[code];
-        patchCardData({ creator_notes_multilingual: Object.keys(next).length > 0 ? next : undefined });
+    const removeLanguageEntry = (code) => {
+        removeLanguage(code);
         setLanguage(null);
     };
 
@@ -336,9 +329,9 @@ export function CreatorSection() {
                 </Panel>
             </Group>
 
-            <Group label="Languages" count={Object.keys(notes).length}>
+            <Group label="Languages" count={languageRows.length}>
                 <Panel>
-                    {Object.entries(notes).map(([code, text]) => (
+                    {languageRows.map(([code, text]) => (
                         <Row
                             key={code}
                             title={`${LANG_LABELS[code] ?? code.toUpperCase()} · ${code}`}
@@ -398,8 +391,8 @@ export function CreatorSection() {
                     code={language.code}
                     isNew={language.isNew}
                     onClose={() => setLanguage(null)}
-                    onDelete={() => removeLanguage(language.code)}
-                    onSave={saveLanguage}
+                    onDelete={() => removeLanguageEntry(language.code)}
+                    onSave={saveLanguageEntry}
                     text={language.text}
                 />
             )}

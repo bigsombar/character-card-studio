@@ -8,6 +8,11 @@ All notable changes to Character Card Studio are documented here. The format fol
 
 ### Fixed
 
+- Multilingual creator notes now share one validation/state layer on desktop and mobile: language
+  code edits stay local and are committed only on blur/Enter/Save after strict ISO 639-1
+  two-letter validation and a duplicate check. Empty or one-letter intermediate keys are no longer
+  saved; invalid input shows an inline error and leaves the card unchanged.
+
 - Mobile hardware Back / Escape now closes every dialog through one shared `AppDialog` wrapper and a
   single overlay history stack: Back closes only the topmost open dialog (nested confirmations no
   longer close the dialog underneath) and keeps the current editor section. Dialogs that must stay
