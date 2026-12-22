@@ -6,6 +6,8 @@ All notable changes to Character Card Studio are documented here. The format fol
 
 ## [Unreleased]
 
+## [1.5.4] - 2026-12-22
+
 ### Fixed
 
 - IndexedDB connections now recover without a page reload: the editor closes its connection when
