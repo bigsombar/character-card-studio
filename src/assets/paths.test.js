@@ -1,4 +1,10 @@
-import { createAssetUri, makeUniqueUri, safeSlug, safeType } from './paths';
+import {
+    createAssetUri,
+    makeUniqueAssetName,
+    makeUniqueUri,
+    safeSlug,
+    safeType,
+} from './paths';
 
 describe('asset paths', () => {
     test('sanitizes types and slugs', () => {
@@ -27,5 +33,11 @@ describe('asset paths', () => {
         expect(makeUniqueUri('embeded://assets/icon/images/main.png', existing)).toBe(
             'embeded://assets/icon/images/main-2.png',
         );
+    });
+
+    test('makes duplicate asset names unique case-insensitively', () => {
+        expect(makeUniqueAssetName('icon-alt', ['main'])).toBe('icon-alt');
+        expect(makeUniqueAssetName('icon-alt', ['main', 'icon-alt'])).toBe('icon-alt-2');
+        expect(makeUniqueAssetName('icon-alt', ['icon-alt', 'ICON-ALT-2'])).toBe('icon-alt-3');
     });
 });

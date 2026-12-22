@@ -8,6 +8,10 @@ All notable changes to Character Card Studio are documented here. The format fol
 
 ### Fixed
 
+- "Set as main" now demotes the previous main icon/background to a unique name against the
+  other assets of that type (`icon-alt`, `icon-alt-2`, …), compared case-insensitively. An
+  existing `icon-alt` is no longer duplicated, and the demoted asset stays renamable.
+
 - Multilingual creator notes now share one validation/state layer on desktop and mobile: language
   code edits stay local and are committed only on blur/Enter/Save after strict ISO 639-1
   two-letter validation and a duplicate check. Empty or one-letter intermediate keys are no longer

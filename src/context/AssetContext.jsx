@@ -20,7 +20,7 @@ import {
     sniffMedia,
     stripTrailingData,
 } from '../assets/mediaProbe';
-import { createAssetUri, makeUniqueUri } from '../assets/paths';
+import { createAssetUri, makeUniqueAssetName, makeUniqueUri } from '../assets/paths';
 import { removeAssetReferencesInData } from '../assets/references';
 import { createThumbnail } from '../assets/thumbnails';
 import {
@@ -74,10 +74,18 @@ function applyMain(assets, targetUri) {
     const target = assets.find((asset) => asset.uri === targetUri);
     if (!target || (target.type !== 'icon' && target.type !== 'background')) return assets;
 
+    const demotedNames = assets
+        .filter((asset) => asset.type === target.type && asset.uri !== targetUri && asset.name !== 'main')
+        .map((asset) => asset.name);
+
     return assets.map((asset) => {
         if (asset.type !== target.type) return asset;
         if (asset.uri === targetUri) return {...asset, name: 'main'};
-        if (asset.name === 'main') return {...asset, name: `${asset.type}-alt`};
+        if (asset.name === 'main') {
+            const demotedName = makeUniqueAssetName(`${asset.type}-alt`, demotedNames);
+            demotedNames.push(demotedName);
+            return {...asset, name: demotedName};
+        }
         return asset;
     });
 }

@@ -64,3 +64,17 @@ export function makeUniqueUri(uri, existingUris) {
     while (taken.has(`${prefix}-${counter}${suffix}`)) counter++;
     return `${prefix}-${counter}${suffix}`;
 }
+
+/**
+ * Returns a metadata name that does not collide with existing asset names of the same type.
+ * Comparison is case-insensitive like `renameAsset`, and suffixes start at `-2`.
+ */
+export function makeUniqueAssetName(name, existingNames) {
+    const base = String(name ?? '').trim() || 'asset';
+    const taken = new Set([...(existingNames ?? [])].map((item) => String(item ?? '').toLowerCase()));
+    if (!taken.has(base.toLowerCase())) return base;
+
+    let counter = 2;
+    while (taken.has(`${base}-${counter}`.toLowerCase())) counter++;
+    return `${base}-${counter}`;
+}

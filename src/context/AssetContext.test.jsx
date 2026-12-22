@@ -395,6 +395,58 @@ describe('AssetProvider', () => {
         expect(assets.some((item) => item.type === 'icon' && item.name === 'main')).toBe(true);
     });
 
+    test('demotes the old main icon to a unique name when icon-alt is already taken', async () => {
+        const {result} = renderHook(() => ({card: useCardStore(), assets: useAssets()}), {wrapper});
+        await waitFor(() => expect(result.current.assets).toBeDefined());
+
+        let mainIcon;
+        let altIcon;
+        let thirdIcon;
+        await act(async () => {
+            mainIcon = await result.current.assets.addFile(
+                pngFixtureFile('main.png'),
+                {type: 'icon', name: 'main', main: true},
+            );
+        });
+        await waitFor(() => expect(result.current.card.cardData.data.assets).toHaveLength(1));
+        await act(async () => {
+            altIcon = await result.current.assets.addFile(
+                pngFixtureFile('alt.png'),
+                {type: 'icon', name: 'icon-alt'},
+            );
+        });
+        await waitFor(() => expect(result.current.card.cardData.data.assets).toHaveLength(2));
+        await act(async () => {
+            thirdIcon = await result.current.assets.addFile(
+                pngFixtureFile('third.png'),
+                {type: 'icon', name: 'third'},
+            );
+        });
+        await waitFor(() => expect(result.current.card.cardData.data.assets).toHaveLength(3));
+
+        await act(async () => {
+            result.current.assets.setMain(thirdIcon.uri);
+        });
+        await waitFor(() => {
+            const assets = result.current.card.cardData.data.assets;
+            expect(assets.find((item) => item.uri === thirdIcon.uri)).toMatchObject({name: 'main'});
+        });
+
+        const assets = result.current.card.cardData.data.assets;
+        expect(assets.find((item) => item.uri === mainIcon.uri)).toMatchObject({name: 'icon-alt-2'});
+        expect(assets.find((item) => item.uri === altIcon.uri)).toMatchObject({name: 'icon-alt'});
+        expect(assets.find((item) => item.uri === thirdIcon.uri)).toMatchObject({name: 'main'});
+        expect(new Set(assets.map((item) => item.name.toLowerCase())).size).toBe(assets.length);
+
+        let nextUri;
+        await act(async () => {
+            nextUri = await result.current.assets.renameAsset(mainIcon.uri, 'portrait-old');
+        });
+        expect(nextUri).toBe('embeded://assets/icon/images/portrait-old.png');
+        expect(await getAsset(mainIcon.uri)).toBeUndefined();
+        expect(await getAsset(nextUri)).toBeTruthy();
+    });
+
     test('rejects type changes for non-embedded assets', async () => {
         const {result} = renderHook(() => ({card: useCardStore(), assets: useAssets()}), {wrapper});
         await waitFor(() => expect(result.current.assets).toBeDefined());
