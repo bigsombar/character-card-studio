@@ -8,6 +8,11 @@ All notable changes to Character Card Studio are documented here. The format fol
 
 ### Fixed
 
+- IndexedDB connections now recover without a page reload: the editor closes its connection when
+  another tab or script upgrades or deletes the database, drops a connection closed by the browser,
+  and never caches a failed open (such as a `VersionError`). The next save or read reconnects, and
+  pending upgrades/deletes are no longer blocked by the open editor.
+
 - Asset previews now handle unsupported or broken media explicitly: `other` files (fonts,
   documents, models) and failed image/video decodes show explanatory placeholders instead of a
   broken element, video cards without a poster show a film icon, and existing videos lazily
