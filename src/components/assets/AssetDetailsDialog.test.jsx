@@ -34,6 +34,7 @@ describe('AssetDetailsDialog', () => {
         const field = screen.getByRole('textbox', {name: 'Name'});
         expect(field).toHaveValue('scene');
         expect(screen.getByText('File: scene.png')).toBeInTheDocument();
+        expect(screen.getByRole('button', {name: /Download original/})).toBeInTheDocument();
 
         fireEvent.change(field, {target: {value: 'Friendly'}});
         expect(screen.getByText('File: friendly.png')).toBeInTheDocument();
@@ -101,5 +102,6 @@ describe('AssetDetailsDialog', () => {
 
         expect(screen.getByText('scene')).toBeInTheDocument();
         expect(screen.queryByRole('textbox', {name: 'Name'})).not.toBeInTheDocument();
+        expect(screen.queryByRole('button', {name: /Download original/})).not.toBeInTheDocument();
     });
 });

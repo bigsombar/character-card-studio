@@ -8,6 +8,19 @@ import {
 import { readImageDimensions } from './mediaProbe';
 
 const THUMBNAIL_SIDE = 360;
+const VIDEO_THUMBNAIL_RATIO = 0.05;
+const VIDEO_THUMBNAIL_MIN_SECONDS = 0.05;
+const VIDEO_THUMBNAIL_MAX_SECONDS = 5;
+
+/**
+ * Seek target for a representative video poster: 5% into the clip, clamped to a minimum and a
+ * small maximum so long videos do not decode/seek minutes ahead just to paint a grid card.
+ */
+export function videoThumbnailTime(duration) {
+    const total = Number.isFinite(duration) && duration > 0 ? duration : 1;
+    const target = Math.min(total * VIDEO_THUMBNAIL_RATIO, VIDEO_THUMBNAIL_MAX_SECONDS);
+    return Math.min(total * 0.95, Math.max(VIDEO_THUMBNAIL_MIN_SECONDS, target));
+}
 
 async function readHeaderDimensions(blob) {
     try {
@@ -98,11 +111,28 @@ async function videoThumbnail(file) {
         const height = video.videoHeight || Math.round(THUMBNAIL_SIDE * 0.5625);
         if (width > MAX_VIDEO_WIDTH || height > MAX_VIDEO_HEIGHT) return null;
 
-        const target = Math.min(0.5, Math.max(0, (video.duration || 1) / 4));
+        const target = videoThumbnailTime(video.duration);
         await new Promise((resolve, reject) => {
-            video.onseeked = resolve;
-            video.onerror = reject;
-            video.currentTime = target;
+            const cleanup = () => {
+                video.removeEventListener('seeked', onSeeked);
+                video.removeEventListener('error', onError);
+            };
+            const onSeeked = () => {
+                cleanup();
+                resolve();
+            };
+            const onError = () => {
+                cleanup();
+                reject(new Error('The video frame could not be read.'));
+            };
+            video.addEventListener('seeked', onSeeked);
+            video.addEventListener('error', onError);
+            try {
+                video.currentTime = target;
+            } catch (seekError) {
+                cleanup();
+                reject(seekError);
+            }
         });
 
         const scale = Math.min(1, THUMBNAIL_SIDE / Math.max(width, height));

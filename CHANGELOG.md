@@ -8,6 +8,13 @@ All notable changes to Character Card Studio are documented here. The format fol
 
 ### Fixed
 
+- Asset previews now handle unsupported or broken media explicitly: `other` files (fonts,
+  documents, models) and failed image/video decodes show explanatory placeholders instead of a
+  broken element, video cards without a poster show a film icon, and existing videos lazily
+  generate and store a missing poster. Video posters sample 5% into the clip (capped for long
+  videos). Local/data assets offer **Download original** in Asset details for opaque or damaged
+  files.
+
 - "Set as main" now demotes the previous main icon/background to a unique name against the
   other assets of that type (`icon-alt`, `icon-alt-2`, …), compared case-insensitively. An
   existing `icon-alt` is no longer duplicated, and the demoted asset stays renamable.

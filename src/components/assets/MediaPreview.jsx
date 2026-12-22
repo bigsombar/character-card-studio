@@ -1,8 +1,9 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 
 import { Box, Button, Skeleton, Typography } from '@mui/material';
 import AudiotrackOutlined from '@mui/icons-material/AudiotrackOutlined';
 import ImageOutlined from '@mui/icons-material/ImageOutlined';
+import InsertDriveFileOutlined from '@mui/icons-material/InsertDriveFileOutlined';
 import PlayArrow from '@mui/icons-material/PlayArrow';
 import VideocamOutlined from '@mui/icons-material/VideocamOutlined';
 
@@ -13,7 +14,8 @@ import AudioPlayer from './AudioPlayer';
 function Placeholder({kind, message, action}) {
     const Icon = kind === MEDIA_KIND.audio ? AudiotrackOutlined
         : kind === MEDIA_KIND.video ? VideocamOutlined
-            : ImageOutlined;
+            : kind === MEDIA_KIND.other ? InsertDriveFileOutlined
+                : ImageOutlined;
 
     return (
         <Box sx={{
@@ -53,13 +55,24 @@ export default function MediaPreview({asset, variant = 'card', onOpen, maxHeight
     const kind = mediaKindForAsset(asset);
     const isCard = variant === 'card';
     const [remoteAllowed, setRemoteAllowed] = useState(false);
+    const [previewFailed, setPreviewFailed] = useState(false);
     const {url, loading, error, remote} = useAssetUrl(asset?.uri, {
         thumb: isCard && kind !== MEDIA_KIND.audio,
         fallbackToFull: isCard && kind === MEDIA_KIND.image,
         allowRemote: remoteAllowed,
     });
 
+    useEffect(() => {
+        setPreviewFailed(false);
+    }, [asset?.uri, url, variant]);
+
     if (!asset) return <Placeholder kind={MEDIA_KIND.other} message="No asset" />;
+    if (kind === MEDIA_KIND.other) {
+        const message = isCard
+            ? `No preview for .${asset.ext || 'file'}`
+            : 'Preview is not available for this file type.';
+        return <Placeholder kind={kind} message={message} />;
+    }
     if (remote && !remoteAllowed) {
         return (
             <Placeholder
@@ -82,7 +95,22 @@ export default function MediaPreview({asset, variant = 'card', onOpen, maxHeight
         );
     }
     if (loading) return <Skeleton height={isCard ? 160 : 260} variant="rectangular" />;
-    if (error || !url) return <Placeholder kind={kind} message={error || 'Preview unavailable'} />;
+    if (error || !url) {
+        if (kind === MEDIA_KIND.video && isCard) {
+            return <Placeholder kind={kind} message="Open to play video." />;
+        }
+        return <Placeholder kind={kind} message={isCard ? 'Preview unavailable' : (error || 'Preview unavailable')} />;
+    }
+    if (previewFailed) {
+        const message = kind === MEDIA_KIND.video
+            ? (isCard
+                ? 'Open to play video.'
+                : 'This video cannot be played in this browser.')
+            : (isCard
+                ? 'Image could not be loaded.'
+                : 'This image cannot be displayed. It may be damaged or in an unsupported format.');
+        return <Placeholder kind={kind} message={message} />;
+    }
 
     if (kind === MEDIA_KIND.audio) {
         return (
@@ -105,6 +133,7 @@ export default function MediaPreview({asset, variant = 'card', onOpen, maxHeight
                     <Box
                         alt={asset.name}
                         component="img"
+                        onError={() => setPreviewFailed(true)}
                         referrerPolicy="no-referrer"
                         src={url}
                         sx={{display: 'block', height: '100%', objectFit: 'cover', width: '100%'}}
@@ -133,6 +162,7 @@ export default function MediaPreview({asset, variant = 'card', onOpen, maxHeight
                 autoPlay={false}
                 component="video"
                 controls
+                onError={() => setPreviewFailed(true)}
                 playsInline
                 preload="metadata"
                 referrerPolicy="no-referrer"
@@ -146,6 +176,7 @@ export default function MediaPreview({asset, variant = 'card', onOpen, maxHeight
         <Box
             alt={asset.name}
             component="img"
+            onError={() => setPreviewFailed(true)}
             onClick={onOpen}
             referrerPolicy="no-referrer"
             src={url}

@@ -31,6 +31,7 @@ import useAssetRecord from '../../hooks/useAssetRecord';
 import useIsMobile from '../../hooks/useIsMobile';
 import { formatByteSizeShort } from '../../utils/blob';
 import AppDialog from '../dialogs/AppDialog';
+import DownloadOriginalButton from './DownloadOriginalButton';
 import MediaPreview from './MediaPreview';
 
 export default function AssetDetailsDialog({
@@ -269,6 +270,10 @@ export default function AssetDetailsDialog({
                     <Button disabled={savingName} onClick={() => replaceRef.current?.click()} startIcon={<UploadFileOutlined />} variant="outlined">
                         Replace file
                     </Button>
+                    <DownloadOriginalButton
+                        asset={asset}
+                        disabled={isRecordMissing || savingName}
+                    />
                     <Tooltip title={copied
                         ? 'Copied to the clipboard'
                         : canCopyLink ? 'Copy a markdown image link' : 'Data URLs cannot be copied as a short link'}>

@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react';
 
-import { getAsset } from '../storage/assetStore';
+import { blobImageLimitError, MEDIA_KIND } from '../assets/media';
+import { createThumbnail } from '../assets/thumbnails';
+import { getAsset, putAsset } from '../storage/assetStore';
 import { useAssets } from '../context/AssetContext';
-import { blobImageLimitError } from '../assets/media';
 import {
     cachedUrl,
     ensureUrl,
@@ -102,9 +103,25 @@ export default function useAssetUrl(uri, {thumb = false, fallbackToFull = false,
             try {
                 const record = await fetchAsset(version, uri, () => getAsset(uri));
                 if (!record) throw new Error('Asset data is missing from IndexedDB.');
-                const blob = thumb
+                let recordForState = record;
+                let blob = thumb
                     ? (record.thumb ?? (fallbackToFull ? record.blob : null))
                     : record.blob;
+                if (!blob && thumb && record.mediaKind === MEDIA_KIND.video && record.blob) {
+                    // Older video records may predate thumbnails (or a previous capture failed).
+                    // Generate one lazily, then persist it so the next session paints immediately.
+                    const generated = await createThumbnail(record.blob, MEDIA_KIND.video);
+                    if (cancelled) return;
+                    if (generated) {
+                        recordForState = {...record, thumb: generated};
+                        try {
+                            await putAsset(recordForState);
+                        } catch {
+                            // A storage write failure must not block this session's preview.
+                        }
+                        blob = generated;
+                    }
+                }
                 if (!blob) throw new Error('Asset preview is not available.');
                 if (blob === record.blob) {
                     // Stored images may predate local size checks or come from a CHARX archive.
@@ -130,7 +147,7 @@ export default function useAssetUrl(uri, {thumb = false, fallbackToFull = false,
                     releaseEntry(retained);
                     retained = null;
                 } else {
-                    setState({url, record, loading: false, error: null});
+                    setState({url, record: recordForState, loading: false, error: null});
                 }
             } catch (error) {
                 if (!cancelled) setState({url: null, record: null, loading: false, error: error.message});
